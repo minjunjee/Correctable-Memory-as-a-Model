@@ -265,6 +265,26 @@ def data():
         ["AlphaEdit, 2,000개", "LLaMA3-8B", "0.94", "0.91", "0.33 (편집 전 0.32)", "arXiv 2410.02355 Table 1"]]
     D["memo"] = [["정답 문서를 바로 줬을 때 (상한)", "62.83"], ["MeMo, 기억 모델 14B", "48.30"], ["MeMo, 기억 모델 1.5B", "42.90"], ["HippoRAG2", "42.17"],
                  ["NV-Embed-V2로 찾아 읽기", "37.47"], ["BM25로 찾아 읽기", "20.00"], ["문서 없이", "17.03"]]
+    # ---- 실험 14: MuSiQue에서 MeMo와
+    mu = {"ours": [], "repro": []}
+    if E("exp14_memo_musique.json"):
+        r14 = J("exp14_memo_musique.json")
+        names = {"noctx": "기억 없음: 묻는 9B가 혼자 답함", "store08": "우리, 저장만: 문단을 찾아 0.8B가 읽음 (학습 없음)",
+                 "memo15": "MeMo가 공개한 기억 모델 (1.5B, 66만 쌍으로 학습)", "store9": "우리, 저장만: 문단을 찾아 9B가 읽음 (학습 없음)"}
+        for k in ("noctx", "store08", "memo15", "store9"):
+            v = next((x for x in r14.values() if x["row"] == k), None)
+            if v:
+                mu["ours"].append({"name": names[k], "acc": p1(v["acc"]), "lo": p1(v["lo"]), "hi": p1(v["hi"]), "n": v["n"], "memo": k == "memo15"})
+    if E("exp14_repro.json"):
+        labels = {"memo15": "MeMo가 공개한 기억 모델 (1.5B)", "memo08_all": "우리 0.8B를 MeMo의 66만 쌍으로 학습",
+                  "memo08_single": "우리 0.8B를 문서 하나에서 만든 13만 쌍으로만 학습", "store08": "우리, 저장만: 문단을 찾아 0.8B가 읽음",
+                  "memo08_single_store": "13만 쌍으로 학습한 0.8B + 저장소", "memo08_all_store": "66만 쌍으로 학습한 0.8B + 저장소"}
+        for k, v in J("exp14_repro.json").items():
+            if v["n_questions"] < 500:   # 20문항 시험은 싣지 않는다
+                continue
+            runs = [p1(v["runs"][r]["acc"]) for r in sorted(v["runs"])]
+            mu["repro"].append({"name": labels.get(v["name"], v["name"]), "nq": v["n_questions"], "runs": runs, "mean": round(sum(runs) / len(runs), 1)})
+    D["musique"] = mu
     D["next"] = ["많이 바뀔 때 결과가 seed마다 갈리는 까닭을 찾는다. 전체의 몇 %가 바뀌면 처음부터 다시 학습하는 쪽이 나은지 잰다",
                  "MuSiQue에서 MeMo와 같은 조건으로 견준다. 재현을 돌리는 중이고, 우리 0.8B를 같은 문서로 외우게 해서 같은 절차로 잰다",
                  "여러 단계 질문을 올린다. 큰 LLM이 질문을 나눠 묻는 방식과 저장소에서 문장을 찾는 방식이 약하다",
@@ -556,9 +576,19 @@ function compare() {
     <tr style="background:var(--accent-bg)"><td style="font-weight:700">우리: 1,000개를 다섯 번에 나눠 고침</td><td style="color:var(--ink2)">Qwen3.5-0.8B</td><td class="n">재지 않음</td><td class="n">0.81 ~ 0.93</td><td class="n">바꾸지 않은 사실 0.97 → 0.88 ~ 0.95</td><td style="color:var(--muted);font-size:12px">실험 11, seed 셋</td></tr>
     </tbody></table></div>
     <p style="color:var(--ink2);font-size:13px;margin:14px 0 0;max-width:96ch">"상관없는 질문" 칸의 뜻이 다르다. WISE, MEMOIR, HoReN의 값은 상관없는 질문에 고치기 전과 같은 답을 내는 비율이라, 틀린 답이 그대로 틀려도 1이다. 우리 값은 바꾸지 않은 사실의 정답률이다. 또 위 논문들은 정답을 입력에 넣어 주고 다음 token을 맞히는지로 재고, 우리는 모델이 스스로 만든 답으로 잰다. 스스로 만든 답으로 재면 Llama-3-8B에 1,000개를 고친 뒤 AlphaEdit 0.19, WISE 0.04, GRACE 0.06이라는 보고가 있다(arXiv 2512.04753 Table 1).</p></div>`;
-  const mm = `<div class="card sec"><h2>작은 모델을 기억으로 쓰는 방법과: MeMo</h2><div class="sub">이 연구가 출발점으로 삼은 논문이다(arXiv 2605.15156). 묻는 큰 LLM(Qwen2.5-32B)은 그대로 두고, 기억 모델(Qwen2.5-14B)을 문서로 만든 질문과 답으로 학습시킨다. 아래는 그 논문 Table 2와 4의 MuSiQue 정답률이다. 1,000문항에 문서 5,296개이고 LLM이 채점한다. 우리의 MuSiQue 값(17%에서 22%)은 300문항, 0.8B 기억 모델, 큰 LLM 없이 잰 것이라 아직 견줄 수 없다. MeMo에는 외운 사실을 고치는 실험이 없다</div>
+  const M = D.musique || {ours: [], repro: []};
+  const rp = M.repro.length ? `<h2 style="margin-top:20px">논문과 같은 조건으로 다시 잰 것</h2>
+    <div class="sub">MeMo의 공개 평가 코드를 그대로 썼다. Qwen2.5-32B가 묻고, Gemini-2.5-Flash-Lite가 채점한다. 논문의 값은 기억 모델 1.5B에서 42.90 ± 1.39, 14B에서 48.30 ± 1.25다. 반복마다의 정답률과 평균이다</div>
+    <div class="tw"><table><thead><tr><th>기억 노릇을 하는 것</th><th>문항 수</th><th>반복마다의 정답률</th><th>평균</th></tr></thead><tbody>
+    ${M.repro.map((r) => `<tr><td style="font-weight:600">${esc(r.name)}</td><td class="n">${r.nq.toLocaleString()}</td><td class="n">${r.runs.map((x) => x + "%").join(", ")}</td><td class="n">${r.mean}%</td></tr>`).join("")}
+    </tbody></table></div>` : `<p style="font-size:13px;color:var(--ink2);margin:14px 0 0"><span class="chip part">도는 중</span> 논문과 같은 조건(Qwen2.5-32B가 묻고 Gemini가 채점)으로 MeMo의 값을 다시 얻는 실행이 돌고 있다. 끝나면 여기에 표가 생긴다.</p>`;
+  const mq = M.ours.length ? `<div class="card sec"><h2>MuSiQue에서 MeMo와 같은 문항으로</h2>
+    <div class="sub">MeMo가 쓴 MuSiQue 문항이다. 사실 둘에서 넷을 이어야 답이 나온다. 예: "When was the person who Messi's goals in Copa del Rey compared to get signed by Barcelona?" 정답은 "June 1982". 문서는 문단 3,598개다. 아래는 그 가운데 200문항을 Qwen3.5-9B가 한 단계씩 나눠 묻게 하고, 정답이 답 안에 글자로 들어 있으면 맞다고 본 값이다. 높을수록 좋다. 가는 선은 95% 구간이다</div>
+    <div class="bars" style="grid-template-columns:minmax(0,330px) minmax(0,1fr) 56px">${M.ours.map((r) => `<div class="nm">${esc(r.name)}</div><div class="bar" title="${r.acc}% (95% 구간 ${r.lo}~${r.hi})"><div class="f ${r.memo ? "g" : ""}" style="width:${r.acc}%"></div><div style="position:absolute;top:5px;height:2px;background:var(--ink);left:${r.lo}%;width:${r.hi - r.lo}%"></div></div><div class="v">${r.acc}%</div>`).join("")}</div>
+    <p style="font-size:13px;color:var(--ink2);margin:14px 0 0;max-width:96ch"><b style="color:var(--ink)">읽는 법.</b> 초록 막대가 MeMo다. 우리 쪽 막대는 아직 "저장만 한 것"이고, 0.8B를 같은 문서로 외우게 한 모델은 학습하는 중이라 여기에 없다. 작은 모델끼리는 MeMo가 6점 높고, 같은 저장소를 큰 모델이 읽으면 MeMo보다 높다. 200문항이라 구간이 넓다. MeMo의 학습 data 가운데 80%는 시험 문항의 정답 문서 묶음 안에서 만든 것이고, 그것을 빼면 논문의 값이 42.90에서 24.17로 내린다.</p>${rp}</div>` : "";
+  const mm = mq + `<div class="card sec"><h2>작은 모델을 기억으로 쓰는 방법과: MeMo</h2><div class="sub">이 연구가 출발점으로 삼은 논문이다(arXiv 2605.15156). 묻는 큰 LLM(Qwen2.5-32B)은 그대로 두고, 기억 모델(Qwen2.5-14B)을 문서로 만든 질문과 답으로 학습시킨다. 아래는 그 논문 Table 2와 4의 MuSiQue 정답률이다. 1,000문항에 문서 5,296개이고 LLM이 채점한다. 우리의 MuSiQue 값(17%에서 22%)은 300문항, 0.8B 기억 모델, 큰 LLM 없이 잰 것이라 아직 견줄 수 없다. MeMo에는 외운 사실을 고치는 실험이 없다</div>
     <div class="bars">${D.memo.map(([n, v]) => `<div class="nm">${esc(n)}</div>${bar(parseFloat(v), "g")}<div class="v">${v}%</div>`).join("")}</div></div>`;
-  return tbl + two + gate + ed + mm;
+  return mq ? (mm + tbl + two + gate + ed) : (tbl + two + gate + ed + mm);
 }
 
 const TABS = [["overview", "개요", overview], ["compare", "기존 방법과 비교", compare], ["experiments", "실험 목록", exps], ["metrics", "실험별 그림", perf], ["paper", "논문이 되려면", paper]];

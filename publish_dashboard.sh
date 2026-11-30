@@ -3,6 +3,7 @@
 # Claude artifact(https://claude.ai/artifact/9vpp9LdcGGARXBCjaL9NzN)는 이 뒤에 Artifact 도구로 dashboard/page.html을 따로 올려야 한다.
 cd "$(dirname "$0")"
 .venv/bin/python exp13_factcons.py report > /dev/null 2>&1
+.venv/bin/python exp14_memo_musique.py report > /dev/null 2>&1
 .venv/bin/python make_dashboard.py || exit 1
 git add -A
 git commit -q -m "${1:-대시보드 갱신} ($(TZ=Asia/Seoul date '+%m월 %d일 %H:%M') KST)

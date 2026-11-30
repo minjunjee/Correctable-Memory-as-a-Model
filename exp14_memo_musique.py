@@ -192,6 +192,23 @@ def stage_report(args):
                                              "hi": float(np.percentile(bs, 97.5)), "f1": float(np.mean([r["f1"] for r in rows])),
                                              "by_hop": {k: float(np.mean([r["hit"] for r in rows if r["hop"] == k])) for k in sorted({r["hop"] for r in rows})}}
     json.dump(res, open(os.path.join(ROOT, "results", "exp14_memo_musique.json"), "w"), indent=1)
+    # 논문과 같은 조건의 실행(run_memo_repro.sh)이 남긴 채점 요약을 모은다
+    rep, base = {}, os.path.join(RUN, "repro")
+    for name in sorted(os.listdir(base)) if os.path.isdir(base) else []:
+        for f in sorted(os.listdir(os.path.join(base, name))):
+            m = re.fullmatch(rf"{re.escape(name)}_q(\d+)_run(\d+)deepeval_summary\.json", f)
+            if not m:
+                continue
+            d = json.load(open(os.path.join(base, name, f)))
+            sm = d["summary"]
+            rep.setdefault(f"{name}_q{m.group(1)}", {"name": name, "n_questions": int(m.group(1)), "runs": {}})["runs"][m.group(2)] = {
+                "acc": sm["overall_accuracy"], "n": sm["total_evaluated"], "by_hop": {k: v["accuracy"] for k, v in sm["hop_accuracy"].items()},
+                "scores": {x["question_no"]: x["score"] for x in d.get("logged_output", [])}}
+    for k, v in rep.items():
+        accs = [r["acc"] for r in v["runs"].values()]
+        v["mean"], v["std"] = float(np.mean(accs)), float(np.std(accs, ddof=1)) if len(accs) > 1 else None
+        print("재현", k, "반복", sorted(v["runs"]), "정답률", [round(100 * a, 2) for a in accs], "평균", round(100 * v["mean"], 2))
+    json.dump(rep, open(os.path.join(ROOT, "results", "exp14_repro.json"), "w"), indent=1)
     for k, v in res.items():
         print(k, f"{100 * v['acc']:.1f} [{100 * v['lo']:.1f}, {100 * v['hi']:.1f}]", "F1", round(v["f1"], 3), {a: round(100 * b, 1) for a, b in v["by_hop"].items()})
 
