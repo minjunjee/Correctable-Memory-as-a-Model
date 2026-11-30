@@ -6,6 +6,8 @@
 # 마지막 것은 96GB GPU 한 장에 KV cache가 들어가게 하려는 것이고 계산 결과는 바꾸지 않는다(rope scaling 설정은 그대로 둔다).
 #
 # 반복 셋을 GPU 둘에 나눠 동시에 돌릴 수 있다. 환경 변수: G_LM, G_SM(GPU UUID), LM_PORT, SM_PORT, LM_GPU_FRAC, SM_GPU_FRAC,
+# MAX_CONC(평가 코드가 묻는 모델에 동시에 보내는 요청 수. 기본은 평가 코드와 같은 100. 평가 코드에 요청당 120초 제한이 박혀 있어서,
+# 이 서버에서는 요청이 그 안에 끝나도록 줄여야 한다. 보내는 순서만 바뀌고 계산은 같다),
 # LM_EXTRA(vllm에 더 줄 인자. 두 장에 나눌 때는 --disable-custom-all-reduce를 준다. GPU 사이에 값을 더하는 방식만 바뀌고 결과는 같다),
 # LM_TP(묻는 모델을 나눠 올릴 GPU 수. G_LM에 UUID를 쉼표로 이어 준다. MeMo의 원래 서버 스크립트는 2다), LM_MAX_LEN(묻는 모델이 받는 최대 길이. 계산은 바꾸지 않는다), SKIP_SM=1(이미 떠 있는 기억 모델 서버를 쓴다), RUN_IDS="1 3"(돌릴 반복 번호).
 # 사용: bash run_memo_repro.sh <기억 모델의 경로> <이름> [문항 수=1000] [반복=3]
@@ -73,7 +75,7 @@ for RUN in $RUN_IDS; do
     --max_entity_turns 7 --max_answer_turns 8 --dead_end_threshold 3 \
     --lm_grounding_temperature 0.4 --sm_grounding_temperature 0.1 \
     --lm_entity_temperature 0.4 --sm_entity_temperature 0.1 \
-    --lm_answer_temperature 1.0 --sm_answer_temperature 0.3 --lm_final_temperature 0.3 \
+    --lm_answer_temperature 1.0 --sm_answer_temperature 0.3 --lm_final_temperature 0.3 --max_concurrent ${MAX_CONC:-100} \
     > $LOG/repro_${NAME}_q${NQ}_run${RUN}.log 2>&1
   echo "$(TZ=Asia/Seoul date '+%H:%M') $NAME 반복 $RUN 끝 (exit $?)"
   tail -5 $LOG/repro_${NAME}_q${NQ}_run${RUN}.log | cut -c1-300
