@@ -18,7 +18,7 @@ SM_MODEL=$1; NAME=$2; NQ=${3:-1000}; NUM_RUNS=${4:-3}
 D=/data/minjun_dev/Introduction_LLM/Correctable-Memory-as-a-Model
 PY=$D/venv_memo/bin/python
 MEMO=$D/third_party/MeMo
-QNS=$D/data/memo/musique_questions_chunks_1000.jsonl
+QNS=${QNS:-$D/data/memo/musique_questions_chunks_1000.jsonl}   # 다른 문항 파일을 쓰려면 QNS로 준다
 OUT=$D/runs/exp14/repro/$NAME
 LOG=$D/logs/exp14
 mkdir -p "$OUT" "$LOG"

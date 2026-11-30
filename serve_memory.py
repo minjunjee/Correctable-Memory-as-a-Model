@@ -1,0 +1,184 @@
+#!/usr/bin/env python
+"""우리 기억 모델(Qwen3.5-0.8B)을 MeMo의 평가 코드가 부르는 주소로 답하게 하는 작은 서버.
+
+MeMo의 평가 코드는 기억 모델을 OpenAI 형식(/v1/chat/completions)으로 부른다. vllm 0.10.2는 Qwen3.5를 받지 못해서,
+같은 형식으로 답하는 서버를 표준 라이브러리로 만들었다. 요청은 잠깐 모아 한 batch로 생성한다.
+
+평가 코드가 보내는 것: user 메시지 하나. 내용은 MeMo의 지시문으로 감싼 질문이다
+  "Answer this question: {질문}\n\n    IMPORTANT: Only provide an answer if you are highly confident. ... Return Strict JSON: ..."
+평가 코드는 돌아온 글을 그대로 묻는 모델에게 넘기고, 글에 "i don't know"가 들어 있으면 버린다.
+
+방식(--mode)
+  wrapper : 받은 메시지를 그대로 모델에 준다. MeMo가 자기 기억 모델을 쓰는 방식과 같다
+  bare    : 감싼 글에서 질문만 꺼내 학습 때와 같은 모양(user = 질문)으로 준다
+  hybrid  : bare로 답하되, 답의 첫 token 확률이 --tau보다 낮으면 저장소에서 문단을 찾아 읽고 답한다. 읽는 모델은 학습 전의 0.8B다.
+            읽은 답에도 확신이 없으면 "I don't know"라고 답한다 (--tau_read)
+  store   : 외운 것을 쓰지 않고 늘 저장소에서 찾아 읽는다
+
+사용: CUDA_VISIBLE_DEVICES=<UUID> .venv/bin/python serve_memory.py --ckpt ckpt/exp14/<이름>_ep3.pt --mode wrapper --port 4224
+"""
+import argparse, json, os, queue, re, threading, time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+os.environ.setdefault("HF_HOME", "/data/minjun_dev/hf_home")
+os.environ.setdefault("HF_HUB_OFFLINE", "1")
+os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
+
+import torch
+
+from exp1_wake_write import ROOT, jl
+from exp2_sleep import SLM
+
+Q = queue.Queue()
+RE_Q = re.compile(r"Answer this question:\s*(.*?)\n\s*\n\s*IMPORTANT:", re.S)
+STATS = {"n": 0, "mem": 0, "read": 0, "idk": 0}
+
+
+def extract_question(content):
+    m = RE_Q.search(content)
+    return (m.group(1) if m else content).strip()
+
+
+class Engine:
+    def __init__(self, args):
+        from transformers import AutoModelForCausalLM, AutoTokenizer
+        self.args = args
+        self.tok = AutoTokenizer.from_pretrained(SLM)
+        self.tok.padding_side = "left"
+        self.pad = self.tok.pad_token_id if self.tok.pad_token_id is not None else self.tok.eos_token_id
+        self.model = None
+        if args.mode != "store":
+            self.model = AutoModelForCausalLM.from_pretrained(SLM, dtype=torch.bfloat16, device_map="cuda").eval()
+            if args.ckpt != "base":
+                self.model.load_state_dict(torch.load(args.ckpt, map_location="cuda"))
+        self.reader = self.docs = self.bm = None
+        if args.mode in ("hybrid", "store"):
+            from exp13_factcons import BM25
+            self.reader = AutoModelForCausalLM.from_pretrained(SLM, dtype=torch.bfloat16, device_map="cuda").eval()
+            self.docs = [d["text"] for d in jl(os.path.join(ROOT, "runs", "exp14", "docs.jsonl"))]
+            self.bm = BM25(self.docs)
+
+    @torch.no_grad()
+    def gen(self, model, prompts, temperature, max_new):
+        """답과, 답의 첫 token에 준 확률의 log를 돌려준다."""
+        enc = self.tok(prompts, return_tensors="pt", padding=True, add_special_tokens=False).to("cuda")
+        kw = {"do_sample": True, "temperature": temperature, "top_p": 1.0} if temperature and temperature > 0 else {"do_sample": False}
+        g = model.generate(**enc, max_new_tokens=max_new, pad_token_id=self.pad, output_scores=True, return_dict_in_generate=True, **kw)
+        seqs = g.sequences[:, enc["input_ids"].shape[1]:]
+        first = torch.log_softmax(g.scores[0].float(), -1).gather(1, seqs[:, :1]).squeeze(1).tolist()
+        return [self.tok.decode(s, skip_special_tokens=True).strip() for s in seqs], first
+
+    def chat(self, content):
+        return self.tok.apply_chat_template([{"role": "user", "content": content}], tokenize=False, add_generation_prompt=True)
+
+    def read_prompt(self, q):
+        idx = self.bm.top([q], self.args.k)[0].tolist()
+        return self.chat("Notes:\n" + "\n".join(f"- {self.docs[i]}" for i in idx) + f"\n\nQuestion: {q}\nAnswer with a short phrase only.")
+
+    def answer(self, contents, temperature, max_new):
+        a = self.args
+        max_new = min(max_new, a.max_new)
+        if a.mode == "wrapper":
+            return self.gen(self.model, [self.chat(c) for c in contents], temperature, max_new)[0]
+        qs = [extract_question(c) for c in contents]
+        if a.mode == "bare":
+            return self.gen(self.model, [self.chat(q) for q in qs], temperature, max_new)[0]
+        out = [None] * len(qs)
+        need = list(range(len(qs)))
+        if a.mode == "hybrid":
+            ans, lp = self.gen(self.model, [self.chat(q) for q in qs], temperature, max_new)
+            need = []
+            for i, (x, l) in enumerate(zip(ans, lp)):
+                if l >= a.tau:
+                    out[i] = x
+                    STATS["mem"] += 1
+                else:
+                    need.append(i)
+        if need:
+            ans, lp = self.gen(self.reader, [self.read_prompt(qs[i]) for i in need], 0.0, 48)
+            for i, x, l in zip(need, ans, lp):
+                x = x.split("\n")[0].strip()
+                if l >= a.tau_read and x:
+                    out[i] = x
+                    STATS["read"] += 1
+                else:
+                    out[i] = "I don't know"
+                    STATS["idk"] += 1
+        return out
+
+
+def worker(engine, max_batch):
+    while True:
+        items = [Q.get()]
+        t_end = time.time() + 0.03
+        while len(items) < max_batch:
+            try:
+                items.append(Q.get(timeout=max(0.0, t_end - time.time())))
+            except queue.Empty:
+                break
+        groups = {}
+        for it in items:
+            groups.setdefault((it["temperature"], it["max_tokens"]), []).append(it)
+        for (temp, mx), group in groups.items():
+            try:
+                outs = engine.answer([g["content"] for g in group], temp, mx)
+            except Exception as e:   # 한 batch가 실패해도 서버는 살아 있게 한다
+                outs = [f"I don't know (server error: {type(e).__name__})"] * len(group)
+                torch.cuda.empty_cache()
+            for g, o in zip(group, outs):
+                g["out"] = o
+                g["event"].set()
+        STATS["n"] += len(items)
+
+
+class Handler(BaseHTTPRequestHandler):
+    name = "mem_model"
+
+    def _send(self, obj, code=200):
+        body = json.dumps(obj).encode()
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_GET(self):
+        if self.path.rstrip("/") == "/v1/models":
+            self._send({"object": "list", "data": [{"id": self.name, "object": "model", "owned_by": "local"}]})
+        elif self.path.rstrip("/") == "/stats":
+            self._send(STATS)
+        else:
+            self._send({"error": "not found"}, 404)
+
+    def do_POST(self):
+        if not self.path.rstrip("/").endswith("/chat/completions"):
+            return self._send({"error": "not found"}, 404)
+        req = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
+        user = [m for m in req.get("messages", []) if m.get("role") == "user"]
+        item = {"content": user[-1]["content"] if user else "", "temperature": float(req.get("temperature") or 0.0),
+                "max_tokens": int(req.get("max_tokens") or 512), "event": threading.Event(), "out": ""}
+        Q.put(item)
+        item["event"].wait()
+        self._send({"id": "chatcmpl-local", "object": "chat.completion", "created": int(time.time()), "model": self.name,
+                    "choices": [{"index": 0, "message": {"role": "assistant", "content": item["out"]}, "finish_reason": "stop"}],
+                    "usage": {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0}})
+
+    def log_message(self, *a):
+        pass
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--ckpt", default="base")
+    ap.add_argument("--mode", default="wrapper", choices=["wrapper", "bare", "hybrid", "store"])
+    ap.add_argument("--port", type=int, default=4224)
+    ap.add_argument("--k", type=int, default=3)
+    ap.add_argument("--tau", type=float, default=-0.05)        # 외운 답의 첫 token 확률이 95%쯤보다 낮으면 저장소를 읽는다 (실험 8의 값)
+    ap.add_argument("--tau_read", type=float, default=-1e9)    # 읽은 답을 버릴 문턱. 기본은 버리지 않음
+    ap.add_argument("--max_new", type=int, default=128)
+    ap.add_argument("--max_batch", type=int, default=32)
+    args = ap.parse_args()
+    engine = Engine(args)
+    threading.Thread(target=worker, args=(engine, args.max_batch), daemon=True).start()
+    print("serving", args.mode, args.ckpt, "on", args.port, flush=True)
+    ThreadingHTTPServer(("localhost", args.port), Handler).serve_forever()
