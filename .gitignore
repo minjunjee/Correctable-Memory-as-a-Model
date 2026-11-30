@@ -8,3 +8,5 @@ __pycache__/
 gpu_allowlist.txt
 ckpt_home
 ckpt_local
+.env
+venv_memo
