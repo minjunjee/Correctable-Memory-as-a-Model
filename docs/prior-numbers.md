@@ -180,3 +180,38 @@ weight를 고치는 방법은 편집이 쌓이면 여러 단계 질문에서 20%
 | 값이 바뀐 사실을 거치는 여러 단계 질문 | FactConsolidation 여러 단계. 262K에서 원 논문 최고 28.0, 뒤 논문 최고 61.0 | 실험 13에서 같은 data로 잰다 |
 | weight에 굳힌 사실을 고친다 | WISE, MEMOIR 같은 편집 방법. 1,000개에서 고친 질문 0.77에서 0.99 | 아직 같은 data로 재지 않았다. ZsRE에 우리 방법을 올리거나, 우리 모델에 편집 방법을 올려야 한다 |
 | 작은 모델을 기억으로 쓴다 | MeMo. MuSiQue 48.30(14B 기억), 42.90(1.5B 기억) | 아직 견줄 수 없다. 문서 수와 채점 방식이 다르다 |
+
+## 7. MeMo의 MuSiQue 평가를 재현하려면 (2026-12-01 02:30 KST에 덧붙임)
+
+조사 agent가 논문 v2의 HTML과 TeX, 공개 repo, Hugging Face의 공개 파일을 읽고 보고한 내용이다. 아래에서 "내가 확인함"이라고 적은 것만 내가 받아 온 파일에서 직접 찾아봤다.
+
+공개된 것.
+
+- 코드: `github.com/arunv3rma/MeMo`. data를 만드는 다섯 단계와 prompt, 학습, 합치기, 평가, 비교군이 다 있다.
+- data와 모델: Hugging Face의 `Glow-AI/MeMo`. MuSiQue 문항 1,000개, 문서 5,296개, 만든 질문과 답 664,762쌍(288MB), 그리고 학습을 마친 기억 모델(14B 29.6GB, 1.5B 3.6GB, Gemma3-1B, LFM2.5-1.2B)이 있다.
+
+문항과 문서.
+
+- 문항 1,000개는 HippoRAG 2가 뽑은 MuSiQue 표본(`musique.json`)이다. 2단계 518개, 3단계 316개, 4단계 166개다.
+- 문서는 문항마다 정답 근거 문단 2개에서 4개와, 같은 문항의 다른 문단에서 같은 수만큼 뽑은 것이다. 문항마다 4개에서 8개이고 합쳐서 5,296개다. 문항끼리 겹치는 문단을 빼면 서로 다른 문단은 3,598개다. HippoRAG의 11,656문단 전체를 쓰는 것이 아니다.
+
+학습 data가 시험 문항의 정답 묶음을 쓴다. 이 연구와 견줄 때 가장 중요한 점이다.
+
+- 다섯째 단계는 문서 여럿에 걸친 질문을 만든다. 이때 어떤 문서들을 한 묶음으로 볼지를 "시험 문항 하나의 정답 근거 문서와 그 문항에 딸린 다른 문서"로 정한다. 논문 Table 8의 설명이 "For BrowseComp-Plus and MuSiQue, each question is associated with a subset of chunks drawn from the corpus, and group size represents the number of chunks per question"이고, 코드 `with_neg_generate_crossdoc_entity_combination_cache.py`의 머리말이 "using evidence_docs groupings from the questions file. For each query group (set of docs that are all evidence for the same question)"이다. 두 문장은 내가 확인함.
+- 시험 질문의 글 자체는 질문을 만드는 모델에 주지 않는다. 그러나 어떤 문서들이 한 질문에서 함께 쓰이는지는 알려 주는 셈이다. 실제 쓰임에서는 이것을 미리 알 수 없다.
+- 이 단계가 만든 쌍이 535,008개로 전체의 80.5%다(agent가 공개 파일에서 센 값).
+- 이 단계를 빼면 MuSiQue 정답률이 42.90에서 24.17로 내린다(기억 모델 1.5B, 논문 Table 9. 내가 확인함).
+
+그 밖에.
+
+- "best training epoch"을 무엇으로 골랐는지는 MuSiQue에 대해 적혀 있지 않다. 학습에 검증용 data를 떼지 않고, 그림 5가 시험 문항 1,000개의 정답률을 epoch마다 그린다. 시험 문항으로 고른 것으로 보인다(agent의 판단).
+- 묻는 절차는 세 단계이고 기억 모델에 묻는 횟수가 1번, 7번, 8번까지다. 기억 모델에는 "확신이 없으면 I don't know라고 답하라"는 지시를 붙이고, 모른다는 답은 마지막 정리 전에 버린다.
+- 채점은 DeepEval의 GEval에 Gemini-2.5-Flash-Lite를 쓴다(OpenRouter 경유). 정답과 별칭 가운데 하나와 맞으면 맞다고 본다.
+- 학습은 질문에서 답으로만 한다. 전체 weight를 3 epoch, 학습률 2e-5, batch 256으로 학습한다. 답은 짧은 문장이고 가운데값이 34단어다.
+- 문서 묶음을 나중에 더하는 실험은 NarrativeQA에만 있다. MuSiQue 판은 없다.
+
+우리 실험에 주는 뜻.
+
+- 공개된 1.5B 모델을 그대로 받아 우리 조건에서 돌릴 수 있다. MeMo를 다시 구현할 필요가 없다.
+- 견줄 조건이 둘로 갈린다. 시험 문항의 묶음을 써서 만든 data로 학습한 MeMo(1.5B 기억에서 42.90)와, 그것을 뺀 MeMo(24.17)다. 우리 방법은 지금 묶음을 쓰지 않는다.
+
