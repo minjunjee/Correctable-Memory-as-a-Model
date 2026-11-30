@@ -50,8 +50,9 @@ def stage_selfans(args):
 
 def stage_train(args):
     from transformers import AutoModelForCausalLM, AutoTokenizer
-    torch.manual_seed(0)
-    rng = random.Random(0)
+    torch.manual_seed(args.seed)
+    rng = random.Random(args.seed)
+    out_name = args.row if args.seed == 0 else f"{args.row}_s{args.seed}"
     tok = AutoTokenizer.from_pretrained(SLM)
     model = AutoModelForCausalLM.from_pretrained(SLM, dtype=torch.float32, device_map="cuda")
     notes = jl(os.path.join(RUN1, "notes.jsonl"))
@@ -149,11 +150,11 @@ def stage_train(args):
             if rec["dev_score"] > best:
                 best = rec["dev_score"]
                 torch.save({k: v.to(torch.bfloat16) if v.is_floating_point() else v
-                            for k, v in model.state_dict().items()}, os.path.join(CKPT, args.row + ".pt"))
+                            for k, v in model.state_dict().items()}, os.path.join(CKPT, out_name + ".pt"))
                 log.update({"best_epoch": ep, "best_dev_score": best, "best_dev_closed_A": a, "best_dev_read_B": b_})
         log["epochs"].append(rec)
         print(json.dumps(rec), flush=True)
-        json.dump(log, open(os.path.join(RUN, f"train_{args.row}.json"), "w"), indent=1)
+        json.dump(log, open(os.path.join(RUN, f"train_{out_name}.json"), "w"), indent=1)
     print("train done", json.dumps({k: v for k, v in log.items() if k != "epochs"}), flush=True)
 
 
@@ -166,5 +167,6 @@ if __name__ == "__main__":
     ap.add_argument("--bs", type=int, default=16)
     ap.add_argument("--lr", type=float, default=2e-5)
     ap.add_argument("--epochs", type=int, default=6)
+    ap.add_argument("--seed", type=int, default=0)
     a = ap.parse_args()
     {"selfans": stage_selfans, "train": stage_train}[a.stage](a)
