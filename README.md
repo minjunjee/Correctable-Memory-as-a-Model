@@ -13,9 +13,23 @@
 
 | 파일 | 내용 |
 |---|---|
+| `docs/poc-summary.md` | 2026-11-30 저녁까지의 결과를 한곳에 모은 요약. 여기부터 읽는다 |
 | `docs/research-log.md` | 시간순 기록. 시도한 것, 결과, 결정과 이유. 실패도 적는다 |
-| `docs/exp1-wake-write.md` | 실험 1의 설계, 결과 전에 정한 판정 기준, 결과 |
-| `results/` | 실험별 숫자(json) |
+| `docs/exp1-*.md` … `docs/exp8-*.md` | 실험마다의 설계, 결과 전에 정한 판정 기준, 결과 |
+| `results/` | 실험별 숫자(json)와 그림(`figures/`) |
+
+## 코드
+
+| 파일 | 실험 |
+|---|---|
+| `exp1_wake_write.py`, `exp1b_address.py` | 학습 없이 저장소만으로 답하기, 주소 만드는 법 |
+| `exp2_sleep.py` | 질문과 답만으로 하는 첫 잠, 내보내는 기준 |
+| `exp3_sleep.py` | 잠에 읽기 예시와 글을 넣기. 뒤 실험들의 평가와 표도 이 파일을 쓴다 |
+| `exp4_correct.py` | 굳은 사실을 고치기. `CMM_SUITE=v2`를 주면 고친 잠으로 만든 첫 잠 모델로 돈다 |
+| `exp5_followups.py`, `exp5_store.py` | 세 부류로 가르기, 옛 문장과 새 문장이 함께 있을 때, 정정이 세 번에 나눠 올 때, 저장소에서 꺼내 읽기 |
+| `exp6_selfreplay.py`, `exp7_selfcontained.py` | 읽기 예시 고치기, 학습 질문 고쳐 쓰기 |
+| `exp8_route.py` | weight로 답할지 저장소를 읽을지 정하기 |
+| `make_figures.py` | 요약 그림 |
 
 ## 돌리는 법
 
@@ -23,11 +37,11 @@
 # 환경: Square_Attention의 .venv_tc(torch 2.15 cu132, transformers 5.23)에 datasets, peft, accelerate, rank_bm25를 더한 것을 .venv로 건다
 export HF_HOME=/data/minjun_dev/hf_home
 G5=GPU-446f0d79-347a-62cb-f394-be4a9f8b410e   # 물리 GPU 5. 이 서버는 번호가 아니라 UUID로 지정한다
-CUDA_VISIBLE_DEVICES=$G5 .venv/bin/python exp1_wake_write.py prep
-CUDA_VISIBLE_DEVICES=$G5 .venv/bin/python exp1_wake_write.py wake
-CUDA_VISIBLE_DEVICES=$G5 .venv/bin/python exp1_wake_write.py retrieve
-CUDA_VISIBLE_DEVICES=$G5 .venv/bin/python exp1_wake_write.py answer --shard 0 --nshard 3   # shard 1, 2는 GPU 6, 7에서
-.venv/bin/python exp1_wake_write.py report
+CUDA_VISIBLE_DEVICES=$G5 .venv/bin/python exp1_wake_write.py prep      # 그다음 wake, retrieve, answer, report
+CUDA_VISIBLE_DEVICES=$G5 .venv/bin/python exp3_sleep.py train --row qa_read_text
+CUDA_VISIBLE_DEVICES=$G5 .venv/bin/python exp4_correct.py train --row corr_replay
 ```
 
-`data`, `runs`, `ckpt`, `logs`는 `/data/minjun_dev/Introduction_LLM/Correctable-Memory-as-a-Model/` 아래로 건 symlink이고 git에 올리지 않는다. 쓸 수 있는 GPU는 물리 5, 6, 7번이다(2026-11-30 사용자 지정).
+스크립트마다 맨 위 주석에 단계 순서가 있다. 답 생성은 batch를 쓰면 48개 중 1개의 답이 달라져서 하나씩 한다. 그래서 평가는 `--shard`로 여러 프로세스에 나눠 돌린다. 학습은 프로세스 하나가 GPU 메모리를 75GB까지 잡으므로 GPU 한 장에 하나만 올린다.
+
+`data`, `runs`, `ckpt`, `logs`는 `/data/minjun_dev/Introduction_LLM/Correctable-Memory-as-a-Model/` 아래로 건 symlink이고 git에 올리지 않는다. `/data`가 거의 차서 일부 checkpoint는 `ckpt_home/`(홈 쪽, git에 올리지 않음)에 있다. 쓸 수 있는 GPU는 물리 5, 6, 7번이다(2026-11-30 사용자 지정).
