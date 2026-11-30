@@ -218,7 +218,7 @@ def stage_report(args):
             sm = d["summary"]
             rep.setdefault(f"{name}_q{m.group(1)}", {"name": name, "n_questions": int(m.group(1)), "runs": {}})["runs"][m.group(2)] = {
                 "acc": sm["overall_accuracy"], "n": sm["total_evaluated"], "by_hop": {k: v["accuracy"] for k, v in sm["hop_accuracy"].items()},
-                "scores": {x["question_no"]: x["score"] for x in d.get("logged_output", [])}}
+                "scores": {x["input"]: x["score"] for x in d.get("logged_output", [])}}   # 질문 글로 맞춘다. 문항 번호는 한 개가 겹쳐 나온다
     for k, v in rep.items():
         accs = [r["acc"] for r in v["runs"].values()]
         v["mean"], v["std"] = float(np.mean(accs)), float(np.std(accs, ddof=1)) if len(accs) > 1 else None
