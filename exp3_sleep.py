@@ -48,64 +48,80 @@ def stage_pick(args):
 
 
 # ---------- genqa ----------
-def qa_prompt(tok, n):
-    u = (f"Passage title: {n['title']}\nSentence: {n['text']}\n\n"
-         "List the distinct facts stated in this sentence (at most 4). For each fact write three differently worded "
-         "questions that all have the same answer.\n"
-         "Rules:\n"
-         "- Each question must be understandable without seeing the sentence: name the people, places and things "
-         "explicitly, and never write \"this sentence\", \"the passage\" or pronouns such as \"he\" or \"it\".\n"
-         "- The answer must be as short as possible (at most 6 words) and copied from the sentence.\n"
-         "- The three questions of one fact must ask for the same answer in clearly different wording.\n"
-         "Output exactly one JSON object per line, like {\"a\": \"...\", \"qs\": [\"...\", \"...\", \"...\"]}, and nothing else.")
+# 9B 모델에게 "사실마다 질문 셋"을 한 번에 쓰게 하면 형식을 자주 어겼다(1,570문장 중 698개가 쓸 수 없었다).
+# 그래서 두 단계로 나눈다. 사실은 실험 2 방식의 질문·답 쌍에서 답이 서로 다른 것을 4개까지 고르고,
+# 질문마다 바꿔 쓴 표현 둘을 따로 만들게 한다.
+def para_prompt(tok, q, a):
+    u = (f"Question: {q}\nAnswer: {a}\n\n"
+         "Rewrite the question in two clearly different wordings. Both rewrites must keep the same meaning, keep every "
+         "name that appears in the question, and have the same answer.\n"
+         "Output a JSON list with exactly two strings and nothing else.")
     return tok.apply_chat_template([{"role": "user", "content": u}], tokenize=False, add_generation_prompt=True,
                                    enable_thinking=False)
 
 
-def parse(text, note):
-    src = norm(note["title"] + " " + note["text"])
-    out, seen = [], set()
-    for ln in text.splitlines():
-        a, b = ln.find("{"), ln.rfind("}")
-        if a < 0 or b <= a:
-            continue
-        try:
-            d = json.loads(ln[a:b + 1])
-        except Exception:
-            continue
-        ans, qs = d.get("a"), d.get("qs")
-        if not isinstance(ans, str) or not norm(ans) or norm(ans) not in src or norm(ans) in seen:
-            continue
-        if not isinstance(qs, list):
-            continue
-        qs = [q.strip() for q in qs if isinstance(q, str) and q.strip()]
-        qs = list(dict.fromkeys(qs))
-        if len(qs) < 3:
-            continue
-        seen.add(norm(ans))
-        out.append({"a": ans.strip(), "qs": qs[:3]})
-    return out[:4]
+def parse_para(text, q):
+    a, b = text.find("["), text.rfind("]")
+    if a < 0 or b <= a:
+        return None
+    try:
+        v = json.loads(text[a:b + 1])
+    except Exception:
+        return None
+    v = [x.strip() for x in v if isinstance(x, str) and x.strip()]
+    v = [x for x in dict.fromkeys(v) if norm(x) != norm(q)]
+    return v[:2] if len(v) >= 2 else None
 
 
 @torch.no_grad()
 def stage_genqa(args):
+    from exp2_sleep import parse_qa, qa_prompt as qa_prompt2
     tok, model = load(GEN)
     model.eval()
     tok.padding_side = "left"
     notes = jl(os.path.join(RUN1, "notes.jsonl"))
     sel = jl(os.path.join(RUN, "sel.jsonl"))[args.shard::args.nshard]
-    todo = sorted((r["nid"] for r in sel), key=lambda i: notes[i]["n_tok"])
-    out, t0 = [], time.time()
-    for s in range(0, len(todo), args.bs):
-        ids = todo[s:s + args.bs]
-        enc = tok([qa_prompt(tok, notes[i]) for i in ids], return_tensors="pt", padding=True,
-                  add_special_tokens=False).to("cuda")
-        y = model.generate(**enc, max_new_tokens=480, do_sample=False, pad_token_id=tok.pad_token_id)
-        for j, i in enumerate(ids):
-            text = tok.decode(y[j, enc["input_ids"].shape[1]:], skip_special_tokens=True)
-            out.append({"nid": i, "facts": parse(text, notes[i]), "raw": text})
-        wjl(os.path.join(RUN, f"qa_{args.shard}.jsonl"), out)
-        print(f"genqa shard {args.shard}: {len(out)}/{len(todo)} {time.time() - t0:.0f}s", flush=True)
+    old = {}
+    for f in os.listdir(RUN2):
+        if f.startswith("qa_") and f.endswith(".jsonl"):
+            for r in jl(os.path.join(RUN2, f)):
+                old[r["nid"]] = r["qas"]
+
+    def gen(prompts, max_new, bs):
+        outs = [None] * len(prompts)
+        order = sorted(range(len(prompts)), key=lambda i: len(prompts[i]))
+        for s in range(0, len(order), bs):
+            idx = order[s:s + bs]
+            enc = tok([prompts[i] for i in idx], return_tensors="pt", padding=True, add_special_tokens=False).to("cuda")
+            y = model.generate(**enc, max_new_tokens=max_new, do_sample=False, pad_token_id=tok.pad_token_id)
+            for j, i in enumerate(idx):
+                outs[i] = tok.decode(y[j, enc["input_ids"].shape[1]:], skip_special_tokens=True)
+        return outs
+
+    t0 = time.time()
+    need = [r["nid"] for r in sel if r["nid"] not in old]
+    for i, text in zip(need, gen([qa_prompt2(tok, notes[i]) for i in need], 300, args.bs)):
+        old[i] = parse_qa(text, notes[i])
+    print(f"shard {args.shard}: new qa for {len(need)} notes {time.time() - t0:.0f}s", flush=True)
+    facts = []
+    for r in sel:
+        seen = set()
+        for qa in old.get(r["nid"], []):
+            if norm(qa["a"]) in seen or len(seen) >= 4:
+                continue
+            seen.add(norm(qa["a"]))
+            facts.append((r["nid"], qa["q"], qa["a"]))
+    paras = gen([para_prompt(tok, q, a) for _, q, a in facts], 120, 64)
+    out = collections.OrderedDict((r["nid"], {"nid": r["nid"], "facts": []}) for r in sel)
+    bad = 0
+    for (nid, q, a), text in zip(facts, paras):
+        v = parse_para(text, q)
+        if v is None:
+            bad += 1
+            continue
+        out[nid]["facts"].append({"a": a, "qs": [q] + v})
+    wjl(os.path.join(RUN, f"qa_{args.shard}.jsonl"), list(out.values()))
+    print(f"shard {args.shard}: facts {len(facts)} unparsed {bad} {time.time() - t0:.0f}s", flush=True)
     print("genqa done", flush=True)
 
 
