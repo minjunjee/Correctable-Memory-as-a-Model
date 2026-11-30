@@ -88,6 +88,87 @@ def data():
         ["굳힌 사실을 따로 만든 질문으로", "47~49%", "60% 이상. 같은 질문에 문장을 줬을 때의 62%에 닿아야", "없음"],
         ["끝에서 끝까지 MuSiQue", "17~22%, 큰 LLM 없이", "같은 크기 기억 모델의 MeMo와 5점 안", "MeMo 48.3%, HippoRAG2 42.2%"],
     ]
+    # 선행 수치는 docs/prior-numbers.md에서 옮긴 것이다. 순서는 6K, 32K, 64K, 262K이고 None은 보고되지 않은 칸이다.
+    N = None
+    pub = lambda name, model, sh, mh: {"name": name, "model": model, "sh": sh, "mh": mh}
+    groups = [
+        {"name": "원 논문의 표", "note": "MemoryAgentBench, ICLR 2026, arXiv 2507.05257v4. 본 표는 262K만 싣는다", "rows": [
+            pub("문맥 전체 읽기", "GPT-5-mini", [N, N, N, 78.0], [N, N, N, 28.0]),
+            pub("문맥 전체 읽기", "GPT-4o", [92.0, 88.0, 85.0, 60.0], [28.0, 10.0, 13.0, 5.0]),
+            pub("문맥 전체 읽기", "o4-mini", [100.0, 61.0, N, N], [80.0, 14.0, N, N]),
+            pub("BM25로 찾아 읽기", "GPT-4o-mini", [N, N, N, 48.0], [N, N, N, 3.0]),
+            pub("HippoRAG-v2", "GPT-4o-mini", [N, N, N, 54.0], [N, N, N, 5.0]),
+            pub("Mem0", "GPT-4o-mini", [N, 22.0, 8.0, 18.0], [N, 3.0, 2.0, 2.0]),
+            pub("MemGPT", "GPT-4o-mini", [N, N, N, 28.0], [N, N, N, 3.0])]},
+        {"name": "뒤에 나온 결과", "note": "모두 preprint이거나 workshop 논문이다. 문장 단위로 저장하고 이 과제에 맞춘 절차를 쓴다", "rows": [
+            pub("CMC (arXiv 2609.32658)", "HY4-preview", [98.0, 98.0, 98.0, 95.0], [90.0, 77.0, 85.0, 61.0]),
+            pub("SH-Conflict, CAR (arXiv 2606.01435)", "gpt-4o-mini", [71.0, 78.0, 81.0, 82.0], [34.0, 27.0, 33.0, 27.0]),
+            pub("MoM (arXiv 2609.25054)", "Qwen3-4B", [96.0, N, 94.0, 87.0], [53.0, N, 37.0, 29.0]),
+            pub("마지막에 쓴 값을 따르는 규칙 (arXiv 2610.09193)", "LLM 없음", [100.0, 95.0, 93.0, 88.0], [95.0, 62.0, 73.0, 36.0]),
+            pub("문맥 전체 읽기 (같은 논문)", "Gemini 2.5 Flash", [100.0, 96.0, 95.0, 77.0], [83.0, 61.0, 56.0, 25.0])]}]
+    if E("exp13_factcons.json"):
+        e13 = J("exp13_factcons.json")
+        R = e13["rows"]
+        sz = ["6k", "32k", "64k", "262k"]
+
+        def ours(key, name, model, sh_key=None):
+            cell = lambda k, t: (p1(R[k][f"{t}_{z}"]["acc"]) if k in R and f"{t}_{z}" in R[k] else None for z in sz)
+            return {"name": name, "model": model, "sh": list(cell(sh_key or key, "sh")), "mh": list(cell(key, "mh")), "key": key}
+        base = [ours("lc9", "문맥 전체 읽기", "Qwen3.5-9B"), ours("lc08", "문맥 전체 읽기", "Qwen3.5-0.8B"),
+                ours("rag9", "BM25로 10문장을 찾아 읽기", "Qwen3.5-9B"), ours("rag08", "BM25로 10문장을 찾아 읽기", "Qwen3.5-0.8B"),
+                ours("chain_rag", "한 단계씩 나눠 묻고 찾아 읽기 (대체 표시 없음)", "9B가 묻고 0.8B가 읽음", "rag08")]
+        mine = [ours("store", "저장소에 쓰고 대체된 문장을 뺌 (잠 없음)", "9B가 묻고 0.8B가 읽음"),
+                ours("store_oracle", "같음, 대체 판정을 정답으로 바꿈", "9B가 묻고 0.8B가 읽음"),
+                ours("chain_store9", "같음, 읽는 모델을 9B로", "9B가 묻고 9B가 읽음"),
+                ours("sleep-end-closed", "한 번 잔 뒤 저장소 없이 답함", "9B가 묻고 0.8B가 답함"),
+                ours("sleep-inc-closed", "네 번에 나눠 자며 굳은 사실을 고침, 저장소 없이", "9B가 묻고 0.8B가 답함"),
+                ours("sleep-inc_noreplay-closed", "같음, 재생 없음", "9B가 묻고 0.8B가 답함"),
+                ours("sleep-end_all-closed", "대체 표시 없이 전부 굳힘 (정정 수단이 없는 경우)", "9B가 묻고 0.8B가 답함"),
+                ours("sleep-end-store", "한 번 잔 모델이 저장소를 읽고 답함", "9B가 묻고 0.8B가 읽음"),
+                ours("sleep-inc-store", "네 번 잔 모델이 저장소를 읽고 답함", "9B가 묻고 0.8B가 읽음")]
+        keep = lambda rows: [r for r in rows if any(v is not None for v in r["sh"] + r["mh"])]
+        groups.append({"name": "같은 모델로 다시 돌린 비교군", "note": "벤치마크 repo의 지시문 원문을 줬다. 문장 단위로 저장했다", "rows": keep(base)})
+        groups.append({"name": "우리 방법", "note": "6K는 설계에 쓴 길이다. 32K부터가 판정용이다", "rows": keep(mine), "ours": True})
+        D["gate"] = e13.get("gate", {})
+    D["bench"] = groups
+    allr = [r for g in groups for r in g["rows"]]
+    get = lambda key, t, i: next((r[t][i] for r in allr if r.get("key") == key), None)
+    f0 = lambda v: "–" if v is None else f"{v:.0f}%"
+    D["bsum"] = {"store": [[get("store", t, i) for i in range(4)] for t in ("sh", "mh")],
+                 "chain": [get("chain_rag", "mh", i) for i in range(4)],
+                 "sleep_end": [[get("sleep-end-closed", t, i) for i in range(4)] for t in ("sh", "mh")],
+                 "sleep_inc": [[get("sleep-inc-closed", t, i) for i in range(4)] for t in ("sh", "mh")],
+                 "sleep_nr": [[get("sleep-inc_noreplay-closed", t, i) for i in range(4)] for t in ("sh", "mh")],
+                 "sleep_all": [[get("sleep-end_all-closed", t, i) for i in range(4)] for t in ("sh", "mh")]}
+    B = D["bsum"]
+    if B["store"][0][1] is not None:
+        last = max(i for i in range(4) if B["store"][0][i] is not None)
+        zn = ["6K", "32K", "64K", "262K"][last]
+        D["stages"].append({"name": "공개 벤치마크", "state": "part", "val": f"{f0(B['store'][0][last])} · {f0(B['store'][1][last])}",
+                            "desc": f"FactConsolidation {zn}에서 잠 없이 저장소만 쓴 값. 앞이 한 단계, 뒤가 여러 단계 질문. "
+                                    f"원 논문 표의 최고는 262K에서 78%와 28%, 뒤 논문의 최고는 95%와 61%"})
+        D["exps"].append(["13", "공개 벤치마크 FactConsolidation에서 비교군과 견주면", D.get("e13_verdict", "진행 중"),
+                          f"잠 없이 저장소만: 32K {f0(B['store'][0][1])} / {f0(B['store'][1][1])}, 64K {f0(B['store'][0][2])} / {f0(B['store'][1][2])}, "
+                          f"262K {f0(B['store'][0][3])} / {f0(B['store'][1][3])} (한 단계 / 여러 단계). 대체 표시가 없으면 여러 단계 "
+                          f"{f0(B['chain'][1])}, {f0(B['chain'][2])}, {f0(B['chain'][3])}. 한 번 잔 뒤 저장소 없이 32K {f0(B['sleep_end'][0][1])} / {f0(B['sleep_end'][1][1])}",
+                          "exp13-factconsolidation.md"])
+        D["paper"][1] = ["고친 뒤의 여러 단계 질문", f"FactConsolidation 여러 단계: 32K {f0(B['store'][1][1])}, 64K {f0(B['store'][1][2])}, 262K {f0(B['store'][1][3])} (잠 없이 저장소만). "
+                         f"한 번 잔 뒤 저장소 없이 32K {f0(B['sleep_end'][1][1])}", "262K에서 60% 이상, 그리고 잠을 잔 모델이 저장소 없이 같은 수준",
+                         "262K에서 원 논문 표의 최고 28%(GPT-5-mini), 뒤 논문의 최고 61%(CMC, preprint)"]
+    D["paper"][0][3] = "ZsRE 1,000개 편집에서 고친 질문 / 바꿔 쓴 질문: WISE 0.77 / 0.72, MEMOIR 0.94 / 0.85, GRACE 0.93 / 0.08, ROME 0.01 / 0.01. 7B~8B 모델이고 채점 방식이 다르다"
+    D["paper"][2][3] = "MeMo는 문서 묶음 둘을 따로 학습해 합치면 NarrativeQA 15.81, 처음부터 함께 학습하면 26.85"
+    D["paper"][4][3] = "MeMo 48.30(기억 14B), 42.90(기억 1.5B), HippoRAG2 42.17. Qwen2.5-32B가 묻고 LLM이 채점"
+    D["edit"] = [  # ZsRE, 1,000개를 하나씩 차례로 편집. 고친 질문 / 바꿔 쓴 질문 / 무관한 질문
+        ["FT-EWC", "LLaMA-2-7B", "0.76", "0.69", "0.08", "WISE 논문 Table 2"],
+        ["ROME", "LLaMA-2-7B", "0.01", "0.01", "0.00", "WISE 논문 Table 2"],
+        ["MEMIT-MASS", "LLaMA-2-7B", "0.69", "0.65", "0.62", "WISE 논문 Table 2"],
+        ["GRACE", "LLaMA-2-7B", "0.93", "0.08", "1.00", "WISE 논문 Table 2"],
+        ["WISE", "LLaMA-2-7B", "0.77", "0.72", "1.00", "WISE 논문 Table 2"],
+        ["MEMOIR", "LLaMA-3-8B", "0.94", "0.85", "1.00", "arXiv 2506.07899 Table 1"],
+        ["HoReN", "LLaMA-3.1-8B", "0.99", "0.93", "0.99", "arXiv 2605.08143 Table 1, preprint"],
+        ["AlphaEdit, 2,000개", "LLaMA3-8B", "0.94", "0.91", "0.33 (편집 전 0.32)", "arXiv 2410.02355 Table 1"]]
+    D["memo"] = [["정답 문서를 준 상한", "62.83"], ["MeMo, 기억 14B", "48.30"], ["MeMo, 기억 1.5B", "42.90"], ["HippoRAG2", "42.17"],
+                 ["NV-Embed-V2", "37.47"], ["BM25", "20.00"], ["문서 없이", "17.03"]]
     D["next"] = ["정정이 쌓일 때 꺾이는 까닭을 가른다. seed를 늘리고, 고칠 것이 전체의 몇 %를 넘으면 다시 학습이 나은지 잰다",
                  "정정의 시험을 9B가 바꿔 쓴 질문 밖으로 옮긴다. FactConsolidation, 큰 LLM이 직접 묻기",
                  "굳히기를 따로 만든 질문에서 60%까지. MuSiQue 질문과 같은 관계를 묻는지를 판정해 진짜로 덮은 사실부터 잰다",
@@ -180,7 +261,7 @@ const D = __DATA__;
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const CH = {ok:"됨", part:"부분", no:"안 됨", base:"기준선"};
-const VC = {"통과":"ok", "일부 통과":"part", "기준 미달":"no", "음성":"no", "기준선":"base"};
+const VC = {"통과":"ok", "일부 통과":"part", "기준 미달":"no", "음성":"no", "기준선":"base", "진행 중":"base"};
 const bar = (v, cls, ref) => `<div class="bar" title="${v}%"><div class="f ${cls||""}" style="width:${Math.max(0, Math.min(100, v))}%"></div>${ref!=null?`<div class="ref" style="left:${ref}%" title="문장을 줬을 때 ${ref}%"></div>`:""}</div>`;
 
 function overview() {
@@ -202,7 +283,7 @@ function overview() {
 }
 
 function exps() {
-  return `<div class="card sec"><h2>실험 13개</h2><div class="sub">2026-11-30 16:27에서 22:40 KST 사이. 판정은 결과 전에 적어 둔 기준에 비춘 것이다. 문서는 repo의 docs 폴더에 있다</div>
+  return `<div class="card sec"><h2>실험 ${D.exps.length}개</h2><div class="sub">2026-11-30 16:27 KST부터. 판정은 결과 전에 적어 둔 기준에 비춘 것이다. 문서는 repo의 docs 폴더에 있다</div>
     <div class="tw"><table><thead><tr><th>번호</th><th>물은 것</th><th>판정</th><th>핵심 숫자</th><th>문서</th></tr></thead><tbody>
     ${D.exps.map((e) => `<tr><td class="n"><span class="ver">${esc(e[0])}</span></td><td>${esc(e[1])}</td><td><span class="chip ${VC[e[2]]}">${esc(e[2])}</span></td><td>${esc(e[3])}</td><td style="color:var(--muted);font-size:12px">${esc(e[4])}</td></tr>`).join("")}
     </tbody></table></div></div>`;
@@ -254,14 +335,51 @@ function perf() {
 }
 
 function paper() {
-  return `<div class="card sec"><h2>논문이 되려면</h2><div class="sub">오늘 읽은 논문들의 수치에 비춘 판단이다. 선행 수치 가운데 일부는 논문을 요약 도구로 읽은 것이다</div>
+  return `<div class="card sec"><h2>논문이 되려면</h2><div class="sub">선행 수치는 논문의 표에서 읽은 값이고 repo의 docs/prior-numbers.md에 출처와 함께 있다. 어느 선이면 논문이 되는지는 내 판단이다</div>
     <div class="tw"><table><thead><tr><th>무엇을</th><th>지금</th><th>논문이 되려면</th><th>견줄 선행 수치</th></tr></thead><tbody>
     ${D.paper.map((r) => `<tr><td style="font-weight:700">${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td style="color:var(--ink2)">${esc(r[3])}</td></tr>`).join("")}
     </tbody></table></div>
     <p style="color:var(--ink2);font-size:13px;margin:14px 0 0">위 세 줄이 "고칠 수 있다"는 주장을 정한다. 아래 두 줄은 기억 자체가 너무 약하다는 반박을 막는 최소선이다. 여기에 모델 둘 이상, 문서 묶음 둘 이상, seed 셋, 선행 방법과의 같은 표 비교가 필요하다.</p></div>`;
 }
 
-const TABS = [["overview", "개요", overview], ["experiments", "실험", exps], ["metrics", "성능 지표", perf], ["paper", "논문이 되려면", paper]];
+function compare() {
+  const SZ = ["6K", "32K", "64K", "262K"];
+  const cell = (v, best) => `<td class="n" style="text-align:right${v != null && v === best ? ";color:var(--accent)" : ""}">${v == null ? '<span style="color:var(--muted);font-weight:400">–</span>' : v.toFixed(0)}</td>`;
+  const all = D.bench.flatMap((g) => g.rows);
+  const best = (t, i) => Math.max(...all.map((r) => r[t][i]).filter((v) => v != null));
+  const bsh = SZ.map((_, i) => best("sh", i)), bmh = SZ.map((_, i) => best("mh", i));
+  const body = D.bench.map((g) => `<tr><td colspan="10" style="background:var(--bg);font-weight:800;font-size:12.5px">${esc(g.name)} <span style="font-weight:400;color:var(--ink2)">· ${esc(g.note)}</span></td></tr>` +
+    g.rows.map((r) => `<tr${g.ours ? ' style="background:var(--accent-bg)"' : ""}><td style="font-weight:${g.ours ? 700 : 500}">${esc(r.name)}</td><td style="color:var(--ink2);font-size:12px">${esc(r.model)}</td>${r.sh.map((v, i) => cell(v, bsh[i])).join("")}${r.mh.map((v, i) => cell(v, bmh[i])).join("")}</tr>`).join("")).join("");
+  const tbl = `<div class="card sec"><h2>값이 바뀐 사실을 묻는 공개 벤치마크: FactConsolidation</h2>
+    <div class="sub">문맥은 번호가 붙은 사실 문장의 목록이고, 같은 사실의 값이 뒤 번호에서 바뀐다. 예: 216번 "basketball was created in the country of United States of America." 348번 "… Soviet Union." 질문은 바뀐 뒤의 값을 묻는다. 한 단계 질문은 사실 하나를, 여러 단계 질문은 사실 둘에서 넷을 이어야 한다. 칸은 100문항의 정답률(%)이고, 답이 예측 안에 들어 있으면 맞다고 본다. 파란 숫자는 그 열의 최고값이다</div>
+    <div class="tw"><table><thead><tr><th rowspan="2">방법</th><th rowspan="2">읽는 모델</th><th colspan="4" style="text-align:center">한 단계 질문</th><th colspan="4" style="text-align:center">여러 단계 질문</th></tr>
+    <tr>${SZ.concat(SZ).map((z) => `<th style="text-align:right">${z}</th>`).join("")}</tr></thead><tbody>${body}</tbody></table></div>
+    <p style="color:var(--ink2);font-size:13px;margin:14px 0 0">원 논문과 뒤 논문의 값은 논문의 표에서 읽은 것이고 읽는 모델과 저장 단위가 우리와 다르다. 같은 조건의 비교는 "같은 모델로 다시 돌린 비교군"과 "우리 방법" 사이에서만 된다. 문장이 틀에 맞춰 만들어진 벤치마크라서 LLM 없이 틀을 읽는 규칙만으로도 높은 값이 나온다는 보고가 있다. 262K 여러 단계 문항의 3분의 1은 공개된 정답이 마지막 값을 따라가서는 닿지 않는다는 보고도 있다(arXiv 2610.09193).</p></div>`;
+  const pick = (key, t, i) => { const r = all.find((x) => x.key === key); return r ? r[t][i] : null; };
+  const bars = (t, i, title) => {
+    const rows = [["원 논문 표의 최고 (GPT-5-mini)", t === "sh" ? 78.0 : 28.0, "g"], ["뒤 논문의 최고 (CMC)", t === "sh" ? 95.0 : 61.0, "g"],
+      ["다시 돌린 비교군: 찾아 읽기 (9B)", pick("rag9", t, i), "o"], ["다시 돌린 비교군: 나눠 묻고 찾아 읽기", pick("chain_rag", t, i), "o"],
+      ["우리: 저장소에 쓰고 대체된 문장을 뺌", pick("store", t, i), ""]].filter((r) => r[1] != null);
+    return `<div class="card sec"><h2>${title}</h2><div class="sub">262K 문맥, 문장 18,332개</div><div class="bars">${rows.map(([n, v, c]) => `<div class="nm">${n}</div>${bar(v, c)}<div class="v">${v.toFixed(0)}%</div>`).join("")}</div></div>`;
+  };
+  const has262 = pick("store", "sh", 3) != null || pick("rag9", "sh", 3) != null;
+  const two = has262 ? `<div class="two">${bars("sh", 3, "262K에서: 한 단계 질문")}${bars("mh", 3, "262K에서: 여러 단계 질문")}</div>` : "";
+  const g = D.gate ? Object.entries(D.gate).map(([k, v]) => `<tr><td class="n">${k.toUpperCase()}</td><td class="n">${v.n_facts.toLocaleString()}</td><td class="n">${v.keys_with_two_facts.toLocaleString()}</td><td class="n">${(100 * v.pair_precision).toFixed(1)}%</td><td class="n">${(100 * v.pair_recall_in_cand).toFixed(1)}%</td><td class="n">${v.wrongly_dead}</td><td class="n">${v.wrongly_live}</td></tr>`).join("") : "";
+  const gate = g ? `<div class="card sec"><h2>정정을 알아채기</h2><div class="sub">새 문장이 들어올 때 앞 문장 가운데 가까운 3개와 견줘 "옛 문장을 대체하는가"를 9B가 판정한다. 0.8B 기억 모델에게 시키면 AUC 0.55에서 0.64로 실패했다. 아래는 문장 틀로 구한 정답 짝에 비춘 값이고, 6K는 설계에 쓴 길이다</div>
+    <div class="tw"><table><thead><tr><th>문맥</th><th>문장</th><th>값이 바뀐 사실</th><th>정밀도</th><th>재현</th><th>잘못 뺀 문장</th><th>빼지 못한 문장</th></tr></thead><tbody>${g}</tbody></table></div></div>` : "";
+  const ed = `<div class="card sec"><h2>weight를 고치는 방법들과</h2><div class="sub">아래는 ZsRE에서 편집 1,000개를 하나씩 차례로 넣은 뒤의 값이고 논문의 표에서 읽었다. 우리 값과는 data, 모델 크기, 채점 방식이 달라서 나란히 놓을 수만 있다. 같은 data로 잰 비교는 아직 없다</div>
+    <div class="tw"><table><thead><tr><th>방법</th><th>모델</th><th>고친 질문</th><th>바꿔 쓴 질문</th><th>무관한 질문</th><th>출처</th></tr></thead><tbody>
+    ${D.edit.map((r) => `<tr><td style="font-weight:600">${esc(r[0])}</td><td style="color:var(--ink2)">${esc(r[1])}</td><td class="n">${r[2]}</td><td class="n">${r[3]}</td><td class="n">${r[4]}</td><td style="color:var(--muted);font-size:12px">${esc(r[5])}</td></tr>`).join("")}
+    <tr style="background:var(--accent-bg)"><td style="font-weight:700">우리: 정정 201개를 재생과 함께 한 번에</td><td style="color:var(--ink2)">Qwen3.5-0.8B</td><td class="n">재지 않음</td><td class="n">0.96</td><td class="n">고치지 않은 사실 0.90 → 0.88</td><td style="color:var(--muted);font-size:12px">실험 4, MuSiQue 문장</td></tr>
+    <tr style="background:var(--accent-bg)"><td style="font-weight:700">우리: 정정 1,000개를 다섯 번에 나눠</td><td style="color:var(--ink2)">Qwen3.5-0.8B</td><td class="n">재지 않음</td><td class="n">0.81 ~ 0.93</td><td class="n">고치지 않은 사실 0.97 → 0.88 ~ 0.95</td><td style="color:var(--muted);font-size:12px">실험 11, seed 셋</td></tr>
+    </tbody></table></div>
+    <p style="color:var(--ink2);font-size:13px;margin:14px 0 0">셋째 칸의 뜻이 다르다. WISE, MEMOIR, HoReN의 값은 무관한 질문에서 편집 전 모델과 같은 답을 내는 비율이라, 틀린 답이 그대로 틀려도 1이다. 우리 값은 고치지 않은 사실의 정답률이다. 또 위 논문들은 정답 token을 입력에 넣어 주고 다음 token을 맞히는지로 재고, 우리는 모델이 만든 답으로 잰다. 만든 답으로 재면 Llama-3-8B에 1,000개를 고친 뒤 AlphaEdit 0.19, WISE 0.04, GRACE 0.06이라는 보고가 있다(arXiv 2512.04753 Table 1).</p></div>`;
+  const mm = `<div class="card sec"><h2>작은 모델을 기억으로 쓰는 방법과: MeMo</h2><div class="sub">MeMo 논문(arXiv 2605.15156) Table 2와 4의 MuSiQue 값. Qwen2.5-32B가 묻고, 1,000문항과 문서 5,296개, LLM이 채점한다. 우리 MuSiQue 값(17%에서 22%)은 300문항, 0.8B 기억, 큰 LLM 없이 잰 것이라 아직 견줄 수 없다. MeMo에는 사실을 고치는 실험이 없다</div>
+    <div class="bars">${D.memo.map(([n, v]) => `<div class="nm">${esc(n)}</div>${bar(parseFloat(v), "g")}<div class="v">${v}%</div>`).join("")}</div></div>`;
+  return tbl + two + gate + ed + mm;
+}
+
+const TABS = [["overview", "개요", overview], ["compare", "선행 방법과 비교", compare], ["experiments", "실험", exps], ["metrics", "성능 지표", perf], ["paper", "논문이 되려면", paper]];
 function show(id) {
   const t = TABS.find((x) => x[0] === id) || TABS[0];
   $("#tabs").innerHTML = TABS.map((x) => `<button type="button" role="tab" aria-selected="${x[0] === t[0]}" data-t="${x[0]}">${x[1]}</button>`).join("");
@@ -269,7 +387,7 @@ function show(id) {
 }
 $("#tabs").addEventListener("click", (e) => { const b = e.target.closest("button[data-t]"); if (b) { show(b.dataset.t); try { location.hash = b.dataset.t; } catch (_) {} } });
 window.addEventListener("hashchange", () => show(location.hash.slice(1)));
-$("#pills").innerHTML = `<span class="pill"><span class="dot"></span>실험 13개</span><span class="pill">GPU 5 · 6 · 7</span><span class="pill">갱신 ${esc(D.updated)}</span>`;
+$("#pills").innerHTML = `<span class="pill"><span class="dot"></span>실험 ${D.exps.length}개</span><span class="pill">GPU 5 · 6 · 7</span><span class="pill">갱신 ${esc(D.updated)}</span>`;
 $("#mbody").innerHTML = `<h2 style="font-size:18px">현 상황</h2>
   <p><b>목표.</b> 큰 LLM이 묻고 작은 언어 모델이 기억으로서 답한다. 이 작은 모델이 문서를 읽어 저장소에 쓰고, 잠에서 weight로 굳히고, 나중에 바뀐 사실을 고칠 수 있게 한다.</p>
   <p><b>된 것.</b> 이미 굳은 사실을 고치는 일이 작은 규모에서 된다. 새 문장을 저장소에 넣으면 곧바로 3분의 2가 새 값으로 답하고, 몇 분짜리 두 번째 잠 뒤에는 문장 없이 93%에서 96%가 새 값으로 답한다. 옛 내용을 함께 재생하면 다른 사실은 2점 안에서 그대로이고, 비용은 처음부터 다시 학습하는 것의 14%다.</p>

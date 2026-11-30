@@ -559,6 +559,8 @@ def stage_report(args):
         if not m:
             continue
         rows = jl(os.path.join(RUN, f))
+        if len(rows) < 100:   # 아직 돌고 있는 행은 싣지 않는다
+            continue
         h = np.array([r["hit"] for r in rows], dtype=float)
         rng = np.random.default_rng(0)
         bs = h[rng.integers(0, len(h), (10000, len(h)))].mean(1)
