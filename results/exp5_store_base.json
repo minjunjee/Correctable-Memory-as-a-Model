@@ -1,0 +1,16 @@
+{
+ "supersede": {
+  "new_sentence_retrieved": 0.6866666666666666,
+  "new_value": 0.48,
+  "old_value": 0.09333333333333334,
+  "new_value_when_retrieved": 0.6796116504854369,
+  "n": 150
+ },
+ "keep_old": {
+  "new_sentence_retrieved": 0.6866666666666666,
+  "new_value": 0.28,
+  "old_value": 0.2866666666666667,
+  "new_value_when_retrieved": 0.3883495145631068,
+  "n": 150
+ }
+}

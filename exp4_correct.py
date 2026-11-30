@@ -30,7 +30,7 @@ SUITE = os.environ.get("CMM_SUITE", "v1")
 if SUITE == "v2":
     RUN = os.path.join(ROOT, "runs", "exp4_v2")
     CKPT = os.path.join(ROOT, "ckpt_home", "exp4_v2")
-    PATHS = {"M1": os.path.join(CKPT3, "final.pt")}
+    PATHS = {"M1": os.path.join(CKPT3, "final_readk.pt")}
     from exp7_selfcontained import patched_load_sel as load_sel
 
 
@@ -125,8 +125,9 @@ def load_all():
 # ---------- train ----------
 def stage_train(args):
     from transformers import AutoModelForCausalLM, AutoTokenizer
-    torch.manual_seed(0)
-    rng = random.Random(0)
+    torch.manual_seed(args.seed)
+    rng = random.Random(args.seed)
+    out_name = args.row if args.seed == 0 else f"{args.row}_s{args.seed}"
     tok = AutoTokenizer.from_pretrained(SLM)
     model = AutoModelForCausalLM.from_pretrained(SLM, dtype=torch.float32, device_map="cuda")
     if args.row != "refresh":
@@ -171,14 +172,9 @@ def stage_train(args):
             out.append(qa_ex(prompt_for(tok, rng.choice(f["qs"]), ls), f["a"]))
         return out
 
-    if SUITE == "v2":   # 읽기 재생을 잠 전 모델의 자기 답으로 한다 (실험 6)
+    if SUITE == "v2":   # 읽기 재생의 문장 수를 1, 3, 5로 섞는다 (실험 6). 질문은 고쳐 쓴 것이다 (실험 7)
         from exp6_selfreplay import build_pool
-        own = {}
-        for fn in os.listdir(RUN3):
-            if fn.startswith("selfans_"):
-                for r in jl(os.path.join(RUN3, fn)):
-                    own[r["i"]] = r["pred"]
-        read_pool = [qa_ex(prompt_for(tok, p["q"], p["notes"]), own[p["i"]]) for p in build_pool() if own[p["i"]].strip()]
+        read_pool = [qa_ex(prompt_for(tok, p["q"], p["notes"]), p["a"]) for p in build_pool(load_sel)]
         read_examples = lambda n: rng.sample(read_pool, min(n, len(read_pool)))
 
     def epoch_data():
@@ -228,8 +224,8 @@ def stage_train(args):
         print(json.dumps(log["log"][-1]), flush=True)
     log["train_seconds"], log["examples_seen"] = time.time() - t0, n_seen
     torch.save({k: v.to(torch.bfloat16) if v.is_floating_point() else v for k, v in model.state_dict().items()},
-               ckpt_path(args.row))
-    json.dump(log, open(os.path.join(RUN, f"train_{args.row}.json"), "w"), indent=1)
+               ckpt_path(out_name))
+    json.dump(log, open(os.path.join(RUN, f"train_{out_name}.json"), "w"), indent=1)
     print("train done", flush=True)
 
 
@@ -319,13 +315,15 @@ def stage_detect(args):
 # ---------- report ----------
 def stage_report(args):
     sel, corr = load_all()
-    models = [m for m in ["base", "qa_only", "M1", "corr_only", "corr_replay", "refresh"]
-              if any(f.startswith(f"preds_{m}_") for f in os.listdir(RUN))]
+    import re
+    models = [m for m in ["base", "qa_only", "M1", "corr_only", "corr_only_s1", "corr_only_s2", "corr_replay",
+                          "corr_replay_s1", "corr_replay_s2", "refresh"]
+              if any(re.fullmatch(rf"preds_{m}_\d+\.jsonl", f) for f in os.listdir(RUN))]
     P = {}
     for m in models:
         d = {}
         for f in os.listdir(RUN):
-            if f.startswith(f"preds_{m}_"):
+            if re.fullmatch(rf"preds_{m}_\d+\.jsonl", f):
                 for r in jl(os.path.join(RUN, f)):
                     d[r["key"]] = r["pred"]
         P[m] = d
@@ -422,6 +420,7 @@ if __name__ == "__main__":
     ap.add_argument("--epochs", type=int, default=4)
     ap.add_argument("--row", default="corr_replay")
     ap.add_argument("--ckpt", default="M1")
+    ap.add_argument("--seed", type=int, default=0)
     a = ap.parse_args()
     {"pick": stage_pick, "gencorr": stage_gencorr, "train": stage_train, "eval": stage_eval,
      "detect": stage_detect, "report": stage_report}[a.stage](a)

@@ -728,6 +728,194 @@
     "best_dev_closed_A": 0.3875968992248062,
     "best_dev_read_B": 0.6183206106870229
    }
+  },
+  "final": {
+   "mq_closed_A": [
+    0.3373493975903614,
+    0.28268359194960824,
+    0.39350361735751666
+   ],
+   "mq_closed_B": [
+    0.05327868852459016,
+    0.027450980392156862,
+    0.08268396893936636
+   ],
+   "mq_closed_gain_A": [
+    0.24497991967871485,
+    0.17695394112060778,
+    0.31153846153846154
+   ],
+   "mq_closed_gain_B": [
+    -0.01639344262295082,
+    -0.0502092050209205,
+    0.017167381974248927
+   ],
+   "mq_note_A": [
+    0.6024096385542169,
+    0.5437243496891786,
+    0.6612919290579616
+   ],
+   "mq_note_B": [
+    0.5409836065573771,
+    0.48290229885057473,
+    0.6009135019618831
+   ],
+   "mq_note_gain_A": [
+    -0.020080321285140562,
+    -0.08230683867387988,
+    0.041666666666666664
+   ],
+   "mq_note_gain_B": [
+    -0.13934426229508196,
+    -0.2024793388429752,
+    -0.07423580786026202
+   ],
+   "gen": {},
+   "fact_level": {
+    "n_matched": 0,
+    "n_held_ok": 0,
+    "n_train_ok": 0,
+    "acc_matched": [
+     NaN,
+     NaN,
+     NaN
+    ],
+    "acc_if_held_ok": [
+     NaN,
+     NaN,
+     NaN
+    ],
+    "acc_if_held_wrong": [
+     NaN,
+     NaN,
+     NaN
+    ],
+    "acc_if_train_ok": [
+     NaN,
+     NaN,
+     NaN
+    ],
+    "held_ok_minus_wrong": [
+     NaN,
+     NaN,
+     NaN
+    ],
+    "held_ok_minus_train_ok": [
+     NaN,
+     NaN,
+     NaN
+    ],
+    "read_acc_matched": [
+     NaN,
+     NaN,
+     NaN
+    ]
+   },
+   "train": {
+    "row": "final",
+    "lr": 2e-05,
+    "n_closed": 4218,
+    "n_read": 4218,
+    "n_text": 985,
+    "best_epoch": 4,
+    "best_dev_score": 0.45310373394875436,
+    "best_dev_closed_A": 0.35658914728682173,
+    "best_dev_read_B": 0.549618320610687
+   }
+  },
+  "final_readk": {
+   "mq_closed_A": [
+    0.37349397590361444,
+    0.316,
+    0.4334793287285407
+   ],
+   "mq_closed_B": [
+    0.06147540983606557,
+    0.034334763948497854,
+    0.09282700421940929
+   ],
+   "mq_closed_gain_A": [
+    0.28112449799196787,
+    0.21673003802281368,
+    0.3448275862068966
+   ],
+   "mq_closed_gain_B": [
+    -0.00819672131147541,
+    -0.03862660944206009,
+    0.022026431718061675
+   ],
+   "mq_note_A": [
+    0.642570281124498,
+    0.584,
+    0.7015519504876219
+   ],
+   "mq_note_B": [
+    0.5901639344262295,
+    0.5269709543568465,
+    0.6548681242408468
+   ],
+   "mq_note_gain_A": [
+    0.020080321285140562,
+    -0.034934497816593885,
+    0.0779271509740259
+   ],
+   "mq_note_gain_B": [
+    -0.09016393442622951,
+    -0.1576767475263326,
+    -0.024096385542168676
+   ],
+   "gen": {},
+   "fact_level": {
+    "n_matched": 0,
+    "n_held_ok": 0,
+    "n_train_ok": 0,
+    "acc_matched": [
+     NaN,
+     NaN,
+     NaN
+    ],
+    "acc_if_held_ok": [
+     NaN,
+     NaN,
+     NaN
+    ],
+    "acc_if_held_wrong": [
+     NaN,
+     NaN,
+     NaN
+    ],
+    "acc_if_train_ok": [
+     NaN,
+     NaN,
+     NaN
+    ],
+    "held_ok_minus_wrong": [
+     NaN,
+     NaN,
+     NaN
+    ],
+    "held_ok_minus_train_ok": [
+     NaN,
+     NaN,
+     NaN
+    ],
+    "read_acc_matched": [
+     NaN,
+     NaN,
+     NaN
+    ]
+   },
+   "train": {
+    "row": "final_readk",
+    "lr": 2e-05,
+    "n_closed": 4218,
+    "n_read": 4218,
+    "n_text": 985,
+    "best_epoch": 6,
+    "best_dev_score": 0.47988046629978104,
+    "best_dev_closed_A": 0.3643410852713178,
+    "best_dev_read_B": 0.5954198473282443
+   }
   }
  },
  "closed_A_qa_read_text-minus-qa_read": [
