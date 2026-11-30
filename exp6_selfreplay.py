@@ -58,7 +58,7 @@ def stage_train(args):
     notes = jl(os.path.join(RUN1, "notes.jsonl"))
     items = jl(os.path.join(RUN1, "items.jsonl"))
     patched = None
-    if args.row in ("final", "final_readk", "qa6_readk_text", "qa10_readk_text"):   # 잔 문장의 질문을 실험 7에서 고쳐 쓴 것으로 바꾼 조합
+    if args.row in ("final", "final_readk", "qa6_readk_text", "qa10_readk_text", "cov_readk_text"):   # 잔 문장의 질문을 실험 7에서 고쳐 쓴 것으로 바꾼 조합
         from exp7_selfcontained import patched_load_sel as patched
         sel = patched()
     else:
@@ -80,15 +80,21 @@ def stage_train(args):
         ids = tok(line(notes[r["nid"]]), add_special_tokens=False)["input_ids"]
         text.append((ids, [-100] + ids[1:]))
     # final: 읽기 재생은 자기 답. final_readk: 읽기 재생은 문장 수만 섞고 답은 9B의 것, 질문은 고쳐 쓴 것
-    if args.row in ("qa6_readk_text", "qa10_readk_text"):   # 실험 9: 사실마다 표현이 다른 질문을 넷(qa6) 또는 여덟(qa10) 더 학습한다
+    if args.row in ("qa6_readk_text", "qa10_readk_text", "cov_readk_text"):   # 실험 9: 사실마다 표현이 다른 질문을 넷(qa6, cov) 또는 여덟(qa10) 더 학습한다
         n0 = len(closed)
         exp9 = os.path.join(os.path.dirname(RUN), "exp9")
         for fn in sorted(os.listdir(exp9)):
             if fn.startswith("more_") or (args.row == "qa10_readk_text" and fn.startswith("more2_")):
                 for r in jl(os.path.join(exp9, fn)):
                     closed += [qa_ex(prompt_for(tok, q, []), sel[r["nid"]]["facts"][r["k"]]["a"]) for q in r["qs"]]
+        if args.row == "cov_readk_text":   # 실험 12: 잠에서 묻지 않던 사실을 더 묻는다
+            exp12 = os.path.join(os.path.dirname(RUN), "exp12")
+            for fn in sorted(os.listdir(exp12)):
+                if fn.startswith("cov_"):
+                    for r in jl(os.path.join(exp12, fn)):
+                        closed += [qa_ex(prompt_for(tok, q, []), r["a"]) for q in r["qs"]]
         print("closed examples", n0, "->", len(closed), flush=True)
-    pool = build_pool(patched if args.row in ("final_readk", "qa6_readk_text", "qa10_readk_text") else None)
+    pool = build_pool(patched if args.row in ("final_readk", "qa6_readk_text", "qa10_readk_text", "cov_readk_text") else None)
     if args.row in ("qa_selfread_text", "final"):
         own = {}
         for f in os.listdir(RUN):
