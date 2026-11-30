@@ -247,6 +247,49 @@
   "store_sh": 0.94,
   "store_mh": 0.64
  },
+ "sleep-inc_64k": {
+  "size": "64k",
+  "mode": "inc",
+  "seed": 0,
+  "sleeps": [
+   {
+    "T": 1145,
+    "new": 1018,
+    "old": 0,
+    "fixed": 0,
+    "examples": 79044,
+    "sec": 870.12207198143
+   },
+   {
+    "T": 2290,
+    "new": 1022,
+    "old": 808,
+    "fixed": 213,
+    "examples": 75400,
+    "sec": 715.2989695072174
+   },
+   {
+    "T": 3435,
+    "new": 1032,
+    "old": 1435,
+    "fixed": 403,
+    "examples": 91740,
+    "sec": 856.8923583030701
+   },
+   {
+    "T": 4580,
+    "new": 1037,
+    "old": 1886,
+    "fixed": 591,
+    "examples": 102588,
+    "sec": 957.136127948761
+   }
+  ],
+  "closed_sh": 0.94,
+  "closed_mh": 0.66,
+  "store_sh": 0.96,
+  "store_mh": 0.65
+ },
  "sleep-inc_6k": {
   "size": "6k",
   "mode": "inc",
