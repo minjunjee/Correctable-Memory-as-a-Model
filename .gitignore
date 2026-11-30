@@ -7,3 +7,4 @@ __pycache__/
 *.pyc
 gpu_allowlist.txt
 ckpt_home
+ckpt_local
