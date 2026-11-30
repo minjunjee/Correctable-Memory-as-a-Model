@@ -20,7 +20,7 @@ RUN = os.path.join(ROOT, "runs", "exp3")
 CKPT = os.path.join(ROOT, "ckpt", "exp3")
 ROWS = {"qa": (1, 0, 0), "qa_read": (1, 1, 0), "qa_read_text": (1, 1, 1), "read_text": (0, 1, 1),
         "qa_readk_text": (1, 1, 1), "qa_selfread_text": (1, 1, 1),   # 이 둘은 실험 6(exp6_selfreplay.py)의 잠이다
-        "qasc_read_text": (1, 1, 1), "final": (1, 1, 1), "final_readk": (1, 1, 1)}             # 실험 7(exp7_selfcontained.py)과 마지막 조합
+        "qasc_read_text": (1, 1, 1), "final": (1, 1, 1), "final_readk": (1, 1, 1), "qa6_readk_text": (1, 1, 1)}             # 실험 7(exp7_selfcontained.py)과 마지막 조합
 NC = 400
 
 
