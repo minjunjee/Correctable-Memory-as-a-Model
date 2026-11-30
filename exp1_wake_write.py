@@ -318,13 +318,17 @@ def stage_retrieve(args):
 
 
 # ---------- 답 생성 ----------
-def conditions():
-    c = ["closed", "gold_para", "gold_note", "full_own", "full_bm25"]
+def conditions(rets=("own", "bm25")):
+    c = ["closed", "gold_para", "gold_note"] + [f"full_{r}" for r in rets]
     for rho in RHOS:
         for rule in RULES:
-            for ret in ["own", "bm25"]:
+            for ret in rets:
                 c.append(f"{rule}_{rho}_{ret}")
     return c
+
+
+def load_scores(rets):
+    return {r: np.load(os.path.join(RUN, f"scores_{r}.npy")) for r in rets}
 
 
 def prompt_for(tok, q, lines):
@@ -356,7 +360,7 @@ def stage_answer(args):
     items = jl(os.path.join(RUN, "items.jsonl"))
     surp = np.load(os.path.join(RUN, "note_surp.npy"))
     n_tok = np.array([n["n_tok"] for n in notes])
-    sc = {"own": np.load(os.path.join(RUN, "scores_own.npy")), "bm25": np.load(os.path.join(RUN, "scores_bm25.npy"))}
+    sc = load_scores(args.rets)
     line = lambda n: f"{n['title']}: {n['text']}"
     # batch로 내도 답이 같은지 먼저 확인한다
     probe = [prompt_for(tok, it["question"], [line(notes[it["ans_notes"][0]])]) for it in items[:48]]
@@ -366,7 +370,7 @@ def stage_answer(args):
     bs = args.bs if mism == 0 else 1
     print(f"batch check: mismatches {mism}/48, sec per answer at bs=1 {t1 / 48:.2f}, using bs={bs}", flush=True)
     os.makedirs(os.path.join(RUN, "preds"), exist_ok=True)
-    conds = conditions()[args.shard::args.nshard]
+    conds = conditions(args.rets)[args.shard::args.nshard]
     for c in conds:
         path = os.path.join(RUN, "preds", c + ".jsonl")
         if os.path.exists(path) and len(jl(path)) == len(items):
@@ -405,7 +409,7 @@ def stage_report(args):
     items = jl(os.path.join(RUN, "items.jsonl"))
     surp = np.load(os.path.join(RUN, "note_surp.npy"))
     n_tok = np.array([n["n_tok"] for n in notes])
-    sc = {"own": np.load(os.path.join(RUN, "scores_own.npy")), "bm25": np.load(os.path.join(RUN, "scores_bm25.npy"))}
+    sc = load_scores(args.rets)
     test = [i for i, it in enumerate(items) if it["split"] == "test"]
     qis = sorted({items[i]["qi"] for i in test})
     by_q = collections.defaultdict(list)
@@ -424,7 +428,7 @@ def stage_report(args):
     for rho in RHOS + [1.0]:
         for rule in (RULES if rho < 1 else ["full"]):
             seeds = range(5) if rule == "rand" else [0]
-            cov, rec = {r: [] for r in ["own", "bm25"]}, {r: [] for r in ["own", "bm25"]}
+            rec = {r: [] for r in args.rets}
             covs = []
             for sd in seeds:
                 mask = select_mask("top" if rule == "full" else rule, rho, surp, n_tok, sd)
@@ -443,9 +447,9 @@ def stage_report(args):
                 res["recall"][f"{key}_{ret}"] = ci(np.mean(rec[ret], 0))
     # 정답률
     vals = {}
-    for c in conditions():
+    for c in conditions(args.rets):
         path = os.path.join(RUN, "preds", c + ".jsonl")
-        if not os.path.exists(path):
+        if not os.path.exists(path) or len(jl(path)) != len(items):
             continue
         pr = {r["iid"]: r["pred"] for r in jl(path)}
         inc = np.array([float(norm(it["answer"]) in norm(pr[it["iid"]])) for it in items])
@@ -454,7 +458,7 @@ def stage_report(args):
         vals[c] = inc
         res["answer"][c] = {"contains": ci(inc), "em": ci(em), "f1": ci(ff)}
     for rho in RHOS:
-        for ret in ["own", "bm25"]:
+        for ret in args.rets:
             for other in ["rand", "bot"]:
                 a, b = f"top_{rho}_{ret}", f"{other}_{rho}_{ret}"
                 if a in vals and b in vals:
@@ -464,7 +468,7 @@ def stage_report(args):
         if os.path.exists(p):
             res[extra[:-5]] = json.load(open(p))
     os.makedirs(os.path.join(ROOT, "results"), exist_ok=True)
-    json.dump(res, open(os.path.join(ROOT, "results", "exp1.json"), "w"), indent=1)
+    json.dump(res, open(os.path.join(ROOT, "results", args.out), "w"), indent=1)
     pct = lambda t: f"{100 * t[0]:.1f} [{100 * t[1]:.1f}, {100 * t[2]:.1f}]"
     print(f"test items {len(test)} from {len(qis)} questions")
     print("-- coverage (answer sentence stored)")
@@ -488,6 +492,9 @@ if __name__ == "__main__":
     ap.add_argument("--shard", type=int, default=0)
     ap.add_argument("--nshard", type=int, default=1)
     ap.add_argument("--boot", type=int, default=10000)
+    ap.add_argument("--rets", default="own,bm25")
+    ap.add_argument("--out", default="exp1.json")
     a = ap.parse_args()
+    a.rets = a.rets.split(",")
     {"prep": stage_prep, "wake": stage_wake, "retrieve": stage_retrieve,
      "answer": stage_answer, "report": stage_report}[a.stage](a)
