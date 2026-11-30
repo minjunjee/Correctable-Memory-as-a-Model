@@ -48,6 +48,7 @@ def main():
     ap.add_argument("--accum", type=int, default=4)
     ap.add_argument("--lr", type=float, default=2e-5)
     ap.add_argument("--max_len", type=int, default=1024)
+    ap.add_argument("--max_tokens", type=int, default=6000)   # 한 batch의 token 수 한도 (padding 포함)
     ap.add_argument("--limit", type=int, default=0)       # 속도를 재려고 일부만 돌릴 때
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--no_save", action="store_true")
@@ -75,7 +76,7 @@ def main():
     n_tok = sum(len(x) for x, _ in data)
     print(json.dumps({"name": args.name, "subset": args.subset, "pairs": len(pairs), "kept": len(data), "mean_tokens": round(n_tok / len(data), 1),
                       "tokenize_sec": round(time.time() - t0)}), flush=True)
-    steps_per_epoch = math.ceil(len(data) / (args.bs * args.accum))
+    steps_per_epoch = math.ceil(len(data) / (args.bs * args.accum))   # 어림. 실제 step 수는 묶음에 따라 조금 다르다
     total = steps_per_epoch * args.epochs
     warm = max(1, int(0.05 * total))
     opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=0.01, fused=True)
@@ -91,9 +92,17 @@ def main():
         batches = []
         for s in range(0, len(order), chunk):
             part = sorted(order[s:s + chunk], key=lambda i: len(data[i][0]))
-            batches += [part[k:k + args.bs] for k in range(0, len(part), args.bs)]
+            cur = []
+            for i in part:   # 한 batch를 --bs개까지, 그리고 padding을 넣은 token 수가 --max_tokens를 넘지 않게 묶는다 (어휘가 24만 개라 logit이 크다)
+                if cur and (len(cur) >= args.bs or (len(cur) + 1) * len(data[i][0]) > args.max_tokens):
+                    batches.append(cur)
+                    cur = []
+                cur.append(i)
+            if cur:
+                batches.append(cur)
         rng.shuffle(batches)
-        tot, n_b = 0.0, 0
+        tot, n_b, pending = 0.0, 0, 0
+        target = args.bs * args.accum   # 실효 batch 크기 (MeMo와 같은 256)
         opt.zero_grad(set_to_none=True)
         for bi, idx in enumerate(batches):
             T = max(len(data[i][0]) for i in idx)
@@ -107,11 +116,13 @@ def main():
                 m[j, :len(xi)] = 1
             with torch.autocast("cuda", dtype=torch.bfloat16):
                 out = model(input_ids=x.cuda(), attention_mask=m.cuda(), labels=y.cuda())
-            (out.loss / args.accum).backward()
+            (out.loss * len(idx) / target).backward()   # 예시 수로 가중해서, 묶음 크기가 달라도 256개의 평균이 되게 한다
             tot += out.loss.item()
             n_b += 1
             seen += len(idx)
-            if (bi + 1) % args.accum == 0 or bi == len(batches) - 1:
+            pending += len(idx)
+            if pending >= target or bi == len(batches) - 1:
+                pending = 0
                 torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
                 opt.step()
                 sched.step()
