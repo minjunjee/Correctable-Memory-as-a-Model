@@ -103,6 +103,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--subset", default="all", choices=["all", "single", "read", "reader"])
     ap.add_argument("--init", default="")   # 이어서 학습할 checkpoint
+    ap.add_argument("--p_gold", type=float, default=0.85)   # reader에서 출처 문단이 든 예시의 비율
     ap.add_argument("--name", required=True)
     ap.add_argument("--epochs", type=int, default=3)
     ap.add_argument("--bs", type=int, default=64)
@@ -127,7 +128,7 @@ def main():
     if args.subset == "read":
         pairs = load_read_examples(rng)
     elif args.subset == "reader":   # 학습 전 모델에서 시작해 읽기만 배운다. 문단에 답이 없으면 모른다고 답한다
-        pairs = load_read_examples(rng, p_gold=0.85, closed_frac=0.0, idk=True, limit=args.limit)
+        pairs = load_read_examples(rng, p_gold=args.p_gold, closed_frac=0.0, idk=True, limit=args.limit)
         args.limit = 0
     else:
         pairs = load_pairs(args.subset)

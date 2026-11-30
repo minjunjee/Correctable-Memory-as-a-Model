@@ -6,6 +6,11 @@
   "single_wrapper": 0.42833333333333334,
   "memo15": 0.625,
   "ours_read": 0.49166666666666664,
-  "ours_closed": 0.37333333333333335
+  "ours_closed": 0.37333333333333335,
+  "rdr_read": 0.47333333333333333,
+  "rdr_closed": 0.021666666666666667,
+  "rdr_forced": 0.47333333333333333,
+  "ours_read+single_bare": 0.49166666666666664,
+  "rdr_read+single_bare": 0.61
  }
 }
