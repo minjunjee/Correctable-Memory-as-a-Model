@@ -1,0 +1,35 @@
+{
+ "tag": "refresh",
+ "n_corrections": 1000,
+ "rounds": [
+  {
+   "round": 4,
+   "examples_seen": 67012,
+   "train_seconds": 887.5944912433624,
+   "done_new": [
+    0.9555555555555556,
+    450
+   ],
+   "done_old": [
+    0.0044444444444444444,
+    450
+   ],
+   "first_round_new": [
+    0.9523809523809523,
+    84
+   ],
+   "never_corrected": [
+    0.98,
+    300
+   ],
+   "read_B": [
+    0.5333333333333333,
+    120
+   ],
+   "musique_untouched_sentence": [
+    0.5121951219512195,
+    41
+   ]
+  }
+ ]
+}

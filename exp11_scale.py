@@ -148,6 +148,48 @@ def stage_chain(args):
 
     os.makedirs(CK, exist_ok=True)
     log = {"tag": args.tag, "n_corrections": len(pl), "rounds": []}
+    if args.tag == "refresh":
+        # 견줄 기준: 정정 1,000개가 모두 반영된 참값으로 잠 전 모델을 처음부터 다시 재운다 (실험 9의 잠과 같은 구성, 4 epoch).
+        # 값이 바뀐 문장의 글은 만들지 않았으므로 글은 읽기 재생용 문장의 것만 쓴다.
+        from transformers import AutoModelForCausalLM as _M
+        del model
+        torch.cuda.empty_cache()
+        model = _M.from_pretrained(SLM, dtype=torch.float32, device_map="cuda")
+        data_all = [qa_ex(prompt_for(tok, q, []), truth(n, k, f, N_ROUND)) for n, k, f in facts for q in train_qs[(n, k)]]
+        total = math.ceil((len(data_all) + 4218 + len(c_text)) / args.bs) * args.epochs
+        opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=0.0)
+        sched = torch.optim.lr_scheduler.LambdaLR(
+            opt, lambda s: min(1.0, (s + 1) / 30) * 0.5 * (1 + math.cos(math.pi * min(1.0, s / total))))
+        model.train()
+        t0, seen = time.time(), 0
+        for ep in range(args.epochs):
+            data = data_all + rng.sample(read_pool, 4218) + c_text
+            rng.shuffle(data)
+            for s in range(0, len(data), args.bs):
+                b = data[s:s + args.bs]
+                T = max(len(x) for x, _ in b)
+                x = torch.full((len(b), T), pad, dtype=torch.long)
+                y = torch.full((len(b), T), -100, dtype=torch.long)
+                m = torch.zeros((len(b), T), dtype=torch.long)
+                for j, (xi, yi) in enumerate(b):
+                    x[j, :len(xi)] = torch.tensor(xi)
+                    y[j, :len(yi)] = torch.tensor(yi)
+                    m[j, :len(xi)] = 1
+                with torch.autocast("cuda", dtype=torch.bfloat16):
+                    out = model(input_ids=x.cuda(), attention_mask=m.cuda(), labels=y.cuda())
+                out.loss.backward()
+                torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+                opt.step()
+                sched.step()
+                opt.zero_grad(set_to_none=True)
+                seen += len(b)
+            print("refresh epoch", ep + 1, f"{time.time() - t0:.0f}s", flush=True)
+        rec = {"round": N_ROUND - 1, "examples_seen": seen, "train_seconds": time.time() - t0, **evaluate(N_ROUND - 1)}
+        log["rounds"].append(rec)
+        print(json.dumps(rec), flush=True)
+        json.dump(log, open(os.path.join(ROOT, "results", "exp11_refresh.json"), "w"), indent=1)
+        print("chain done", flush=True)
+        return
     log["rounds"].append({"round": -1, **evaluate(-1)})
     print(json.dumps(log["rounds"][-1]), flush=True)
     for rnd in range(N_ROUND):

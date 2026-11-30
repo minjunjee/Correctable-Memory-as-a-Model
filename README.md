@@ -15,7 +15,7 @@
 |---|---|
 | `docs/poc-summary.md` | 2026-11-30 저녁까지의 결과를 한곳에 모은 요약. 여기부터 읽는다 |
 | `docs/research-log.md` | 시간순 기록. 시도한 것, 결과, 결정과 이유. 실패도 적는다 |
-| `docs/exp1-*.md` … `docs/exp8-*.md` | 실험마다의 설계, 결과 전에 정한 판정 기준, 결과 |
+| `docs/exp1-*.md` … `docs/exp12-*.md` | 실험마다의 설계, 결과 전에 정한 판정 기준, 결과 |
 | `results/` | 실험별 숫자(json)와 그림(`figures/`) |
 
 ## 코드
@@ -29,7 +29,10 @@
 | `exp5_followups.py`, `exp5_store.py` | 세 부류로 가르기, 옛 문장과 새 문장이 함께 있을 때, 정정이 세 번에 나눠 올 때, 저장소에서 꺼내 읽기 |
 | `exp6_selfreplay.py`, `exp7_selfcontained.py` | 읽기 예시 고치기, 학습 질문 고쳐 쓰기 |
 | `exp8_route.py` | weight로 답할지 저장소를 읽을지 정하기 |
-| `make_figures.py` | 요약 그림 |
+| `exp9_more_questions.py`, `exp12_coverage.py` | 사실마다 학습 질문의 표현을 늘리기, 묻는 사실의 범위를 넓히기 |
+| `exp10_multihop.py` | 기억에 하위 질문을 차례로 물어 여러 단계 질문에 답하기 (기준선) |
+| `exp11_scale.py` | 정정을 1,000개 규모로, 다섯 번에 나눠 |
+| `make_figures.py`, `make_summary.py` | 요약 그림, 요약 문서(`docs/poc-summary.template.md`에 실험 11의 숫자를 채운다) |
 
 ## 돌리는 법
 
