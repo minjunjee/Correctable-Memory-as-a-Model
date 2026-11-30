@@ -84,6 +84,23 @@
   "store_sh": 0.99,
   "store_mh": 0.76
  },
+ "sleep-end_all_32k": {
+  "size": "32k",
+  "mode": "end_all",
+  "seed": 0,
+  "sleeps": [
+   {
+    "T": 2310,
+    "n_facts": 2279,
+    "examples": 176862,
+    "sec": 2529.685975074768
+   }
+  ],
+  "closed_sh": 0.66,
+  "closed_mh": 0.28,
+  "store_sh": 0.95,
+  "store_mh": 0.58
+ },
  "sleep-end_all_6k": {
   "size": "6k",
   "mode": "end_all",

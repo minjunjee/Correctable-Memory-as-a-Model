@@ -16,7 +16,7 @@
 | `sleep-inc_noreplay-closed` | 80 | 81 | – | – | 49 | 31 | – | – |
 | `sleep-inc_noreplay-store` | 77 | 83 | – | – | 39 | 28 | – | – |
 | `sleep-end_all-closed` | 65 | 66 | – | – | 30 | 28 | – | – |
-| `sleep-end_all-store` | 99 | 95 | – | – | 84 | – | – | – |
+| `sleep-end_all-store` | 99 | 95 | – | – | 84 | 58 | – | – |
 | `sleep-end-s1-closed` | 99 | – | – | – | 77 | – | – | – |
 | `sleep-end-s1-store` | 99 | – | – | – | 82 | – | – | – |
 | `sleep-end-s2-closed` | 99 | – | – | – | 77 | – | – | – |
