@@ -9,7 +9,9 @@ data는 Hugging Face의 Glow-AI/MeMo에 있는 training_qas/musique/msq_subset10
 사용: python exp14_train.py --subset <all|single> --name <이름> [--epochs 3] [--limit N]
   all    : 66만 쌍 전부. 80%는 시험 문항의 정답 묶음 안에서 만든 "문서 여럿에 걸친" 쌍이다
   single : 문서 하나에서 만든 13만 쌍만 (묶음을 쓰지 않는다)
-  read   : single의 쌍마다 찾아온 문단 셋을 보고 답하는 예시를 만들어 학습한다. --init으로 single 모델에서 이어 간다 (우리 방법)
+  read   : single의 쌍마다 찾아온 문단 셋을 보고 답하는 예시를 만들어 학습한다. --init으로 single 모델에서 이어 간다.
+           실패했다: 이미 외운 질문이라 문단을 보지 않고 답하게 됐다 (docs/exp14-memo-musique.md)
+  reader : 학습 전 모델에서 시작해 읽기만 배운다. 85%는 출처 문단이 든 문단 셋을 보고 답하고, 15%는 출처 문단이 없어 "I don't know."라고 답한다
 """
 import argparse, json, math, os, random, time
 
@@ -48,7 +50,7 @@ def read_user(notes, q):
     return READ_HEAD + "\n".join(f"- {n}" for n in notes) + f"\n\nQuestion: {q}"
 
 
-def load_read_examples(rng, k=3, p_gold=0.8, closed_frac=0.3):
+def load_read_examples(rng, k=3, p_gold=0.8, closed_frac=0.3, idk=False, limit=0):
     """문서 하나에서 만든 쌍마다 '찾아온 문단 k개를 보고 답하는 예시'를 만든다 (실험 3~6의 읽기 예시와 같은 것).
     문단은 시험 때와 같이 그 질문으로 BM25를 돌려 고른다. 80%는 출처 문단이 들어 있게 하고(없으면 끝자리에 넣는다),
     20%는 출처 문단을 빼서 문단이 도움이 안 될 때 외운 것으로 답하게 한다. 문단 없이 묻는 예시도 30% 섞는다."""
@@ -76,12 +78,17 @@ def load_read_examples(rng, k=3, p_gold=0.8, closed_frac=0.3):
     bm = BM25(texts)
     top = bm.top([q for q, _, _ in items], k + 1)
     out, n_gold = [], 0
-    for (q, a, did), t in zip(items, top.tolist()):
+    pick = set(rng.sample(range(len(items)), limit)) if limit and limit < len(items) else None
+    for n, ((q, a, did), t) in enumerate(zip(items, top.tolist())):
+        if pick is not None and n not in pick:
+            continue
         if rng.random() < p_gold:
             ids = t[:k] if did in t[:k] else t[:k - 1] + [did]
             n_gold += 1
         else:
             ids = [i for i in t if i != did][:k]
+            if idk:   # 읽기만 배우는 모델: 출처 문단이 없으면 모른다고 답하게 한다
+                a = "I don't know."
         ids = list(ids)
         rng.shuffle(ids)
         out.append((read_user([texts[i] for i in ids], q), a))
@@ -94,7 +101,7 @@ def load_read_examples(rng, k=3, p_gold=0.8, closed_frac=0.3):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--subset", default="all", choices=["all", "single", "read"])
+    ap.add_argument("--subset", default="all", choices=["all", "single", "read", "reader"])
     ap.add_argument("--init", default="")   # 이어서 학습할 checkpoint
     ap.add_argument("--name", required=True)
     ap.add_argument("--epochs", type=int, default=3)
@@ -117,7 +124,13 @@ def main():
     if args.init:
         model.load_state_dict(torch.load(args.init, map_location="cuda"))
         model.float()
-    pairs = load_read_examples(rng) if args.subset == "read" else load_pairs(args.subset)
+    if args.subset == "read":
+        pairs = load_read_examples(rng)
+    elif args.subset == "reader":   # 학습 전 모델에서 시작해 읽기만 배운다. 문단에 답이 없으면 모른다고 답한다
+        pairs = load_read_examples(rng, p_gold=0.85, closed_frac=0.0, idk=True, limit=args.limit)
+        args.limit = 0
+    else:
+        pairs = load_pairs(args.subset)
     if args.limit:
         rng.shuffle(pairs)
         pairs = pairs[:args.limit]

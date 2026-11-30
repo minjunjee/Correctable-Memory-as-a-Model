@@ -138,6 +138,15 @@ def stage_report(args):
     for k in keys:
         idk = float(np.mean(["don't know" in r[k]["text"].lower() for r in rows]))
         print(f"  {k}: {100 * res['rows'][k]:.1f}%  (모른다고 한 비율 {100 * idk:.1f}%)")
+    # 읽는 모델이 모른다고 하면 외운 모델의 답을 쓰는 규칙 (serve_memory.py의 readfb)
+    for rd in [k for k in keys if k.endswith("_read")]:
+        idk = np.array(["don't know" in r[rd]["text"].lower() for r in rows])
+        for mem in [k for k in keys if k.endswith("_bare")]:
+            v = float(np.mean([ok(r, mem) if d else ok(r, rd) for r, d in zip(rows, idk)]))
+            res["rows"][f"{rd}+{mem}"] = v
+            print(f"  {rd}가 모른다고 하면({100 * idk.mean():.1f}%) {mem}의 답: {100 * v:.1f}%  | 읽은 답만 본 정답률(모른다고 하지 않은 것 가운데) "
+                  f"{100 * np.mean([ok(r, rd) for r, d in zip(rows, idk) if not d]):.1f}%, 모른다고 한 것 가운데 외운 답이 맞은 비율 "
+                  f"{100 * np.mean([ok(r, mem) for r, d in zip(rows, idk) if d]) if idk.any() else 0:.1f}%")
     mems = [k for k in keys if k.endswith("_bare") or k.endswith("_wrapper")]
     if args.brief:
         mems = []

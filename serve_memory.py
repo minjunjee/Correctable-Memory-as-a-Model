@@ -15,7 +15,8 @@ MeMo의 평가 코드는 기억 모델을 OpenAI 형식(/v1/chat/completions)으
             reader_first는 읽은 답의 확신(첫 token의 log 확률)이 --tau_read 이상이면 읽은 답을, 아니면 외운 답을 쓴다.
             mem_first는 외운 답의 확신이 --tau 이상이면 외운 답을, 아니면 읽은 답을 쓴다. both는 둘을 다 돌려준다
   store   : 외운 것을 쓰지 않고 늘 저장소에서 찾아 읽는다
-  read    : --ckpt의 모델이 질문마다 저장소에서 문단 --k개를 찾아 읽고 답한다. 읽도록 학습한 모델(exp14_train.py --subset read)에 쓴다
+  read    : --ckpt의 모델이 질문마다 저장소에서 문단 --k개를 찾아 읽고 답한다. 읽도록 학습한 모델(exp14_train.py --subset reader)에 쓴다
+  readfb  : read와 같되, 읽는 모델이 "I don't know"라고 하면 --mem_ckpt의 외운 모델이 문단 없이 답한다. 우리 방법이다
 
 사용: CUDA_VISIBLE_DEVICES=<UUID> .venv/bin/python serve_memory.py --ckpt ckpt/exp14/<이름>_ep3.pt --mode wrapper --port 4224
 """
@@ -55,9 +56,13 @@ class Engine:
             if args.ckpt != "base":
                 self.model.load_state_dict(torch.load(args.ckpt, map_location="cuda"))
         self.reader = self.docs = self.bm = None
-        if args.mode in ("hybrid", "store", "read"):
+        self.mem = None
+        if args.mode == "readfb":
+            self.mem = AutoModelForCausalLM.from_pretrained(SLM, dtype=torch.bfloat16, device_map="cuda").eval()
+            self.mem.load_state_dict(torch.load(args.mem_ckpt, map_location="cuda"))
+        if args.mode in ("hybrid", "store", "read", "readfb"):
             from exp13_factcons import BM25
-            if args.mode != "read":
+            if args.mode in ("hybrid", "store"):
                 self.reader = AutoModelForCausalLM.from_pretrained(SLM, dtype=torch.bfloat16, device_map="cuda").eval()
             self.docs = [d["text"] for d in jl(os.path.join(ROOT, "runs", "exp14", "docs.jsonl"))]
             self.bm = BM25(self.docs)
@@ -92,14 +97,20 @@ class Engine:
         qs = [extract_question(c) for c in contents]
         if a.mode == "bare":
             return self.gen(self.model, [self.chat(q) for q in qs], temperature, max_new)[0]
-        if a.mode == "read":
+        if a.mode in ("read", "readfb"):
             from exp14_train import read_user
             top = self.bm.top(qs, a.k)
             ps = [self.chat(read_user([self.docs[i] for i in idx], q)) for q, idx in zip(qs, top.tolist())]
             out = []
             for s0 in range(0, len(ps), 8):   # 문단이 붙어 길어서 작은 묶음으로 나눈다
                 out += self.gen(self.model, ps[s0:s0 + 8], temperature, max_new)[0]
-            STATS["read"] += len(out)
+            miss = [i for i, o in enumerate(out) if "don't know" in o.lower()] if a.mode == "readfb" else []
+            if miss:   # 읽는 모델이 문단에서 답을 못 찾았다: 외운 모델이 답한다
+                ans = self.gen(self.mem, [self.chat(qs[i]) for i in miss], temperature, max_new)[0]
+                for i, x in zip(miss, ans):
+                    out[i] = x
+            STATS["read"] += len(out) - len(miss)
+            STATS["mem"] += len(miss)
             return out
         out = [None] * len(qs)
         if a.mode == "store":
@@ -196,7 +207,8 @@ class Handler(BaseHTTPRequestHandler):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--ckpt", default="base")
-    ap.add_argument("--mode", default="wrapper", choices=["wrapper", "bare", "hybrid", "store", "read"])
+    ap.add_argument("--mode", default="wrapper", choices=["wrapper", "bare", "hybrid", "store", "read", "readfb"])
+    ap.add_argument("--mem_ckpt", default="")   # readfb에서 읽는 모델이 모른다고 할 때 답할, 외운 모델
     ap.add_argument("--port", type=int, default=4224)
     ap.add_argument("--k", type=int, default=3)
     ap.add_argument("--tau", type=float, default=-0.05)        # 외운 답의 첫 token 확률이 95%쯤보다 낮으면 저장소를 읽는다 (실험 8의 값)
