@@ -11,8 +11,9 @@ MeMo의 평가 코드는 기억 모델을 OpenAI 형식(/v1/chat/completions)으
 방식(--mode)
   wrapper : 받은 메시지를 그대로 모델에 준다. MeMo가 자기 기억 모델을 쓰는 방식과 같다
   bare    : 감싼 글에서 질문만 꺼내 학습 때와 같은 모양(user = 질문)으로 준다
-  hybrid  : bare로 답하되, 답의 첫 token 확률이 --tau보다 낮으면 저장소에서 문단을 찾아 읽고 답한다. 읽는 모델은 학습 전의 0.8B다.
-            읽은 답에도 확신이 없으면 "I don't know"라고 답한다 (--tau_read)
+  hybrid  : 외운 답과, 저장소에서 문단을 찾아 읽은 답을 둘 다 만들고 --rule로 고른다. 읽는 모델은 학습 전의 0.8B다.
+            reader_first는 읽은 답의 확신(첫 token의 log 확률)이 --tau_read 이상이면 읽은 답을, 아니면 외운 답을 쓴다.
+            mem_first는 외운 답의 확신이 --tau 이상이면 외운 답을, 아니면 읽은 답을 쓴다. both는 둘을 다 돌려준다
   store   : 외운 것을 쓰지 않고 늘 저장소에서 찾아 읽는다
 
 사용: CUDA_VISIBLE_DEVICES=<UUID> .venv/bin/python serve_memory.py --ckpt ckpt/exp14/<이름>_ep3.pt --mode wrapper --port 4224
@@ -46,6 +47,7 @@ class Engine:
         self.tok = AutoTokenizer.from_pretrained(SLM)
         self.tok.padding_side = "left"
         self.pad = self.tok.pad_token_id if self.tok.pad_token_id is not None else self.tok.eos_token_id
+        self.end = self.tok.convert_tokens_to_ids("<|im_end|>")
         self.model = None
         if args.mode != "store":
             self.model = AutoModelForCausalLM.from_pretrained(SLM, dtype=torch.bfloat16, device_map="cuda").eval()
@@ -65,8 +67,12 @@ class Engine:
         kw = {"do_sample": True, "temperature": temperature, "top_p": 1.0} if temperature and temperature > 0 else {"do_sample": False}
         g = model.generate(**enc, max_new_tokens=max_new, pad_token_id=self.pad, output_scores=True, return_dict_in_generate=True, **kw)
         seqs = g.sequences[:, enc["input_ids"].shape[1]:]
-        first = torch.log_softmax(g.scores[0].float(), -1).gather(1, seqs[:, :1]).squeeze(1).tolist()
-        return [self.tok.decode(s, skip_special_tokens=True).strip() for s in seqs], first
+        lp = torch.stack([torch.log_softmax(sc.float(), -1).gather(1, seqs[:, t:t + 1]).squeeze(1) for t, sc in enumerate(g.scores)], 1)
+        keep = (seqs != self.pad) & (seqs != self.tok.eos_token_id) & (seqs != self.end)
+        keep[:, 0] = True
+        mean = ((lp * keep).sum(1) / keep.sum(1)).tolist()
+        conf = lp[:, 0].tolist() if self.args.conf == "first" else mean
+        return [self.tok.decode(s, skip_special_tokens=True).strip() for s in seqs], conf
 
     def chat(self, content):
         return self.tok.apply_chat_template([{"role": "user", "content": content}], tokenize=False, add_generation_prompt=True)
@@ -84,26 +90,34 @@ class Engine:
         if a.mode == "bare":
             return self.gen(self.model, [self.chat(q) for q in qs], temperature, max_new)[0]
         out = [None] * len(qs)
-        need = list(range(len(qs)))
-        if a.mode == "hybrid":
-            ans, lp = self.gen(self.model, [self.chat(q) for q in qs], temperature, max_new)
-            need = []
+        if a.mode == "store":
+            ans, lp = self.gen(self.reader, [self.read_prompt(q) for q in qs], 0.0, 48)
             for i, (x, l) in enumerate(zip(ans, lp)):
-                if l >= a.tau:
-                    out[i] = x
-                    STATS["mem"] += 1
-                else:
-                    need.append(i)
-        if need:
-            ans, lp = self.gen(self.reader, [self.read_prompt(qs[i]) for i in need], 0.0, 48)
-            for i, x, l in zip(need, ans, lp):
                 x = x.split("\n")[0].strip()
-                if l >= a.tau_read and x:
-                    out[i] = x
+                out[i] = x if (l >= a.tau_read and x) else "I don't know"
+            return out
+        # hybrid: 외운 답과 읽은 답을 둘 다 만든 뒤 규칙으로 고른다
+        mem, mlp = self.gen(self.model, [self.chat(c if a.mem_prompt == "wrapper" else q) for c, q in zip(contents, qs)], temperature, max_new)
+        rd, rlp = self.gen(self.reader, [self.read_prompt(q) for q in qs], 0.0, 48)
+        rd = [x.split("\n")[0].strip() for x in rd]
+        for i in range(len(qs)):
+            if a.rule == "both":
+                out[i] = f"From memory: {mem[i]}\nFrom the stored documents: {rd[i]}"
+                STATS["mem"] += 1
+            elif a.rule == "reader_first":   # 읽은 답에 확신이 있으면 그것을, 아니면 외운 답을 쓴다
+                if rlp[i] >= a.tau_read and rd[i]:
+                    out[i] = rd[i]
                     STATS["read"] += 1
                 else:
-                    out[i] = "I don't know"
-                    STATS["idk"] += 1
+                    out[i] = mem[i]
+                    STATS["mem"] += 1
+            else:                             # mem_first: 외운 답에 확신이 있으면 그것을, 아니면 읽은 답을 쓴다
+                if mlp[i] >= a.tau:
+                    out[i] = mem[i]
+                    STATS["mem"] += 1
+                else:
+                    out[i] = rd[i] or mem[i]
+                    STATS["read"] += 1
         return out
 
 
@@ -174,7 +188,10 @@ if __name__ == "__main__":
     ap.add_argument("--port", type=int, default=4224)
     ap.add_argument("--k", type=int, default=3)
     ap.add_argument("--tau", type=float, default=-0.05)        # 외운 답의 첫 token 확률이 95%쯤보다 낮으면 저장소를 읽는다 (실험 8의 값)
-    ap.add_argument("--tau_read", type=float, default=-1e9)    # 읽은 답을 버릴 문턱. 기본은 버리지 않음
+    ap.add_argument("--tau_read", type=float, default=-0.36)   # 읽은 답을 믿을 문턱. 첫 token 확률 70%쯤
+    ap.add_argument("--rule", default="reader_first", choices=["reader_first", "mem_first", "both"])
+    ap.add_argument("--conf", default="first", choices=["first", "mean"])   # 확신을 답의 첫 token으로 볼지 답 전체의 평균으로 볼지
+    ap.add_argument("--mem_prompt", default="wrapper", choices=["wrapper", "bare"])   # hybrid에서 외운 모델에 주는 글
     ap.add_argument("--max_new", type=int, default=128)
     ap.add_argument("--max_batch", type=int, default=32)
     args = ap.parse_args()

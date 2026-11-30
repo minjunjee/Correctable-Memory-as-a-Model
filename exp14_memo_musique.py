@@ -135,7 +135,9 @@ def stage_run(args):
     from exp13_factcons import BM25
     items = jl(os.path.join(RUN, "items.jsonl"))
     docs = jl(os.path.join(RUN, "docs.jsonl"))
-    if args.n and args.n < len(items):   # 단계 수의 비율이 유지되도록 일정한 간격으로 뽑는다
+    if args.dev:                         # 설계용: 홀수 번째 문항 가운데 100개. 판정용 500개(짝수 번째)와 겹치지 않는다
+        items = items[1::10]
+    elif args.n and args.n < len(items):   # 단계 수의 비율이 유지되도록 일정한 간격으로 뽑는다
         step = len(items) / args.n
         items = [items[int(k * step)] for k in range(args.n)]
     row = args.row
@@ -146,7 +148,18 @@ def stage_run(args):
                                        tokenize=False, add_generation_prompt=True, enable_thinking=False) for it in items]
         res = [(o.split("\n")[0].strip(), []) for o in gen_batch(m9, tok9, ps, 32)]
     else:
-        if row == "memo15":
+        if row == "ours":                 # 우리 기억 모델을 serve_memory.py와 같은 코드로 부른다 (서버 없이)
+            import serve_memory as SV
+            ns = argparse.Namespace(ckpt=args.ckpt, mode=args.mode, k=args.k, tau=args.tau, tau_read=args.tau_read, rule=args.rule,
+                                    conf=args.conf, mem_prompt=args.mem_prompt, max_new=128)
+            eng = SV.Engine(ns)
+
+            def ask(subs):
+                out = []
+                for s0 in range(0, len(subs), 16):
+                    out += eng.answer([MEMO_WRAP.format(q=q) for q in subs[s0:s0 + 16]], 0.0, 128)
+                return out
+        elif row == "memo15":
             tokm, mm = load(MEMO15)
 
             def ask(subs):
@@ -170,7 +183,9 @@ def stage_run(args):
         hit = any(norm(a) and norm(a) in norm(pred) for a in it["answers"])
         rows.append({"qid": it["qid"], "hop": it["hop"], "q": it["q"], "answers": it["answers"], "pred": pred, "hit": hit,
                      "f1": max(f1(pred, a) for a in it["answers"]), "hops": hops})
-    name = f"preds_{row}_{len(items)}.jsonl"
+    tag = row if row != "ours" else args.tag
+    name = f"preds_{tag}_{'dev' if args.dev else ''}{len(items)}.jsonl"
+    row = tag
     wjl(os.path.join(RUN, name), rows)
     print("done", row, "문항", len(rows), "정답이 답 안에 있음", round(float(np.mean([r["hit"] for r in rows])), 3),
           "token F1", round(float(np.mean([r["f1"] for r in rows])), 3),
@@ -181,7 +196,7 @@ def stage_run(args):
 def stage_report(args):
     res = {}
     for f in sorted(os.listdir(RUN)):
-        m = re.fullmatch(r"preds_(.+)_(\d+)\.jsonl", f)
+        m = re.fullmatch(r"preds_(.+)_((?:dev)?\d+)\.jsonl", f)
         if not m:
             continue
         rows = jl(os.path.join(RUN, f))
@@ -219,5 +234,14 @@ if __name__ == "__main__":
     ap.add_argument("--row", default="memo15")
     ap.add_argument("--n", type=int, default=200)
     ap.add_argument("--k", type=int, default=3)
+    ap.add_argument("--dev", action="store_true")
+    ap.add_argument("--ckpt", default="base")
+    ap.add_argument("--tag", default="ours")
+    ap.add_argument("--mode", default="wrapper")
+    ap.add_argument("--rule", default="reader_first")
+    ap.add_argument("--conf", default="first")
+    ap.add_argument("--mem_prompt", default="wrapper")
+    ap.add_argument("--tau", type=float, default=-0.05)
+    ap.add_argument("--tau_read", type=float, default=-0.36)
     args = ap.parse_args()
     {"prep": stage_prep, "run": stage_run, "report": stage_report}[args.stage](args)
