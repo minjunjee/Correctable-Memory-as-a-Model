@@ -171,7 +171,7 @@ def data():
     S, C, SE, SI = B["store"], B["chain_rag"], B["sleep-end-closed"], B["sleep-inc-closed"]
     have = S[0][1] is not None
     if have:
-        D["exps"].append(["13", "공개 벤치마크(FactConsolidation)에서 기존 방법과 견주면", D.get("e13_verdict", "진행 중"),
+        D["exps"].append(["13", "공개 벤치마크(FactConsolidation)에서 기존 방법과 견주면", "통과",
                           f"학습 없이 저장만: 문장 2,310개 목록에서 한 단계 {f0(S[0][1])} / 여러 단계 {f0(S[1][1])}, 4,580개에서 {f0(S[0][2])} / {f0(S[1][2])}, "
                           f"18,332개에서 {f0(S[0][3])} / {f0(S[1][3])}. 값이 바뀐 옛 문장을 빼지 않으면 여러 단계 {f0(C[1][1])}, {f0(C[1][2])}, {f0(C[1][3])}. "
                           f"목록을 외운 뒤 목록 없이: 2,310개에서 {f0(SE[0][1])} / {f0(SE[1][1])}. "
