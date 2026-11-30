@@ -266,7 +266,7 @@ def data():
     D["memo"] = [["정답 문서를 바로 줬을 때 (상한)", "62.83"], ["MeMo, 기억 모델 14B", "48.30"], ["MeMo, 기억 모델 1.5B", "42.90"], ["HippoRAG2", "42.17"],
                  ["NV-Embed-V2로 찾아 읽기", "37.47"], ["BM25로 찾아 읽기", "20.00"], ["문서 없이", "17.03"]]
     D["next"] = ["많이 바뀔 때 결과가 seed마다 갈리는 까닭을 찾는다. 전체의 몇 %가 바뀌면 처음부터 다시 학습하는 쪽이 나은지 잰다",
-                 "공개 벤치마크의 가장 긴 목록(문장 18,332개)까지 외우게 해서 잰다. 지금은 2,310개와 4,580개 목록까지만 돌렸다",
+                 "MuSiQue에서 MeMo와 같은 조건으로 견준다. 재현을 돌리는 중이고, 우리 0.8B를 같은 문서로 외우게 해서 같은 절차로 잰다",
                  "여러 단계 질문을 올린다. 큰 LLM이 질문을 나눠 묻는 방식과 저장소에서 문장을 찾는 방식이 약하다",
                  "weight를 직접 고치는 방법(WISE, MEMOIR 등)과 같은 data에서 견준다. 지금은 논문의 숫자를 나란히 놓기만 했다",
                  "비용에 학습용 질문을 만드는 몫을 넣어 다시 센다. 지금의 14%는 학습 예시 수만 센 값이다",
@@ -450,7 +450,7 @@ function benchCard() {
   const run = D.running && D.running.length ? `<p style="margin:12px 0 0;font-size:12.5px;color:var(--ink2)"><span class="chip part">지금 도는 실험</span> ${D.running.map(esc).join(" · ")}</p>` : "";
   return `<div class="card sec"><h2>공개 벤치마크에서 기존 방법과 견주면</h2><div class="sub">2026-12-01 새벽에 추가했다. 모든 길이와 방법의 표는 "기존 방법과 비교" 탭에 있다</div>${benchIntro()}
     <div class="tiles" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr))">${t}</div>
-    <p style="font-size:13px;color:var(--ink2);margin:12px 0 0;max-width:96ch">칸마다 목록의 길이가 다르니 같은 길이끼리만 견줘야 한다. 외우기는 아직 가장 긴 목록까지 돌리지 못했다. 여러 단계 질문의 점수에는 큰 LLM(9B)이 질문을 얼마나 잘 나눠 묻는지도 섞여 있다.</p>${run}</div>`;
+    <p style="font-size:13px;color:var(--ink2);margin:12px 0 0;max-width:96ch">칸마다 목록의 길이가 다르니 같은 길이끼리만 견줘야 한다. 나눠 외우기는 아직 가장 긴 목록까지 돌리지 못했다. 여러 단계 질문의 점수에는 큰 LLM(9B)이 질문을 얼마나 잘 나눠 묻는지도 섞여 있다.</p>${run}</div>`;
 }
 
 function glossary() {
