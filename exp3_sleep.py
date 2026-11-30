@@ -18,7 +18,8 @@ from exp2_sleep import RUN as RUN2, GEN, SLM, auc, load
 
 RUN = os.path.join(ROOT, "runs", "exp3")
 CKPT = os.path.join(ROOT, "ckpt", "exp3")
-ROWS = {"qa": (1, 0, 0), "qa_read": (1, 1, 0), "qa_read_text": (1, 1, 1), "read_text": (0, 1, 1)}
+ROWS = {"qa": (1, 0, 0), "qa_read": (1, 1, 0), "qa_read_text": (1, 1, 1), "read_text": (0, 1, 1),
+        "qa_readk_text": (1, 1, 1), "qa_selfread_text": (1, 1, 1)}   # 뒤 둘은 실험 6(exp6_selfreplay.py)의 잠이다
 NC = 400
 
 
@@ -319,8 +320,9 @@ def stage_report(args):
     P = {"base": base}
     for row in ROWS:
         d = {}
+        import re
         for f in os.listdir(RUN):
-            if f.startswith(f"preds_{row}_"):
+            if re.fullmatch(rf"preds_{row}_(mq)?\d+\.jsonl", f):   # qa가 qa_read의 파일까지 읽지 않도록 이름을 정확히 맞춘다
                 for r in jl(os.path.join(RUN, f)):
                     d[r["key"]] = r["pred"]
         if d:
@@ -338,6 +340,8 @@ def stage_report(args):
 
     def ci(fn):
         b = [v for v in (fn(x) for x in boots) if v == v]
+        if not b:
+            return [float("nan")] * 3
         return [fn(np.arange(len(test))), float(np.percentile(b, 2.5)), float(np.percentile(b, 97.5))]
 
     def mo(vals, mask):
@@ -373,9 +377,10 @@ def stage_report(args):
                 r["surprise"] = {"drop_A": float(np.mean(dA)), "drop_B": float(np.mean(dB)), "auc": auc(dA, dB)}
             # 빼 둔 질문이 굳었는지를 알려 주는가: MuSiQue 답과 겹치는 사실만
             held_ok, train_ok, has = np.zeros(len(test), bool), np.zeros(len(test), bool), np.zeros(len(test), bool)
+            has_gen = any(k.startswith("gen/") for k in P[m])
             for i, it in enumerate(test):
                 nid = it["ans_notes"][0]
-                if sel[nid]["group"] != "A":
+                if sel[nid]["group"] != "A" or not has_gen:
                     continue
                 cands = [(f1(f["a"], it["answer"]), k) for k, f in enumerate(sel[nid]["facts"])]
                 cands = [c for c in cands if c[0] >= 0.5]

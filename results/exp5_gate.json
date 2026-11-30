@@ -1,0 +1,29 @@
+{
+ "rule": "surprise > 1.60 -> new; else max_surprise > 6.50 -> changed; else known",
+ "dev_accuracy": 0.9627329192546584,
+ "n_dev": 322,
+ "n_test": 848,
+ "test_accuracy": 0.9363207547169812,
+ "test_confusion": {
+  "known": {
+   "known": 256,
+   "changed": 17,
+   "new": 1
+  },
+  "changed": {
+   "known": 12,
+   "changed": 119,
+   "new": 19
+  },
+  "new": {
+   "known": 2,
+   "changed": 3,
+   "new": 419
+  }
+ },
+ "mean_surprise": {
+  "known": 0.13940640554226336,
+  "changed": 0.956844020485878,
+  "new": 4.69730606757737
+ }
+}

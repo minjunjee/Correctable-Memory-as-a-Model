@@ -1,0 +1,32 @@
+{
+ "row": "corr_replay",
+ "n_fixed": 402,
+ "n_kept": 3816,
+ "examples_per_epoch": 2010,
+ "epochs": 4,
+ "steps": 504,
+ "log": [
+  {
+   "epoch": 1,
+   "train_loss": 0.45993114226493076,
+   "sec": 25.195133447647095
+  },
+  {
+   "epoch": 2,
+   "train_loss": 0.15418670311644303,
+   "sec": 48.37430453300476
+  },
+  {
+   "epoch": 3,
+   "train_loss": 0.10207308018580079,
+   "sec": 71.75691533088684
+  },
+  {
+   "epoch": 4,
+   "train_loss": 0.06699303807644405,
+   "sec": 95.08250570297241
+  }
+ ],
+ "train_seconds": 95.08258605003357,
+ "examples_seen": 8040
+}
