@@ -103,6 +103,17 @@ def stage_run(args):
         put(f"{name}_wrapper", gen(model, tok, [chat(tok, MEMO_WRAP.format(q=r["q"])) for r in rows], 96))
         del model
         torch.cuda.empty_cache()
+    for name, ckpt in [x.split("=") for x in args.read]:   # 읽도록 학습한 모델: 문단을 찾아 읽을 때와 문단 없이 물을 때
+        from exp14_train import read_user
+        docs = [d["text"] for d in jl(os.path.join(RUN, "docs.jsonl"))]
+        bm = BM25(docs)
+        model = AutoModelForCausalLM.from_pretrained(SLM, dtype=torch.bfloat16, device_map="cuda").eval()
+        model.load_state_dict(torch.load(ckpt, map_location="cuda"))
+        top = bm.top([r["q"] for r in rows], args.k)
+        put(f"{name}_read", gen(model, tok, [chat(tok, read_user([docs[i] for i in idx], r["q"])) for r, idx in zip(rows, top.tolist())], 96, bs=8))
+        put(f"{name}_closed", gen(model, tok, [chat(tok, r["q"]) for r in rows], 96))
+        del model, bm
+        torch.cuda.empty_cache()
     if "memo15" in args.rows:
         os.environ["HF_HUB_OFFLINE"] = "1"
         tokm = AutoTokenizer.from_pretrained(MEMO15)
@@ -128,6 +139,8 @@ def stage_report(args):
         idk = float(np.mean(["don't know" in r[k]["text"].lower() for r in rows]))
         print(f"  {k}: {100 * res['rows'][k]:.1f}%  (모른다고 한 비율 {100 * idk:.1f}%)")
     mems = [k for k in keys if k.endswith("_bare") or k.endswith("_wrapper")]
+    if args.brief:
+        mems = []
     if "store" in keys:
         for m in mems:
             either = float(np.mean([ok(r, m) or ok(r, "store") for r in rows]))
@@ -155,5 +168,7 @@ if __name__ == "__main__":
     ap.add_argument("--k", type=int, default=3)
     ap.add_argument("--rows", nargs="*", default=["store", "memo15"])
     ap.add_argument("--ckpt", nargs="*", default=[])
+    ap.add_argument("--read", nargs="*", default=[])
+    ap.add_argument("--brief", action="store_true")
     args = ap.parse_args()
     {"run": stage_run, "report": stage_report}[args.stage](args)

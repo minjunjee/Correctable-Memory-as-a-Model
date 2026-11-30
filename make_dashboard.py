@@ -284,6 +284,18 @@ def data():
                 continue
             runs = [p1(v["runs"][r]["acc"]) for r in sorted(v["runs"])]
             mu["repro"].append({"name": labels.get(v["name"], v["name"]), "nq": v["n_questions"], "runs": runs, "mean": round(sum(runs) / len(runs), 1)})
+    if E("exp14_hops_dev.json"):
+        h = J("exp14_hops_dev.json")
+        hn = [("memo15", "MeMo가 공개한 기억 모델 (1.5B, 66만 쌍으로 학습)", True),
+              ("ours_read", "우리: 13만 쌍으로 외우고, 찾아온 문단을 읽도록 학습한 0.8B가 3문단을 찾아 읽음", False),
+              ("store", "저장만: 3문단을 찾아 학습 전의 0.8B가 읽음", False),
+              ("ours_closed", "우리 모델이 문단 없이 답함", False),
+              ("single_bare", "13만 쌍으로 외우게만 한 0.8B (문단 없이 답함)", False)]
+        mu["hops"] = [{"name": n, "acc": p1(h["rows"][k]), "memo": m} for k, n, m in hn if k in h["rows"]]
+        mu["hops_n"] = h["n"]
+    D["exps"].append(["14", "MuSiQue에서 MeMo와 같은 문항으로 견주면", "진행 중",
+                      "MeMo가 공개한 1.5B 모델과 같은 문항에서 잰다. 한 단계씩 따로 물으면 MeMo 62.5%, 우리 저장소 52.8%. "
+                      "논문과 같은 조건의 재현과, 우리 0.8B를 읽도록 학습시킨 것을 돌리는 중", "exp14-memo-musique.md"])
     D["musique"] = mu
     D["next"] = ["많이 바뀔 때 결과가 seed마다 갈리는 까닭을 찾는다. 전체의 몇 %가 바뀌면 처음부터 다시 학습하는 쪽이 나은지 잰다",
                  "MuSiQue에서 MeMo와 같은 조건으로 견준다. 재현을 돌리는 중이고, 우리 0.8B를 같은 문서로 외우게 해서 같은 절차로 잰다",
@@ -585,6 +597,10 @@ function compare() {
   const mq = M.ours.length ? `<div class="card sec"><h2>MuSiQue에서 MeMo와 같은 문항으로</h2>
     <div class="sub">MeMo가 쓴 MuSiQue 문항이다. 사실 둘에서 넷을 이어야 답이 나온다. 예: "When was the person who Messi's goals in Copa del Rey compared to get signed by Barcelona?" 정답은 "June 1982". 문서는 문단 3,598개다. 아래는 그 가운데 200문항을 Qwen3.5-9B가 한 단계씩 나눠 묻게 하고, 정답이 답 안에 글자로 들어 있으면 맞다고 본 값이다. 높을수록 좋다. 가는 선은 95% 구간이다</div>
     <div class="bars" style="grid-template-columns:minmax(0,330px) minmax(0,1fr) 56px">${M.ours.map((r) => `<div class="nm">${esc(r.name)}</div><div class="bar" title="${r.acc}% (95% 구간 ${r.lo}~${r.hi})"><div class="f ${r.memo ? "g" : ""}" style="width:${r.acc}%"></div><div style="position:absolute;top:5px;height:2px;background:var(--ink);left:${r.lo}%;width:${r.hi - r.lo}%"></div></div><div class="v">${r.acc}%</div>`).join("")}</div>
+    ${M.hops ? `<h2 style="margin-top:20px">한 단계씩 따로 물었을 때</h2>
+    <div class="sub">위는 묻는 모델이 질문을 나눠 가며 끝까지 답한 정답률이고, 아래는 묻는 모델을 빼고 잰 것이다. MuSiQue에 딸린 정답 하위 질문 ${M.hops_n}개를 기억에 하나씩 물었다. 사실 하나를 묻는 질문이다. 정답이 답 안에 글자로 들어 있으면 맞다. 규칙을 정하는 데 쓴 설계용 문항이다</div>
+    <div class="bars" style="grid-template-columns:minmax(0,330px) minmax(0,1fr) 56px">${M.hops.map((r) => `<div class="nm">${esc(r.name)}</div>${bar(r.acc, r.memo ? "g" : "")}<div class="v">${r.acc}%</div>`).join("")}</div>
+    <p style="font-size:13px;color:var(--ink2);margin:10px 0 0;max-width:96ch">근거 문단은 80.5%가 찾아진다. 찾아져도 학습 전의 0.8B는 63%만 읽어 낸다. 그래서 0.8B가 찾아온 문단을 읽도록 학습시키고 있다.</p>` : ""}
     <p style="font-size:13px;color:var(--ink2);margin:14px 0 0;max-width:96ch"><b style="color:var(--ink)">읽는 법.</b> 초록 막대가 MeMo다. 우리 쪽 막대는 아직 "저장만 한 것"이고, 0.8B를 같은 문서로 외우게 한 모델은 학습하는 중이라 여기에 없다. 작은 모델끼리는 MeMo가 6점 높고, 같은 저장소를 큰 모델이 읽으면 MeMo보다 높다. 200문항이라 구간이 넓다. MeMo의 학습 data 가운데 80%는 시험 문항의 정답 문서 묶음 안에서 만든 것이고, 그것을 빼면 논문의 값이 42.90에서 24.17로 내린다.</p>${rp}</div>` : "";
   const mm = mq + `<div class="card sec"><h2>작은 모델을 기억으로 쓰는 방법과: MeMo</h2><div class="sub">이 연구가 출발점으로 삼은 논문이다(arXiv 2605.15156). 묻는 큰 LLM(Qwen2.5-32B)은 그대로 두고, 기억 모델(Qwen2.5-14B)을 문서로 만든 질문과 답으로 학습시킨다. 아래는 그 논문 Table 2와 4의 MuSiQue 정답률이다. 1,000문항에 문서 5,296개이고 LLM이 채점한다. 우리의 MuSiQue 값(17%에서 22%)은 300문항, 0.8B 기억 모델, 큰 LLM 없이 잰 것이라 아직 견줄 수 없다. MeMo에는 외운 사실을 고치는 실험이 없다</div>
     <div class="bars">${D.memo.map(([n, v]) => `<div class="nm">${esc(n)}</div>${bar(parseFloat(v), "g")}<div class="v">${v}%</div>`).join("")}</div></div>`;
