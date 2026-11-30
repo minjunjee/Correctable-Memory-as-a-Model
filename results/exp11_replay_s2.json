@@ -1,0 +1,92 @@
+{
+ "tag": "replay",
+ "n_corrections": 1000,
+ "rounds": [
+  {
+   "round": 0,
+   "n_fixed_facts": 200,
+   "examples_seen": 16180,
+   "train_seconds": 181.95970344543457
+  },
+  {
+   "round": 1,
+   "n_fixed_facts": 200,
+   "examples_seen": 15832,
+   "train_seconds": 173.59086632728577
+  },
+  {
+   "round": 2,
+   "n_fixed_facts": 200,
+   "examples_seen": 15748,
+   "train_seconds": 175.72419929504395
+  },
+  {
+   "round": 3,
+   "n_fixed_facts": 200,
+   "examples_seen": 16252,
+   "train_seconds": 182.20107078552246,
+   "done_new": [
+    0.9545454545454546,
+    352
+   ],
+   "done_old": [
+    0.008522727272727272,
+    352
+   ],
+   "first_round_new": [
+    0.9523809523809523,
+    84
+   ],
+   "future_new": [
+    0.01020408163265306,
+    98
+   ],
+   "future_old": [
+    0.9387755102040817,
+    98
+   ],
+   "never_corrected": [
+    0.9533333333333334,
+    300
+   ],
+   "read_B": [
+    0.5333333333333333,
+    120
+   ],
+   "musique_untouched_sentence": [
+    0.42857142857142855,
+    56
+   ]
+  },
+  {
+   "round": 4,
+   "n_fixed_facts": 200,
+   "examples_seen": 16152,
+   "train_seconds": 181.53145551681519,
+   "done_new": [
+    0.9266666666666666,
+    450
+   ],
+   "done_old": [
+    0.013333333333333334,
+    450
+   ],
+   "first_round_new": [
+    0.8928571428571429,
+    84
+   ],
+   "never_corrected": [
+    0.9533333333333334,
+    300
+   ],
+   "read_B": [
+    0.5416666666666666,
+    120
+   ],
+   "musique_untouched_sentence": [
+    0.5365853658536586,
+    41
+   ]
+  }
+ ]
+}

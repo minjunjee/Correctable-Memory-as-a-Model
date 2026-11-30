@@ -32,7 +32,7 @@
 | `exp9_more_questions.py`, `exp12_coverage.py` | 사실마다 학습 질문의 표현을 늘리기, 묻는 사실의 범위를 넓히기 |
 | `exp10_multihop.py` | 기억에 하위 질문을 차례로 물어 여러 단계 질문에 답하기 (기준선) |
 | `exp11_scale.py` | 정정을 1,000개 규모로, 다섯 번에 나눠 |
-| `make_figures.py`, `make_summary.py` | 요약 그림, 요약 문서(`docs/poc-summary.template.md`에 실험 11의 숫자를 채운다) |
+| `make_figures.py`, `make_summary.py`, `make_dashboard.py` | 요약 그림, 요약 문서(`docs/poc-summary.template.md`에 실험 11의 숫자를 채운다), 대시보드(`dashboard/index.html`) |
 
 ## 돌리는 법
 
