@@ -106,7 +106,7 @@ class Engine:
                 out += self.gen(self.model, ps[s0:s0 + 8], temperature, max_new)[0]
             miss = [i for i, o in enumerate(out) if "don't know" in o.lower()] if a.mode == "readfb" else []
             if miss:   # 읽는 모델이 문단에서 답을 못 찾았다: 외운 모델이 답한다
-                ans = self.gen(self.mem, [self.chat(qs[i]) for i in miss], temperature, max_new)[0]
+                ans = self.gen(self.mem, [self.chat(contents[i] if a.fb_prompt == "wrapper" else qs[i]) for i in miss], temperature, max_new)[0]
                 for i, x in zip(miss, ans):
                     out[i] = x
             STATS["read"] += len(out) - len(miss)
@@ -216,6 +216,7 @@ if __name__ == "__main__":
     ap.add_argument("--rule", default="reader_first", choices=["reader_first", "mem_first", "both"])
     ap.add_argument("--conf", default="first", choices=["first", "mean"])   # 확신을 답의 첫 token으로 볼지 답 전체의 평균으로 볼지
     ap.add_argument("--mem_prompt", default="wrapper", choices=["wrapper", "bare"])   # hybrid에서 외운 모델에 주는 글
+    ap.add_argument("--fb_prompt", default="bare", choices=["bare", "wrapper"])   # readfb에서 외운 모델에 주는 글. wrapper는 MeMo의 지시문을 그대로 준다
     ap.add_argument("--max_new", type=int, default=128)
     ap.add_argument("--max_batch", type=int, default=32)
     args = ap.parse_args()

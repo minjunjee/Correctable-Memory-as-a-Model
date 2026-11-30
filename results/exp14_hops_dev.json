@@ -10,7 +10,10 @@
   "rdr_read": 0.47333333333333333,
   "rdr_closed": 0.021666666666666667,
   "rdr_forced": 0.47333333333333333,
+  "rdrb_read": 0.5383333333333333,
+  "rdrb_closed": 0.02,
   "ours_read+single_bare": 0.49166666666666664,
-  "rdr_read+single_bare": 0.61
+  "rdr_read+single_bare": 0.61,
+  "rdrb_read+single_bare": 0.615
  }
 }

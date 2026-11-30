@@ -223,6 +223,24 @@ def stage_report(args):
         accs = [r["acc"] for r in v["runs"].values()]
         v["mean"], v["std"] = float(np.mean(accs)), float(np.std(accs, ddof=1)) if len(accs) > 1 else None
         print("재현", k, "반복", sorted(v["runs"]), "정답률", [round(100 * a, 2) for a in accs], "평균", round(100 * v["mean"], 2))
+    # 500문항 행을 MeMo 1.5B(1,000문항 실행에서 같은 문항만 뽑은 것)와 짝지어 견준다.
+    # 문항마다 반복들의 평균 점수를 내고, 문항을 다시 뽑는 bootstrap으로 차이의 95% 구간을 구한다.
+    ref = rep.get("memo15_q1000")
+    if ref:
+        rng = np.random.default_rng(0)
+        for k, v in rep.items():
+            if v["n_questions"] != 500:
+                continue
+            qs = sorted(set.intersection(*[set(r["scores"]) for r in v["runs"].values()], *[set(r["scores"]) for r in ref["runs"].values()]))
+            ours = np.array([[float(r["scores"][q]) >= 0.5 for q in qs] for r in v["runs"].values()], dtype=float)
+            memo = np.array([[float(r["scores"][q]) >= 0.5 for q in qs] for r in ref["runs"].values()], dtype=float)
+            d = ours.mean(0) - memo.mean(0)
+            bs = d[rng.integers(0, len(d), (10000, len(d)))].mean(1)
+            v["vs_memo15"] = {"n": len(qs), "ours": float(ours.mean()), "ours_runs": ours.mean(1).tolist(), "memo15": float(memo.mean()),
+                              "memo15_runs": memo.mean(1).tolist(), "diff": float(d.mean()),
+                              "lo": float(np.percentile(bs, 2.5)), "hi": float(np.percentile(bs, 97.5))}
+            print(f"   {k}: 같은 {len(qs)}문항에서 {100 * ours.mean():.1f} (반복별 {[round(100 * x, 1) for x in ours.mean(1)]}) 대 MeMo 1.5B {100 * memo.mean():.1f} "
+                  f"(반복별 {[round(100 * x, 1) for x in memo.mean(1)]}) | 차이 {100 * d.mean():+.1f} [{100 * np.percentile(bs, 2.5):+.1f}, {100 * np.percentile(bs, 97.5):+.1f}]")
     json.dump(rep, open(os.path.join(ROOT, "results", "exp14_repro.json"), "w"), indent=1)
     for k, v in res.items():
         print(k, f"{100 * v['acc']:.1f} [{100 * v['lo']:.1f}, {100 * v['hi']:.1f}]", "F1", round(v["f1"], 3), {a: round(100 * b, 1) for a, b in v["by_hop"].items()})
