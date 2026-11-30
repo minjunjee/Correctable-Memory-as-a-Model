@@ -1,0 +1,14 @@
+{
+ "row": "final_readk",
+ "lr": 2e-05,
+ "n_closed": 4218,
+ "n_read": 4218,
+ "n_text": 985,
+ "epochs": [
+  {
+   "epoch": 1,
+   "train_loss": 1.8768538694803838,
+   "sec": 136.14704179763794
+  }
+ ]
+}

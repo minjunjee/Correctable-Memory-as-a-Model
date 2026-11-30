@@ -19,8 +19,8 @@ from exp2_sleep import SLM, load
 from exp3_sleep import line
 from exp4_correct import CKPT as CKPT4, ckpt_path, load_all, load_slm
 
-RUN = os.path.join(ROOT, "runs", "exp5")
-CK5 = os.path.join(ROOT, "ckpt_home", "exp5")   # /data가 거의 차서 이 실험의 checkpoint는 홈 쪽에 둔다
+RUN = os.path.join(ROOT, "runs", "exp5" if os.environ.get("CMM_SUITE", "v1") == "v1" else "exp5_v2")
+CK5 = os.path.join(ROOT, "ckpt_home", "exp5" if os.environ.get("CMM_SUITE", "v1") == "v1" else "exp5_v2")   # /data가 거의 차서 이 실험의 checkpoint는 홈 쪽에 둔다
 NR = 3
 
 

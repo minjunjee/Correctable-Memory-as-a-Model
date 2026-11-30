@@ -21,9 +21,9 @@ from exp3_sleep import CKPT, RUN, line, load_sel
 NPOOL = 6000
 
 
-def build_pool():
+def build_pool(loader=None):
     notes = jl(os.path.join(RUN1, "notes.jsonl"))
-    sel = load_sel()
+    sel = (loader or load_sel)()
     C = [r for r in sel.values() if r["group"] == "C" and r["facts"]]
     c_facts = [(r["nid"], f) for r in C for f in r["facts"]]
     c_ids = [r["nid"] for r in C]
@@ -56,7 +56,12 @@ def stage_train(args):
     model = AutoModelForCausalLM.from_pretrained(SLM, dtype=torch.float32, device_map="cuda")
     notes = jl(os.path.join(RUN1, "notes.jsonl"))
     items = jl(os.path.join(RUN1, "items.jsonl"))
-    sel = load_sel()
+    patched = None
+    if args.row in ("final", "final_readk"):   # 잔 문장의 질문을 실험 7에서 고쳐 쓴 것으로 바꾼 조합
+        from exp7_selfcontained import patched_load_sel as patched
+        sel = patched()
+    else:
+        sel = load_sel()
     A = [r for r in sel.values() if r["group"] == "A" and r["facts"]]
     C = [r for r in sel.values() if r["group"] == "C" and r["facts"]]
     end = tok.convert_tokens_to_ids("<|im_end|>")
@@ -73,8 +78,9 @@ def stage_train(args):
     for r in A + C:
         ids = tok(line(notes[r["nid"]]), add_special_tokens=False)["input_ids"]
         text.append((ids, [-100] + ids[1:]))
-    pool = build_pool()
-    if args.row == "qa_selfread_text":
+    # final: 읽기 재생은 자기 답. final_readk: 읽기 재생은 문장 수만 섞고 답은 9B의 것, 질문은 고쳐 쓴 것
+    pool = build_pool(patched if args.row == "final_readk" else None)
+    if args.row in ("qa_selfread_text", "final"):
         own = {}
         for f in os.listdir(RUN):
             if f.startswith("selfans_"):

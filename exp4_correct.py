@@ -25,6 +25,15 @@ M1 = "qa_read_text"
 PATHS = {"M1": os.path.join(CKPT3, M1 + ".pt"), "qa_only": os.path.join(CKPT3, "qa.pt")}
 
 
+# 두 번째 묶음(v2): 첫 잠 모델을 실험 6의 마지막 조합(고쳐 쓴 질문 + 자기 답 읽기 재생)으로 바꿔 같은 정정을 다시 한다.
+SUITE = os.environ.get("CMM_SUITE", "v1")
+if SUITE == "v2":
+    RUN = os.path.join(ROOT, "runs", "exp4_v2")
+    CKPT = os.path.join(ROOT, "ckpt_home", "exp4_v2")
+    PATHS = {"M1": os.path.join(CKPT3, "final.pt")}
+    from exp7_selfcontained import patched_load_sel as load_sel
+
+
 def ckpt_path(name):
     return PATHS.get(name, os.path.join(CKPT, name + ".pt"))
 
@@ -161,6 +170,16 @@ def stage_train(args):
             rng.shuffle(ls)
             out.append(qa_ex(prompt_for(tok, rng.choice(f["qs"]), ls), f["a"]))
         return out
+
+    if SUITE == "v2":   # 읽기 재생을 잠 전 모델의 자기 답으로 한다 (실험 6)
+        from exp6_selfreplay import build_pool
+        own = {}
+        for fn in os.listdir(RUN3):
+            if fn.startswith("selfans_"):
+                for r in jl(os.path.join(RUN3, fn)):
+                    own[r["i"]] = r["pred"]
+        read_pool = [qa_ex(prompt_for(tok, p["q"], p["notes"]), own[p["i"]]) for p in build_pool() if own[p["i"]].strip()]
+        read_examples = lambda n: rng.sample(read_pool, min(n, len(read_pool)))
 
     def epoch_data():
         if args.row == "corr_only":
@@ -384,7 +403,7 @@ def stage_report(args):
                 "auc_surprise_corrected_vs_new_unseen": auc(ms("corrected_new"), ms("new_unseen")),
                 "auc_surprise_slept_vs_new_unseen": auc([-x for x in ms("slept_unchanged")], [-x for x in ms("new_unseen")])}
     os.makedirs(os.path.join(ROOT, "results"), exist_ok=True)
-    json.dump(res, open(os.path.join(ROOT, "results", "exp4.json"), "w"), indent=1)
+    json.dump(res, open(os.path.join(ROOT, "results", "exp4.json" if SUITE == "v1" else f"exp4_{SUITE}.json"), "w"), indent=1)
     pct = lambda t: "-" if t is None else f"{100 * t[0]:.1f} [{100 * t[1]:.1f}, {100 * t[2]:.1f}] n={t[3]}"
     for m, r in res["models"].items():
         print("==", m)
