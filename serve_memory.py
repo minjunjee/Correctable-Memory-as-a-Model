@@ -65,7 +65,8 @@ class Engine:
         """답과, 답의 첫 token에 준 확률의 log를 돌려준다."""
         enc = self.tok(prompts, return_tensors="pt", padding=True, add_special_tokens=False).to("cuda")
         kw = {"do_sample": True, "temperature": temperature, "top_p": 1.0} if temperature and temperature > 0 else {"do_sample": False}
-        g = model.generate(**enc, max_new_tokens=max_new, pad_token_id=self.pad, output_scores=True, return_dict_in_generate=True, **kw)
+        g = model.generate(**enc, max_new_tokens=max_new, pad_token_id=self.pad, eos_token_id=[self.end, self.tok.eos_token_id],
+                           output_scores=True, return_dict_in_generate=True, **kw)   # <|im_end|>에서 멈추게 한다. 주지 않으면 답 뒤로 계속 쓴다
         seqs = g.sequences[:, enc["input_ids"].shape[1]:]
         lp = torch.stack([torch.log_softmax(sc.float(), -1).gather(1, seqs[:, t:t + 1]).squeeze(1) for t, sc in enumerate(g.scores)], 1)
         keep = (seqs != self.pad) & (seqs != self.tok.eos_token_id) & (seqs != self.end)

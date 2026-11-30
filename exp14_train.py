@@ -9,6 +9,7 @@ data는 Hugging Face의 Glow-AI/MeMo에 있는 training_qas/musique/msq_subset10
 사용: python exp14_train.py --subset <all|single> --name <이름> [--epochs 3] [--limit N]
   all    : 66만 쌍 전부. 80%는 시험 문항의 정답 묶음 안에서 만든 "문서 여럿에 걸친" 쌍이다
   single : 문서 하나에서 만든 13만 쌍만 (묶음을 쓰지 않는다)
+  read   : single의 쌍마다 찾아온 문단 셋을 보고 답하는 예시를 만들어 학습한다. --init으로 single 모델에서 이어 간다 (우리 방법)
 """
 import argparse, json, math, os, random, time
 
@@ -39,9 +40,62 @@ def load_pairs(subset):
     return out
 
 
+READ_HEAD = "Notes:\n"
+
+
+def read_user(notes, q):
+    """찾아온 문단을 보여 주고 묻는 글. serve_memory.py의 read 방식과 exp14_hops.py가 같은 함수를 쓴다."""
+    return READ_HEAD + "\n".join(f"- {n}" for n in notes) + f"\n\nQuestion: {q}"
+
+
+def load_read_examples(rng, k=3, p_gold=0.8, closed_frac=0.3):
+    """문서 하나에서 만든 쌍마다 '찾아온 문단 k개를 보고 답하는 예시'를 만든다 (실험 3~6의 읽기 예시와 같은 것).
+    문단은 시험 때와 같이 그 질문으로 BM25를 돌려 고른다. 80%는 출처 문단이 들어 있게 하고(없으면 끝자리에 넣는다),
+    20%는 출처 문단을 빼서 문단이 도움이 안 될 때 외운 것으로 답하게 한다. 문단 없이 묻는 예시도 30% 섞는다."""
+    from exp1_wake_write import jl
+    from exp13_factcons import BM25
+    docs = jl(os.path.join(ROOT, "runs", "exp14", "docs.jsonl"))
+    text2did = {d["text"]: d["did"] for d in docs}
+    chunk = {}
+    for line in open(os.path.join(ROOT, "data", "memo", "musique_corpus_chunks_1000.jsonl"), encoding="utf-8"):
+        r = json.loads(line)
+        chunk[r["docid"]] = text2did.get(r["text"])
+    recs = json.load(open(DATA, encoding="utf-8"))["qa_pairs_cache"]
+    items = []
+    for r in recs:
+        if r.get("type") == "crossdoc":
+            continue
+        did = chunk.get(r.get("doc_id"))
+        if did is None:
+            continue
+        for qa in r.get("qa_pairs", []):
+            q, a = qa.get("question"), qa.get("answer")
+            if isinstance(q, str) and isinstance(a, str) and q.strip() and a.strip():
+                items.append((q.strip(), a.strip(), did))
+    texts = [d["text"] for d in docs]
+    bm = BM25(texts)
+    top = bm.top([q for q, _, _ in items], k + 1)
+    out, n_gold = [], 0
+    for (q, a, did), t in zip(items, top.tolist()):
+        if rng.random() < p_gold:
+            ids = t[:k] if did in t[:k] else t[:k - 1] + [did]
+            n_gold += 1
+        else:
+            ids = [i for i in t if i != did][:k]
+        ids = list(ids)
+        rng.shuffle(ids)
+        out.append((read_user([texts[i] for i in ids], q), a))
+    closed = [(q, a) for q, a, _ in rng.sample(items, int(closed_frac * len(items)))]
+    print(json.dumps({"read_examples": len(out), "with_source": n_gold, "closed_examples": len(closed)}), flush=True)
+    del bm
+    torch.cuda.empty_cache()
+    return out + closed
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--subset", default="all", choices=["all", "single"])
+    ap.add_argument("--subset", default="all", choices=["all", "single", "read"])
+    ap.add_argument("--init", default="")   # 이어서 학습할 checkpoint
     ap.add_argument("--name", required=True)
     ap.add_argument("--epochs", type=int, default=3)
     ap.add_argument("--bs", type=int, default=64)
@@ -60,7 +114,10 @@ def main():
     model = AutoModelForCausalLM.from_pretrained(SLM, dtype=torch.float32, device_map="cuda")
     end = tok.convert_tokens_to_ids("<|im_end|>")
     pad = tok.pad_token_id if tok.pad_token_id is not None else tok.eos_token_id
-    pairs = load_pairs(args.subset)
+    if args.init:
+        model.load_state_dict(torch.load(args.init, map_location="cuda"))
+        model.float()
+    pairs = load_read_examples(rng) if args.subset == "read" else load_pairs(args.subset)
     if args.limit:
         rng.shuffle(pairs)
         pairs = pairs[:args.limit]
