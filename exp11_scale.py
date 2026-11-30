@@ -70,8 +70,9 @@ def plan():
 
 def stage_chain(args):
     from transformers import AutoModelForCausalLM, AutoTokenizer
-    torch.manual_seed(0)
-    rng = random.Random(0)
+    torch.manual_seed(args.seed)
+    rng = random.Random(args.seed)
+    name = args.tag + (f"_s{args.seed}" if args.seed else "") + (f"_x{args.kept}" if args.kept != 2 else "")
     tok = AutoTokenizer.from_pretrained(SLM)
     model = AutoModelForCausalLM.from_pretrained(SLM, dtype=torch.float32, device_map="cuda")
     sd = torch.load(os.path.join(CKPT3, "qa6_readk_text.pt"), map_location="cuda")
@@ -190,8 +191,9 @@ def stage_chain(args):
         json.dump(log, open(os.path.join(ROOT, "results", "exp11_refresh.json"), "w"), indent=1)
         print("chain done", flush=True)
         return
-    log["rounds"].append({"round": -1, **evaluate(-1)})
-    print(json.dumps(log["rounds"][-1]), flush=True)
+    if args.eval_from <= -1:
+        log["rounds"].append({"round": -1, **evaluate(-1)})
+        print(json.dumps(log["rounds"][-1]), flush=True)
     for rnd in range(N_ROUND):
         fixed, kept = [], []
         for n, k, f in facts:
@@ -203,7 +205,7 @@ def stage_chain(args):
         def epoch_data():
             if args.tag == "noreplay":
                 return list(fixed)
-            return (fixed + rng.sample(kept, min(len(kept), 2 * len(fixed))) + rng.sample(read_pool, min(len(read_pool), len(fixed) // 3))
+            return (fixed + rng.sample(kept, min(len(kept), args.kept * len(fixed))) + rng.sample(read_pool, min(len(read_pool), len(fixed) // 3))
                     + rng.sample(c_text, min(len(c_text), len(fixed) // 6)))
 
         total = math.ceil(len(epoch_data()) / args.bs) * args.epochs
@@ -232,13 +234,16 @@ def stage_chain(args):
                 opt.zero_grad(set_to_none=True)
                 seen += len(b)
         rec = {"round": rnd, "n_fixed_facts": sum(1 for v in pl.values() if v[0] == rnd), "examples_seen": seen,
-               "train_seconds": time.time() - t0, **evaluate(rnd)}
+               "train_seconds": time.time() - t0}
+        if rnd >= args.eval_from:
+            rec.update(evaluate(rnd))
         log["rounds"].append(rec)
         print(json.dumps(rec), flush=True)
-        json.dump(log, open(os.path.join(ROOT, "results", f"exp11_{args.tag}.json"), "w"), indent=1)
+        json.dump(log, open(os.path.join(ROOT, "results", f"exp11_{name}.json"), "w"), indent=1)
         del opt
-    torch.save({k: v.to(torch.bfloat16) if v.is_floating_point() else v for k, v in model.state_dict().items()},
-               os.path.join(CK, f"{args.tag}_last.pt"))
+    if name == args.tag:   # 반복 실행의 checkpoint는 남기지 않는다 (디스크)
+        torch.save({k: v.to(torch.bfloat16) if v.is_floating_point() else v for k, v in model.state_dict().items()},
+                   os.path.join(CK, f"{args.tag}_last.pt"))
     print("chain done", flush=True)
 
 
@@ -249,5 +254,8 @@ if __name__ == "__main__":
     ap.add_argument("--bs", type=int, default=16)
     ap.add_argument("--lr", type=float, default=2e-5)
     ap.add_argument("--epochs", type=int, default=4)
+    ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--kept", type=int, default=2)       # 재생하는 다른 사실의 양: 이번 묶음 정정의 몇 배인가
+    ap.add_argument("--eval_from", type=int, default=-1)  # 이 번호의 묶음부터 평가한다 (-1이면 처음부터)
     a = ap.parse_args()
     {"gen": stage_gen, "chain": stage_chain}[a.stage](a)
