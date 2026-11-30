@@ -47,4 +47,4 @@ CUDA_VISIBLE_DEVICES=$G5 .venv/bin/python exp4_correct.py train --row corr_repla
 
 스크립트마다 맨 위 주석에 단계 순서가 있다. 답 생성은 batch를 쓰면 48개 중 1개의 답이 달라져서 하나씩 한다. 그래서 평가는 `--shard`로 여러 프로세스에 나눠 돌린다. 학습은 프로세스 하나가 GPU 메모리를 75GB까지 잡으므로 GPU 한 장에 하나만 올린다.
 
-`data`, `runs`, `ckpt`, `logs`는 `/data/minjun_dev/Introduction_LLM/Correctable-Memory-as-a-Model/` 아래로 건 symlink이고 git에 올리지 않는다. `/data`가 거의 차서 일부 checkpoint는 `ckpt_home/`(홈 쪽, git에 올리지 않음)에 있다. 쓸 수 있는 GPU는 물리 5, 6, 7번이다(2026-11-30 사용자 지정).
+`data`, `runs`, `ckpt`, `logs`는 `/data/minjun_dev/Introduction_LLM/Correctable-Memory-as-a-Model/` 아래로 건 symlink이고 git에 올리지 않는다. `ckpt_home`도 같은 곳으로 건 symlink다. checkpoint는 모두 합쳐 70GB쯤이고 전부 다시 만들 수 있다. 쓸 수 있는 GPU는 물리 5, 6, 7번이다(2026-11-30 사용자 지정).

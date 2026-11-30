@@ -144,3 +144,9 @@
 - 22:28에 사용자가 다른 세 프로젝트의 대시보드처럼 정리해 달라고 했다. `make_dashboard.py`가 결과 파일에서 `dashboard/index.html`을 만든다. 같은 내용을 https://claude.ai/artifact/9vpp9LdcGGARXBCjaL9NzN 에 올렸다. 사용자 본인만 볼 수 있는 링크다.
 - 22:07에 사용자가 커밋을 요청했다. 그때까지의 것은 이미 커밋돼 있었다. push는 인증이 없어 여전히 안 된다.
 
+### 22:42 사고: 홈 partition을 거의 채웠다
+
+`/data`가 6.8GB까지 찼던 19:17에 끝난 checkpoint를 홈 쪽 `ckpt_home/`으로 옮겼고, 그 뒤 실험 4의 반복, 실험 5, 실험 11의 checkpoint가 거기에 쌓여 49GB가 됐다. 22:41에 확인하니 `/`의 여유가 3.0GB였다. 그 사이 `/data`에 65GB가 비어 있어서 `ckpt_home`을 `/data` 아래로 옮기고 symlink를 걸었다. 옮긴 뒤 여유는 `/` 52GB, `/data` 14GB다. 지운 것은 없다.
+
+배운 것. 큰 파일을 홈 쪽에 두는 우회는 하지 않는다. `/data`가 차면 실험을 멈추고 사용자에게 알린다. checkpoint는 실험마다 꼭 필요한 것만 남기도록 처음부터 짠다. 이 프로젝트의 checkpoint는 70GB이고 전부 다시 만들 수 있다. 앞으로 쓸 것은 `ckpt/exp3/qa6_readk_text.pt`(가장 나은 잠) 하나쯤이다. 나머지를 지울지는 사용자가 정한다.
+
