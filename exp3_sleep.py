@@ -259,8 +259,10 @@ def stage_eval(args):
             for j, q in enumerate(f["qs"]):
                 if r["group"] == "A" or j == f["held"]:
                     jobs.append((f"gen/{nid}/{k}/{j}", prompt_for(tok, q, [])))
+    if args.only:
+        jobs = [j for j in jobs if j[0].startswith(args.only)]
     jobs = jobs[args.shard::args.nshard]
-    path = os.path.join(RUN, f"preds_{args.ckpt}_{args.shard}.jsonl")
+    path = os.path.join(RUN, f"preds_{args.ckpt}_{args.only}{args.shard}.jsonl")
     out, t0 = [], time.time()
     for s in range(0, len(jobs), 300):
         chunk = jobs[s:s + 300]
@@ -436,6 +438,7 @@ if __name__ == "__main__":
     ap.add_argument("--row", default="qa")
     ap.add_argument("--ckpt", default="base")
     ap.add_argument("--boot", type=int, default=10000)
+    ap.add_argument("--only", default="")
     a = ap.parse_args()
     {"pick": stage_pick, "genqa": stage_genqa, "train": stage_train, "eval": stage_eval,
      "surprise": stage_surprise, "report": stage_report}[a.stage](a)

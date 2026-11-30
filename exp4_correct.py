@@ -351,6 +351,9 @@ def stage_report(args):
                     g["mq_closed_B"].append(ok)
                 elif nid in corr:
                     g["mq_closed_A_corrected_note_old_answer"].append(ok)
+                    if f1(corr[nid]["old"], it["answer"]) >= 0.5:   # 고친 사실이 MuSiQue 질문이 묻는 바로 그 사실인 경우
+                        g["mq_closed_corrected_fact_new_value"].append(float(norm(corr[nid]["new"]) in norm(pred)))
+                        g["mq_closed_corrected_fact_old_value"].append(ok)
                 else:
                     g["mq_closed_A_uncorrected"].append(ok)
         for k, v in g.items():

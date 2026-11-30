@@ -6,3 +6,4 @@ logs
 __pycache__/
 *.pyc
 gpu_allowlist.txt
+ckpt_home
