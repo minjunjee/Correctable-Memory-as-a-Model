@@ -293,11 +293,58 @@ def run_chain(ex_model, ex_tok, q, ask, max_hops=6):
     return final, hops
 
 
+@torch.no_grad()
+def run_chain_think(ex_model, ex_tok, questions, ask, max_hops=6, bs=16, max_new=384):
+    """run_chain과 같되 묻는 모델이 답하기 전에 생각한다(enable_thinking). 여러 문항을 한 batch로 돌린다."""
+    ex_tok.padding_side = "left"
+    pad = ex_tok.pad_token_id if ex_tok.pad_token_id is not None else ex_tok.eos_token_id
+    st = [{"msgs": [{"role": "system", "content": EXEC_SYS}, {"role": "user", "content": f"Question: {q}"}],
+           "hops": [], "final": None, "done": False} for q in questions]
+    for _ in range(max_hops):
+        act = [i for i, x in enumerate(st) if not x["done"]]
+        if not act:
+            break
+        for s0 in range(0, len(act), bs):
+            idx = act[s0:s0 + bs]
+            ps = [ex_tok.apply_chat_template(st[i]["msgs"], tokenize=False, add_generation_prompt=True, enable_thinking=True)
+                  for i in idx]
+            enc = ex_tok(ps, return_tensors="pt", padding=True, add_special_tokens=False).to("cuda")
+            y = ex_model.generate(**enc, max_new_tokens=max_new, do_sample=False, pad_token_id=pad)
+            texts = [ex_tok.decode(y[j, enc["input_ids"].shape[1]:], skip_special_tokens=True) for j in range(len(idx))]
+            cut = [j for j, t in enumerate(texts) if "</think>" not in t]   # 생각이 정한 길이 안에 안 끝나면 거기서 끊고 답하게 한다
+            if cut:
+                enc2 = ex_tok([ps[j] + texts[j] + "\n</think>\n\n" for j in cut], return_tensors="pt", padding=True,
+                              add_special_tokens=False).to("cuda")
+                y2 = ex_model.generate(**enc2, max_new_tokens=48, do_sample=False, pad_token_id=pad)
+                for n, j in enumerate(cut):
+                    texts[j] = "</think>" + ex_tok.decode(y2[n, enc2["input_ids"].shape[1]:], skip_special_tokens=True)
+            for j, i in enumerate(idx):
+                x = st[i]
+                text = texts[j].split("</think>")[-1]
+                lines = [l.strip() for l in text.strip().splitlines() if l.strip()]
+                out = next((l for l in lines if l.upper().startswith(("ASK", "FINAL"))), lines[0] if lines else "")
+                if not out:
+                    x["done"] = True
+                elif out.upper().startswith("FINAL"):
+                    x["final"] = out.split(":", 1)[1].strip() if ":" in out else out
+                    x["done"] = True
+                else:
+                    sub = out.split(":", 1)[1].strip() if out.upper().startswith("ASK") and ":" in out else out
+                    if any(sub == h["q"] for h in x["hops"]):
+                        x["done"] = True
+                    else:
+                        a = ask(sub)
+                        x["hops"].append({"q": sub, "a": a})
+                        x["msgs"] += [{"role": "assistant", "content": f"ASK: {sub}"}, {"role": "user", "content": f"Memory: {a}"}]
+    return [(x["final"] if x["final"] is not None else (x["hops"][-1]["a"] if x["hops"] else ""), x["hops"]) for x in st]
+
+
 def hit(pred, answers):
     return any(norm(a) and norm(a) in norm(pred) for a in answers)
 
 
-ROWS = ["lc9", "lc08", "rag9", "rag08", "chain_rag", "store", "store_oracle", "store9", "chain_store9"]
+ROWS = ["lc9", "lc08", "rag9", "rag08", "chain_rag", "store", "store_oracle", "store9", "chain_store9", "store_think",
+        "chain_rag_think"]
 
 
 def stage_answer(args):
@@ -306,8 +353,9 @@ def stage_answer(args):
     texts = [f["text"] for f in facts]
     row = args.row
     out_path = os.path.join(RUN, f"preds_{row}_{args.task}_{args.size}.jsonl")
-    need9 = row in ("lc9", "rag9", "store9", "chain_store9") or (args.task == "mh" and row in ("chain_rag", "store", "store_oracle"))
-    need08 = row in ("lc08", "rag08", "chain_rag", "store", "store_oracle")
+    need9 = row in ("lc9", "rag9", "store9", "chain_store9", "store_think", "chain_rag_think") or (
+        args.task == "mh" and row in ("chain_rag", "store", "store_oracle"))
+    need08 = row in ("lc08", "rag08", "chain_rag", "store", "store_oracle", "store_think", "chain_rag_think")
     tok9 = m9 = tok08 = m08 = None
     if need9:
         tok9, m9 = load(GEN)
@@ -315,7 +363,7 @@ def stage_answer(args):
     if need08:
         tok08, m08 = load(SLM)
         m08.eval()
-    if row.startswith("store") or row == "chain_store9":
+    if (row.startswith("store") or row == "chain_store9") and row != "chain_rag_think":
         live = np.array([f["gt_live"] for f in facts]) if row == "store_oracle" else np.load(os.path.join(RUN, f"live_{args.size}.npy"))
     else:
         live = np.ones(len(facts), dtype=bool)
@@ -332,6 +380,13 @@ def stage_answer(args):
 
     full = [(f["i"], f["text"]) for f in facts]
     rows, t0 = [], time.time()
+    if row in ("store_think", "chain_rag_think"):   # 사후 변형: 묻는 모델이 생각한 뒤 묻는다. 여러 단계 질문에만 쓴다
+        ask = (lambda s: read_live(m08, tok08, s, False, args.k)) if row == "store_think" else (lambda s: read_serial(m08, tok08, s, False))
+        res = run_chain_think(m9, tok9, [it["q"] for it in qs], ask)
+        rows = [{"q": it["q"], "answers": it["answers"], "pred": p, "hit": hit(p, it["answers"]), "hops": h} for it, (p, h) in zip(qs, res)]
+        wjl(out_path, rows)
+        print("done", row, args.task, args.size, float(np.mean([r["hit"] for r in rows])), "sec", round(time.time() - t0), flush=True)
+        return
     for n, it in enumerate(qs):
         q, hops = it["q"], None
         if row == "lc9":
@@ -571,12 +626,27 @@ def stage_report(args):
     os.makedirs(os.path.join(ROOT, "results"), exist_ok=True)
     json.dump({"rows": res, "gate": gates}, open(os.path.join(ROOT, "results", "exp13_factcons.json"), "w"), indent=1)
     cols = [f"{t}_{s}" for t in ["sh", "mh"] for s in SIZES]
-    print("| 행 | " + " | ".join(cols) + " |")
-    print("|---|" + "---|" * len(cols))
-    for r, d in res.items():
-        print(f"| {r} | " + " | ".join(f"{100 * d[c]['acc']:.0f}" if c in d else "–" for c in cols) + " |")
+    order = ["lc9", "lc08", "rag9", "rag08", "chain_rag", "store", "store_oracle", "store9", "chain_store9",
+             "sleep-end-closed", "sleep-end-store", "sleep-inc-closed", "sleep-inc-store", "sleep-inc_noreplay-closed",
+             "sleep-inc_noreplay-store", "sleep-end_all-closed", "sleep-end_all-store"]
+    order += sorted(r for r in res if r not in order)
+    lines = ["| 행 | 한 단계 6K | 32K | 64K | 262K | 여러 단계 6K | 32K | 64K | 262K |", "|---|" + "---|" * len(cols)]
+    for r in order:
+        if r in res:
+            d = res[r]
+            lines.append(f"| `{r}` | " + " | ".join(f"{100 * d[c]['acc']:.0f}" if c in d else "–" for c in cols) + " |")
+    open(os.path.join(ROOT, "results", "exp13_table.md"), "w", encoding="utf-8").write("\n".join(lines) + "\n")
+    print("\n".join(lines))
     for s, g in gates.items():
         print(s, json.dumps(g))
+    sl = {}
+    for f in sorted(os.listdir(RUN)):
+        if f.startswith("sleep_") and f.endswith(".json"):
+            sl[f[6:-5]] = json.load(open(os.path.join(RUN, f)))
+    json.dump(sl, open(os.path.join(ROOT, "results", "exp13_sleeps.json"), "w"), indent=1)
+    for k, v in sl.items():
+        print(k, "예시", sum(x["examples"] for x in v["sleeps"]), "초", round(sum(x["sec"] for x in v["sleeps"])),
+              [(x.get("new"), x.get("old"), x.get("fixed")) for x in v["sleeps"]])
 
 
 if __name__ == "__main__":
