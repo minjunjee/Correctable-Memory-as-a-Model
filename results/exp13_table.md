@@ -11,8 +11,8 @@
 | `chain_store9` | 92 | 91 | 87 | 82 | 63 | 50 | 49 | 34 |
 | `sleep-end-closed` | 99 | 96 | 95 | – | 74 | 59 | 61 | – |
 | `sleep-end-store` | 99 | 96 | 96 | – | 76 | 55 | 62 | – |
-| `sleep-inc-closed` | 99 | 98 | 94 | – | 78 | 61 | – | – |
-| `sleep-inc-store` | 99 | 94 | – | – | 83 | 64 | – | – |
+| `sleep-inc-closed` | 99 | 98 | 94 | – | 78 | 61 | 66 | – |
+| `sleep-inc-store` | 99 | 94 | 96 | – | 83 | 64 | – | – |
 | `sleep-inc_noreplay-closed` | 80 | 81 | – | – | 49 | 31 | – | – |
 | `sleep-inc_noreplay-store` | 77 | 83 | – | – | 39 | 28 | – | – |
 | `sleep-end_all-closed` | 65 | 66 | – | – | 30 | 28 | – | – |
