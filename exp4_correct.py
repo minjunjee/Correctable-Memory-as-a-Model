@@ -27,11 +27,24 @@ PATHS = {"M1": os.path.join(CKPT3, M1 + ".pt"), "qa_only": os.path.join(CKPT3, "
 
 # 두 번째 묶음(v2): 첫 잠 모델을 실험 6의 마지막 조합(고쳐 쓴 질문 + 자기 답 읽기 재생)으로 바꿔 같은 정정을 다시 한다.
 SUITE = os.environ.get("CMM_SUITE", "v1")
-if SUITE == "v2":
-    RUN = os.path.join(ROOT, "runs", "exp4_v2")
-    CKPT = os.path.join(ROOT, "ckpt_home", "exp4_v2")
-    PATHS = {"M1": os.path.join(CKPT3, "final_readk.pt")}
+if SUITE in ("v2", "v3"):
+    RUN = os.path.join(ROOT, "runs", "exp4_" + SUITE)
+    CKPT = os.path.join(ROOT, "ckpt_home", "exp4_" + SUITE)
+    # v3: 첫 잠 모델이 사실마다 질문 6개로 잔 모델(실험 9)이다. 정정과 재생도 그 6개 표현으로 한다
+    PATHS = {"M1": os.path.join(CKPT3, "final_readk.pt" if SUITE == "v2" else "qa6_readk_text.pt")}
     from exp7_selfcontained import patched_load_sel as load_sel
+
+
+def extra_questions():
+    """실험 9에서 더 만든 학습 질문. v3에서만 쓴다."""
+    out = collections.defaultdict(list)
+    if SUITE == "v3":
+        d = os.path.join(ROOT, "runs", "exp9")
+        for fn in sorted(os.listdir(d)):
+            if fn.startswith("more_"):
+                for r in jl(os.path.join(d, fn)):
+                    out[(r["nid"], r["k"])] = r["qs"]
+    return out
 
 
 def ckpt_path(name):
@@ -151,12 +164,13 @@ def stage_train(args):
 
     new_line = lambda nid: f"{notes[nid]['title']}: {corr[nid]['new_text']}"
     fixed, kept = [], []      # 고친 사실의 학습 질문(새 답), 안 고친 사실의 학습 질문(옛 답)
+    more = extra_questions()
     for r in A:
         for k, f in enumerate(r["facts"]):
             is_c = r["nid"] in corr and corr[r["nid"]]["k"] == k
-            for j, q in enumerate(f["qs"]):
-                if j != f["held"]:
-                    (fixed if is_c else kept).append(qa_ex(prompt_for(tok, q, []), corr[r["nid"]]["new"] if is_c else f["a"]))
+            qs = [q for j, q in enumerate(f["qs"]) if j != f["held"]] + more[(r["nid"], k)]
+            for q in qs:
+                (fixed if is_c else kept).append(qa_ex(prompt_for(tok, q, []), corr[r["nid"]]["new"] if is_c else f["a"]))
     c_facts = [(r["nid"], f) for r in C for f in r["facts"]]
     c_ids = [r["nid"] for r in C]
     c_text = [text_ex(line(notes[i])) for i in c_ids]
@@ -172,7 +186,7 @@ def stage_train(args):
             out.append(qa_ex(prompt_for(tok, rng.choice(f["qs"]), ls), f["a"]))
         return out
 
-    if SUITE == "v2":   # 읽기 재생의 문장 수를 1, 3, 5로 섞는다 (실험 6). 질문은 고쳐 쓴 것이다 (실험 7)
+    if SUITE in ("v2", "v3"):   # 읽기 재생의 문장 수를 1, 3, 5로 섞는다 (실험 6). 질문은 고쳐 쓴 것이다 (실험 7)
         from exp6_selfreplay import build_pool
         read_pool = [qa_ex(prompt_for(tok, p["q"], p["notes"]), p["a"]) for p in build_pool(load_sel)]
         read_examples = lambda n: rng.sample(read_pool, min(n, len(read_pool)))
