@@ -1,0 +1,8 @@
+data
+runs
+ckpt
+logs
+.venv
+__pycache__/
+*.pyc
+gpu_allowlist.txt
