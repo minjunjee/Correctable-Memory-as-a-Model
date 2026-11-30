@@ -1,0 +1,14 @@
+{
+ "row": "qa10_readk_text",
+ "lr": 2e-05,
+ "n_closed": 19926,
+ "n_read": 4218,
+ "n_text": 985,
+ "epochs": [
+  {
+   "epoch": 1,
+   "train_loss": 1.1223048311862598,
+   "sec": 317.9532587528229
+  }
+ ]
+}
