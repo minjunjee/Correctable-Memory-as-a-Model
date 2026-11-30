@@ -22,24 +22,46 @@ mine() { ps -u "$(id -u)" -o pid,cmd | grep -E "$1" | grep -v grep | awk '{print
 if [ -n "$WAIT_PID" ]; then while kill -0 "$WAIT_PID" 2>/dev/null; do sleep 15; done; fi
 ready 4225 || { echo "$(now) 32B 서버가 떠 있지 않다"; exit 1; }
 
+# 기억 서버가 살아서 답하는지 30초마다 실제 질문으로 확인한다. 12월 1일 08:42에 기억 서버가 CUDA 오류로 멈췄는데
+# 평가는 시간 초과만 내면서 계속 돌아 한 행을 버렸다. 멈춘 것을 보면 그 실행을 내리고 한 번 더 돌린다.
+probe() { curl -sf --max-time 100 -o /dev/null -X POST "http://localhost:4224/v1/chat/completions" -H 'Content-Type: application/json' \
+  -d '{"model":"mem_model","messages":[{"role":"user","content":"Answer this question: Who wrote Hamlet?\n\n    IMPORTANT: x"}],"temperature":0.1,"max_tokens":32}'; }
+
 for spec in "$@"; do
   NAME=${spec%%|*}; REST=${spec#*|}; R=${REST%%|*}; ARGS=${REST#*|}
   OUT=$D/runs/exp14/repro/$NAME; mkdir -p $OUT
   if [ -e $OUT/${NAME}_q${NQ}_run${R}deepeval_summary.json ]; then echo "$(now) $NAME 반복 $R 은 이미 있다"; continue; fi
-  for pid in $(mine "serve_memory.py"); do kill $pid 2>/dev/null; done; sleep 3
-  CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=$G6 nohup $ROOT/.venv/bin/python $ROOT/serve_memory.py --port 4224 $ARGS > $LOG/serve_${NAME}_run${R}.log 2>&1 &
-  for i in $(seq 1 60); do ready 4224 && break; sleep 5; done
-  ready 4224 || { echo "$(now) $NAME: 기억 모델 서버가 뜨지 않았다"; tail -3 $LOG/serve_${NAME}_run${R}.log; continue; }
-  echo "$(now) $NAME 반복 $R 시작 ($ARGS)"
-  ( cd $MEMO/evaluation_pipeline/structured_multi_turn && $PY eval_msq_trng_structured_multi_step.py \
-      --lm_port 4225 --sm_port 4224 --msq_qns_path $QNS --max_num_questions $NQ \
-      --output_path $OUT/${NAME}_q${NQ}_run${R}.json \
-      --max_entity_turns 7 --max_answer_turns 8 --dead_end_threshold 3 \
-      --lm_grounding_temperature 0.4 --sm_grounding_temperature 0.1 \
-      --lm_entity_temperature 0.4 --sm_entity_temperature 0.1 \
-      --lm_answer_temperature 1.0 --sm_answer_temperature 0.3 --lm_final_temperature 0.3 --max_concurrent 50 \
-      > $LOG/repro_${NAME}_q${NQ}_run${R}.log 2>&1 )
-  echo "$(now) $NAME 반복 $R 끝: $(grep -o 'Correctness \[GEval\]: [0-9.]*% pass rate' $LOG/repro_${NAME}_q${NQ}_run${R}.log | tail -1) | 기억 서버 통계 $(curl -s localhost:4224/stats)"
+  for try in 1 2; do
+    for pid in $(mine "serve_memory.py"); do kill $pid 2>/dev/null; done; sleep 3
+    CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=$G6 nohup $ROOT/.venv/bin/python $ROOT/serve_memory.py --port 4224 $ARGS > $LOG/serve_${NAME}_run${R}.log 2>&1 &
+    for i in $(seq 1 60); do ready 4224 && break; sleep 5; done
+    ready 4224 || { echo "$(now) $NAME: 기억 모델 서버가 뜨지 않았다"; tail -3 $LOG/serve_${NAME}_run${R}.log; continue; }
+    echo "$(now) $NAME 반복 $R 시작, 시도 $try ($ARGS)"
+    ( cd $MEMO/evaluation_pipeline/structured_multi_turn && exec $PY eval_msq_trng_structured_multi_step.py \
+        --lm_port 4225 --sm_port 4224 --msq_qns_path $QNS --max_num_questions $NQ \
+        --output_path $OUT/${NAME}_q${NQ}_run${R}.json \
+        --max_entity_turns 7 --max_answer_turns 8 --dead_end_threshold 3 \
+        --lm_grounding_temperature 0.4 --sm_grounding_temperature 0.1 \
+        --lm_entity_temperature 0.4 --sm_entity_temperature 0.1 \
+        --lm_answer_temperature 1.0 --sm_answer_temperature 0.3 --lm_final_temperature 0.3 --max_concurrent 50 \
+        > $LOG/repro_${NAME}_q${NQ}_run${R}.log 2>&1 ) &
+    EV=$!
+    DEAD=0
+    while kill -0 $EV 2>/dev/null; do
+      sleep 30
+      kill -0 $EV 2>/dev/null || break
+      if ! probe && ! probe; then DEAD=1; break; fi
+    done
+    if [ $DEAD = 1 ]; then
+      kill $EV 2>/dev/null; sleep 5
+      mv $LOG/repro_${NAME}_q${NQ}_run${R}.log $LOG/repro_${NAME}_q${NQ}_run${R}_broken_try${try}.log
+      echo "$(now) $NAME 반복 $R: 기억 서버가 답하지 않아 실행을 내렸다 (시도 $try)"; tail -2 $LOG/serve_${NAME}_run${R}.log | cut -c1-200
+      continue
+    fi
+    wait $EV
+    echo "$(now) $NAME 반복 $R 끝: $(grep -o 'Correctness \[GEval\]: [0-9.]*% pass rate' $LOG/repro_${NAME}_q${NQ}_run${R}.log | tail -1) | 시간 초과 $(grep -c 'Request timed out' $LOG/repro_${NAME}_q${NQ}_run${R}.log) | 기억 서버 통계 $(curl -s --max-time 10 localhost:4224/stats)"
+    break
+  done
 done
 for pid in $(mine "serve_memory.py"); do kill $pid 2>/dev/null; done
 echo "$(now) 행이 모두 끝났다. 32B 서버는 띄워 둔다"

@@ -4,6 +4,8 @@
 cd "$(dirname "$0")"
 .venv/bin/python exp13_factcons.py report > /dev/null 2>&1
 .venv/bin/python exp14_memo_musique.py report > /dev/null 2>&1
+.venv/bin/python exp14_hops.py report --split dev --brief > /dev/null 2>&1
+.venv/bin/python exp14_direct.py report > /dev/null 2>&1
 .venv/bin/python make_dashboard.py || exit 1
 git add -A
 git commit -q -m "${1:-대시보드 갱신} ($(TZ=Asia/Seoul date '+%m월 %d일 %H:%M') KST)
