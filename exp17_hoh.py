@@ -231,9 +231,16 @@ class Mem:
             order = list(range(len(data)))
             rng.shuffle(order)
             bl = []
-            for s in range(0, len(order), args.bs * 50):
+            for s in range(0, len(order), args.bs * 50):   # 길이가 비슷한 것끼리, 예시 16개와 padding 포함 토큰 max_tokens 가운데 먼저 닿는 데서 끊는다
                 part = sorted(order[s:s + args.bs * 50], key=lambda i: len(data[i][0]))
-                bl += [part[j:j + args.bs] for j in range(0, len(part), args.bs)]
+                cur = []
+                for i in part:
+                    if cur and (len(cur) >= args.bs or (len(cur) + 1) * len(data[i][0]) > args.max_tokens):
+                        bl.append(cur)
+                        cur = []
+                    cur.append(i)
+                if cur:
+                    bl.append(cur)
             rng.shuffle(bl)
             for b in bl:
                 T = max(len(data[i][0]) for i in b)
@@ -489,6 +496,7 @@ if __name__ == "__main__":
     ap.add_argument("--nshard", type=int, default=1)
     ap.add_argument("--epochs", type=int, default=6)
     ap.add_argument("--bs", type=int, default=16)
+    ap.add_argument("--max_tokens", type=int, default=6144)   # batch 하나의 padding 포함 토큰 상한 (근거 문장이 길어 logit이 커진다)
     ap.add_argument("--lr", type=float, default=2e-5)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--k", type=int, default=5)
