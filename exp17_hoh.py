@@ -611,7 +611,9 @@ def stage_read(args):
     log = []
     for m in range(0, args.months + 1):
         cur = world_at(facts, m)
-        if args.store == "oracle":
+        if args.store == "none":   # v3.7 대조: 쪽지 없이 혼자 답한다 (9B 혼자)
+            notes = None
+        elif args.store == "oracle":
             gold = {f["q"]: (f["ev"] if (f["kind"] == "filler" or f["month"] <= m) else f["ev_old"]) for f in facts}
             notes = lambda qs: [[gold[q]] for q in qs]
         else:
@@ -619,12 +621,13 @@ def stage_read(args):
             bm = BM25(store)
             notes = lambda qs: [[mem.render(store[i]) for i in ix] for ix in bm.top(qs, args.k).tolist()]
         row = {"month": m}
-        for sp in ("dev", "test"):
+        sps = args.read_splits.split(",")   # 탐색에서는 dev만 재서 시험용 값을 미리 보지 않는다 (12월 2일 04:25 독립 검토의 지적)
+        for sp in sps:
             res, preds = evaluate(mem, facts, m, sp, notes)
             row[sp] = res
             wjl(os.path.join(run_dir(args), f"preds_read_{args.store}{'_dated' if args.dated else ''}{rtag(args)}_{sp}_m{m}.jsonl"), preds)
         log.append(row)
-        print("read", args.store, m, json.dumps({sp: {k: row[sp].get(k) for k in ("sofar_new", "sofar_outdated", "pending_old", "filler")} for sp in ("dev", "test")}), flush=True)
+        print("read", args.store, m, json.dumps({sp: {k: row[sp].get(k) for k in ("sofar_new", "sofar_outdated", "pending_old", "filler")} for sp in sps if sp == "dev"}), flush=True)
     json.dump({"name": f"read_{args.store}", "k": args.k, "per_month": log}, open(os.path.join(run_dir(args), f"stream_read_{args.store}{'_dated' if args.dated else ''}{rtag(args)}.json"), "w"), indent=1)
 
 
@@ -647,7 +650,8 @@ if __name__ == "__main__":
     ap.add_argument("--months", type=int, default=6)
     ap.add_argument("--split", default="dev", choices=["dev", "test"])
     ap.add_argument("--both_splits", action="store_true")
-    ap.add_argument("--store", default="current", choices=["current", "append", "oracle"])
+    ap.add_argument("--store", default="current", choices=["current", "append", "oracle", "none"])
+    ap.add_argument("--read_splits", default="dev,test")   # read 단계에서 잴 묶음. 로그에는 dev 값만 찍는다
     ap.add_argument("--name", default="")
     ap.add_argument("--shard", type=int, default=0)
     ap.add_argument("--nshard", type=int, default=1)

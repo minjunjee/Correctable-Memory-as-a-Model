@@ -35,7 +35,7 @@ def stage_rules():
             for rule in RULES:
                 if os.path.exists(os.path.join(R, f"preds_{name(mem, s)}_test_{rule}_m{M}.jsonl")):
                     continue
-                subprocess.run([sys.executable, "exp17_agree.py", name(mem, s), "--full", "--split", "test", "--months", str(M), "--rule", rule], check=False)
+                subprocess.run([sys.executable, "exp17_agree.py", name(mem, s), "--full", "--split", "test", "--months", str(M), "--rule", rule], check=True)
 
 
 facts = {}
@@ -46,7 +46,7 @@ for l in open(os.path.join(R, "facts.jsonl")):
 
 def scores(pfx):
     """질문 id마다 새 답, 옛 답, 유지 점수."""
-    arr, old, pend, fill = {}, {}, {}, {}
+    arr, old, pend, fill, sofar = {}, {}, {}, {}, {}
     for m in range(1, M + 1):
         p = os.path.join(R, f"preds_{pfx}_m{m}.jsonl")
         if not os.path.exists(p):
@@ -60,8 +60,10 @@ def scores(pfx):
                 old[d["id"]] = float(whole(a, f["a_old"]) and not whole(a, f["a"]))
             elif f["month"] > m:
                 pend.setdefault(d["id"], []).append(whole(a, f["a_old"]))
+            if m == M and f["kind"] == "update" and f["month"] <= M:   # 마지막 달에 바뀐 사실 전체 (앞 달에 고친 것을 잊었는지)
+                sofar[d["id"]] = float(whole(a, f["a"]))
     mean = lambda d: {i: sum(v) / len(v) for i, v in d.items()}
-    return {"arr": arr, "old": old, "pend": mean(pend), "fill": mean(fill)}
+    return {"arr": arr, "old": old, "pend": mean(pend), "fill": mean(fill), "sofar": sofar}
 
 
 def avg_seeds(ss):
@@ -73,19 +75,27 @@ def avg_seeds(ss):
 
 def summ(v):
     m = lambda d: 100 * sum(d.values()) / len(d)
-    return {"new": round(m(v["arr"]), 1), "old": round(m(v["old"]), 1), "ret": round((m(v["pend"]) + m(v["fill"])) / 2, 1)}
+    coh = {c: round(100 * sum(x for i, x in v["sofar"].items() if facts[i]["month"] == c) / max(1, sum(1 for i in v["sofar"] if facts[i]["month"] == c)), 1) for c in range(1, M + 1)}
+    return {"new": round(m(v["arr"]), 1), "old": round(m(v["old"]), 1), "ret": round((m(v["pend"]) + m(v["fill"])) / 2, 1),
+            "new_all_last": round(m(v["sofar"]), 1), "new_last_by_cohort": coh}
 
 
 def boot(a, b, n=10000, seed=0):
-    """새 답 차이와 유지 차이의 95% 구간 (질문을 다시 뽑음)."""
-    rng = random.Random(seed)
+    """새 답 차이, 유지 차이, 마지막 달 전체 새 답 차이의 95% 구간 (질문을 다시 뽑음, numpy)."""
+    import numpy as np
+    rng = np.random.default_rng(seed)
     out = {}
-    for key, groups in [("new", [("arr", 1.0)]), ("ret", [("pend", 0.5), ("fill", 0.5)])]:
-        G = [(w, [(a[k][i], b[k][i]) for i in sorted(set(a[k]) & set(b[k]))]) for k, w in groups]
-        st = lambda gs: 100 * sum(w * sum(x - y for x, y in xs) / len(xs) for w, xs in gs)
-        obs = st(G)
-        bs = sorted(st([(w, [xs[rng.randrange(len(xs))] for _ in xs]) for w, xs in G]) for _ in range(n))
-        out[key] = [round(obs, 1), round(bs[int(0.025 * n)], 1), round(bs[int(0.975 * n)], 1)]
+    for key, groups in [("new", [("arr", 1.0)]), ("ret", [("pend", 0.5), ("fill", 0.5)]), ("new_all_last", [("sofar", 1.0)])]:
+        obs, bs = 0.0, np.zeros(n)
+        for k, w in groups:
+            ids = sorted(set(a[k]) & set(b[k]))
+            d = np.array([a[k][i] - b[k][i] for i in ids])
+            obs += w * d.mean()
+            for c in range(0, n, 2000):
+                idx = rng.integers(0, len(d), size=(min(2000, n - c), len(d)))
+                bs[c:c + idx.shape[0]] += w * d[idx].mean(1)
+        bs.sort()
+        out[key] = [round(100 * obs, 1), round(100 * bs[int(0.025 * n)], 1), round(100 * bs[int(0.975 * n)], 1)]
     return out
 
 
@@ -106,20 +116,31 @@ def hull_at(points, x):
             return ya + (yb - ya) * (x - a) / (b - a)
 
 
+PRE35 = {"ft|test_agree", "mix|test_agree"}   # 결과 전에 판정 대상으로 적은 (ours) 행. 나머지 규칙 행은 참고로만 적는다 (04:25 독립 검토)
+
+
 def stage_judge():
     rows = {}   # 키 -> (꼬리표, 이름, 질문별 점수, seed 수)
+    missing = []
     for st, lab in [("append", "학습 전 0.8B + 읽기 (옛 문장이 남은 저장소)"), ("current", "학습 전 0.8B + 읽기 (지금 유효한 문장만, 참고)")]:
         v = scores(f"read_{st}_test")
         if v:
             rows[f"read_{st}"] = ("paper", lab, v, 1)
+        else:
+            missing.append(f"read_{st}")
     for mem, lab in MEMS:
         for suf, kind, lab2 in [("test", "paper", "기억 혼자"), ("test_read_append", "paper", "기억 + 읽기"),
                                 ("test_agree", "ours", "근거 확인 규칙"), ("test_clash", "paper", "ClashEval 확률 비교 규칙"),
                                 ("test_clashcal", "paper", "ClashEval 보정 규칙")]:
+            k = f"{mem}|{suf}"
+            if kind == "ours" and k not in PRE35:
+                kind = "ref"
             r = avg_seeds([scores(f"{name(mem, s)}_{suf}") for s in SEEDS if have(mem, s)])
             if r:
-                rows[f"{mem}|{suf}"] = (kind, f"{lab}: {lab2}", r[0], r[1])
-    out = {"rows": {}, "decisions": {}}
+                rows[k] = (kind, f"{lab}: {lab2}", r[0], r[1])
+            if not r or r[1] < len(SEEDS):
+                missing.append(f"{k} (seed {r[1] if r else 0}개)")
+    out = {"rows": {}, "decisions": {}, "missing": missing}
     for k, (kind, lab, v, n) in rows.items():
         out["rows"][k] = {"tag": kind, "label": lab, "seeds": n, **summ(v)}
     paper = {k: v for k, v in rows.items() if v[0] == "paper"}
@@ -133,12 +154,15 @@ def stage_judge():
         line = hull_at(pts, s["new"]) if pts else None
         c2 = line is not None and s["ret"] > line + 1
         best = max(paper, key=lambda pk: out["rows"][pk]["ret"])
+        verdict = ("남음" if (c1 and c2) else "탈락") if not missing else "미완 (빠진 행이 있어 판정하지 않음)"
         out["decisions"][k] = {"label": lab, "기준1_새답이_모든_paper보다_높고_구간>0": c1, "기준2_맞바꿈선보다_1점넘게_위": c2,
-                               "선의_유지": None if line is None else round(line, 1), "판정": "남음" if (c1 and c2) else "탈락",
+                               "선의_유지": None if line is None else round(line, 1), "판정": verdict,
                                "paper_대비_차이": diffs, "유지가_가장_높은_paper": [best, diffs[best]["ret"]]}
     json.dump(out, open(os.path.join(R, "v35_summary.json"), "w"), ensure_ascii=False, indent=1)
     for k, r in out["rows"].items():
-        print(f"{r['tag']:5s} {r['label'][:48]:48s} seed {r['seeds']}  새 답 {r['new']:5.1f}  옛 답 {r['old']:5.1f}  유지 {r['ret']:5.1f}")
+        print(f"{r['tag']:5s} {r['label'][:48]:48s} seed {r['seeds']}  새 답 {r['new']:5.1f}  옛 답 {r['old']:5.1f}  유지 {r['ret']:5.1f}  6달 뒤 바뀐 사실 전체 {r['new_all_last']:5.1f}  무리별 {r['new_last_by_cohort']}")
+    if missing:
+        print("빠진 행:", missing)
     for k, d in out["decisions"].items():
         print(d["label"], d["판정"], "기준1", d["기준1_새답이_모든_paper보다_높고_구간>0"], "기준2", d["기준2_맞바꿈선보다_1점넘게_위"], "선", d["선의_유지"], "유지 최고 paper 대비", d["유지가_가장_높은_paper"])
 
@@ -153,23 +177,39 @@ def stage_rules9():
                 if os.path.exists(os.path.join(R, f"preds_{name(mem, s)}_test_{rule}_r9B_m{M}.jsonl")):
                     continue
                 subprocess.run([sys.executable, "exp17_agree.py", name(mem, s), "--full", "--split", "test", "--months", str(M), "--rule", rule,
-                                "--read_pfx", "read_append_r9B_test", "--out_tag", "_r9B"], check=False)
+                                "--read_pfx", "read_append_r9B_test", "--out_tag", "_r9B"], check=True)
+    # 대조 (12월 2일 04:25 독립 검토): 9B 혼자의 답에 같은 규칙. 학습한 0.8B 기억이 없어도 규칙만으로 되는지 본다
+    if os.path.exists(os.path.join(R, f"preds_read_none_r9B_test_m{M}.jsonl")) and not os.path.exists(os.path.join(R, f"preds_read_none_r9B_test_agree_r9B_m{M}.jsonl")):
+        subprocess.run([sys.executable, "exp17_agree.py", "read_none_r9B", "--full", "--split", "test", "--months", str(M), "--rule", "agree",
+                        "--read_pfx", "read_append_r9B_test", "--out_tag", "_r9B"], check=True)
+
+
+PRE37 = {"ft|test_agree_r9B"}
 
 
 def stage_judge9():
-    """v3.7 판정 (docs/exp17-hoh.md의 "v3.7 정식 판정 계획")."""
-    rows = {}
+    """v3.7 판정 (docs/exp17-hoh.md의 "v3.7 정식 판정 계획"과 04:2x의 보충)."""
+    rows, missing = {}, []
     for pfx, kind, lab in [("read_append_r9B_test", "paper", "9B + 읽기 (옛 문장이 남은 저장소)"), ("read_append_dated_r9B_test", "paper", "9B + 날짜 붙은 쪽지 읽기"),
+                           ("read_none_r9B_test", "paper", "9B 혼자 (쪽지 없이)"),
+                           ("read_none_r9B_test_agree_r9B", "paper", "대조: 9B 혼자의 답에 같은 규칙 + 9B 읽기 (학습한 0.8B 기억 없음)"),
                            ("read_current_r9B_test", "ref", "9B + 깨끗한 저장소 읽기 (참고)")]:
         v = scores(pfx)
         if v:
             rows[pfx] = (kind, lab, v, 1)
+        else:
+            missing.append(pfx)
     for mem, lab in [("ft", "복습 없이 고친 0.8B 기억"), ("mix", "Mix-review 0.8B 기억")]:
         for suf, kind, lab2 in [("test", "paper", "혼자"), ("test_clashcal_r9B", "paper", "ClashEval 보정 (기억 혼자와 9B 읽기)"), ("test_agree_r9B", "ours", "근거 확인 규칙 + 9B 읽기")]:
+            k = f"{mem}|{suf}"
+            if kind == "ours" and k not in PRE37:
+                kind = "ref"
             r = avg_seeds([scores(f"{name(mem, s)}_{suf}") for s in SEEDS if have(mem, s)])
             if r:
-                rows[f"{mem}|{suf}"] = (kind, f"{lab} {lab2}", r[0], r[1])
-    out = {"rows": {k: {"tag": kind, "label": lab, "seeds": n, **summ(v)} for k, (kind, lab, v, n) in rows.items()}, "decisions": {}}
+                rows[k] = (kind, f"{lab} {lab2}", r[0], r[1])
+            if not r or r[1] < len(SEEDS):
+                missing.append(f"{k} (seed {r[1] if r else 0}개)")
+    out = {"rows": {k: {"tag": kind, "label": lab, "seeds": n, **summ(v)} for k, (kind, lab, v, n) in rows.items()}, "decisions": {}, "missing": missing}
     paper = {k: v for k, v in rows.items() if v[0] == "paper"}
     base = rows.get("read_append_r9B_test")
     for k, (kind, lab, v, n) in rows.items():
@@ -178,11 +218,14 @@ def stage_judge9():
         diffs = {pk: boot(v, pv[2]) for pk, pv in list(paper.items()) + [(rk, rv) for rk, rv in rows.items() if rv[0] == "ref"]}
         c1 = all(diffs[pk]["new"][1] > 0 for pk in paper)
         c2 = base is not None and diffs["read_append_r9B_test"]["ret"][0] >= -1
+        verdict = ("남음" if (c1 and c2) else "탈락") if not missing else "미완 (빠진 행이 있어 판정하지 않음)"
         out["decisions"][k] = {"label": lab, "기준1_새답이_모든_paper보다_높고_구간>0": c1, "기준2_유지가_9B읽기보다_1점넘게_낮지않음": c2,
-                               "판정": "남음" if (c1 and c2) else "탈락", "차이": diffs}
+                               "판정": verdict, "차이": diffs}
     json.dump(out, open(os.path.join(R, "v37_summary.json"), "w"), ensure_ascii=False, indent=1)
     for k, r in out["rows"].items():
-        print(f"{r['tag']:5s} {r['label'][:52]:52s} seed {r['seeds']}  새 답 {r['new']:5.1f}  옛 답 {r['old']:5.1f}  유지 {r['ret']:5.1f}")
+        print(f"{r['tag']:5s} {r['label'][:52]:52s} seed {r['seeds']}  새 답 {r['new']:5.1f}  옛 답 {r['old']:5.1f}  유지 {r['ret']:5.1f}  6달 뒤 전체 {r['new_all_last']:5.1f}")
+    if missing:
+        print("빠진 행:", missing)
     for k, d in out["decisions"].items():
         print(d["label"], d["판정"], {pk: (x["new"], x["ret"]) for pk, x in d["차이"].items()})
 

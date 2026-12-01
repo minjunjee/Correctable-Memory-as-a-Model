@@ -854,18 +854,22 @@ def v35_card():
         rows = ""
         for k, r in S["rows"].items():
             f_, e_, inf = costs(k)
-            lab = f'({"paper" if r["tag"] != "ours" else "ours"}) {r["label"]}'
+            ours_rule = r["tag"] == "ours" or (r["tag"] == "ref" and "근거 확인 규칙" in r["label"])
+            lab = f'({"ours" if ours_rule else "paper"}) {r["label"]}' + (" (참고, 판정 대상 아님)" if r["tag"] == "ref" and ours_rule else "")
             hl = ' class="hl"' if r["tag"] == "ours" else ""
             rows += (f'<tr{hl}><td class="nm2">{tag(lab)}</td><td class="n">{fl(f_) if f_ else ("0" if f_ == 0 else "–")}</td><td class="n">{f"{e_:,}" if e_ else ("0" if e_ == 0 else "–")}</td>'
-                     f'<td class="n">{fl(inf) if inf else "–"}</td><td class="n">{r["seeds"]}</td><td class="n big2">{r["new"]}%</td><td class="n">{r["old"]}%</td><td class="n">{r["ret"]}%</td></tr>')
+                     f'<td class="n">{fl(inf) if inf else "–"}</td><td class="n">{r["seeds"]}</td><td class="n big2">{r["new"]}%</td><td class="n">{r["old"]}%</td><td class="n">{r["ret"]}%</td><td class="n">{r.get("new_all_last", "–")}%</td></tr>')
         dec = ""
         nseed = min([r["seeds"] for k, r in S["rows"].items() if "|" in k] or [0])
         for k, d in S["decisions"].items():
             ok = d["판정"] == "남음"
             pre = f"잠정 (seed {nseed}개만 모임, 3개가 모이면 다시 판정): " if nseed < 3 else ""
+            if d["판정"].startswith("미완"):
+                pre = f"아직 판정하지 않음 (빠진 행 {len(S.get('missing', []))}개, seed {nseed}개까지 모임). 지금까지의 값으로 본 기준: "
+                d = dict(d, 판정="")
             dec += f'<p class="note">{chip("na") if pre else chip("ok" if ok else "no")} <b>{E(d["label"])}</b>: {E(pre)}{E(d["판정"])}. ' + "; ".join(f"{E(a)} {E(str(b))}" for a, b in d.items() if a.startswith("기준") or a == "선의_유지") + "</p>"
         out += f"""<div class="card"><h2>{E(title)}</h2><div class="sub">{E(sub)}</div>
-      <div class="tw"><table class="rt"><thead><tr><th>방법</th><th>학습 FLOPs<br><span class="sm">여섯 달 합, seed 0</span></th><th>학습 데이터<br><span class="sm">예시 수</span></th><th>추론 FLOPs<br><span class="sm">질문당</span></th><th>seed</th><th>들어온 달의 새 답<br><span class="sm">높을수록 좋음</span></th><th>옛 답만 말함<br><span class="sm">낮을수록 좋음</span></th><th>유지<br><span class="sm">높을수록 좋음</span></th></tr></thead><tbody>{rows}</tbody></table></div>{dec}</div>"""
+      <div class="tw"><table class="rt"><thead><tr><th>방법</th><th>학습 FLOPs<br><span class="sm">여섯 달 합, seed 0</span></th><th>학습 데이터<br><span class="sm">예시 수</span></th><th>추론 FLOPs<br><span class="sm">질문당</span></th><th>seed</th><th>들어온 달의 새 답<br><span class="sm">높을수록 좋음</span></th><th>옛 답만 말함<br><span class="sm">낮을수록 좋음</span></th><th>유지<br><span class="sm">높을수록 좋음</span></th><th>6달 뒤 바뀐 사실 전체의 새 답<br><span class="sm">앞 달에 고친 것을 잊었는지, 판정에는 쓰지 않음</span></th></tr></thead><tbody>{rows}</tbody></table></div>{dec}</div>"""
     rt = J(os.path.join(RUN17, "train_retrain.json"))
     if rt:
         t = rt["eval"]["test"]
