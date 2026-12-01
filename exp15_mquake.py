@@ -240,7 +240,22 @@ def stage_train(args):
         build, epochs = (lambda: full(new_texts)), args.epochs
     elif args.mode == "samecost":   # ours와 같은 비용만큼 F1 전체에서 고르게 뽑아 이어서 학습한다
         src = json.load(open(os.path.join(RUN, f"train_{args.budget_from}.json")))
-        if args.match in ("tokens", "flops"):   # 12월 1일 21시부터. 예전 행은 토큰과 FLOPs를 적지 않았으므로 count_only로 센 값을 쓴다
+        if args.match == "mix":   # 12월 1일 22시, 사용자: 같은 FLOPs와 같은 데이터 양을 둘 다 맞춘다.
+            # ours의 한 epoch와 같은 구성(질문·답, 쪽지 읽기, 문장 글)과 같은 개수를, 바뀐 뒤의 사실 전체에서 고르게 뽑는다.
+            # 그래서 두 행은 예시 수가 같고 FLOPs도 거의 같으며, 다른 것은 "어떤 사실을 학습하나" 하나다.
+            r_src = src.get("replay", 2.0)
+            nt_ = has(new_texts)
+            kept_ = has(kept_texts)
+            nq_ = sum(len(qa[t]["qs"]) for t in nt_)
+            n_oc = sum(len(qa[t]["qs"]) for t in kept_)
+            n_c, n_r, n_t = nq_ + min(n_oc, int(r_src * nq_)), nq_, len(nt_) + min(len(kept_), len(nt_))
+            allf = has(f1_texts)
+            ac = closed(allf)
+            def build():
+                return rng.sample(ac, n_c) + read_ex(allf, n_r) + text_ex(rng.sample(allf, n_t))
+            args.epochs_fix = src.get("epochs", args.epochs_fix)
+            print("mix: 질문·답", n_c, "쪽지 읽기", n_r, "문장 글", n_t, "epoch", args.epochs_fix, flush=True)
+        elif args.match in ("tokens", "flops"):   # 12월 1일 21시부터. 예전 행은 토큰과 FLOPs를 적지 않았으므로 count_only로 센 값을 쓴다
             key = args.match
             cf = os.path.join(RUN, f"tokens_{args.budget_from}.json")
             tb = src.get(key) or (json.load(open(cf)).get(key) if os.path.exists(cf) else None)
@@ -374,7 +389,7 @@ def edit_batches(edits, tests, K, seed=1234):
 def stage_seq(args):
     """v1.6: 바뀐 사실이 K번에 나눠 차례로 들어온다. world 모델에서 시작해 번마다 고친다.
     ours: 이번에 바뀐 사실 + 지금 유효한 다른 사실의 복습 (v1.0의 ours와 같은 구성)
-    samecost: 지금 유효한 사실 전체에서, 그 번의 ours와 같은 FLOPs만큼 고르게 뽑아 학습 (같은 비용의 MeMo식)
+    samecost: 지금 유효한 사실 전체에서, 그 번의 ours와 같은 구성과 개수(같은 데이터 양, 거의 같은 FLOPs)로 고르게 뽑아 학습 (--match mix, 기본)
     ft: 이번에 바뀐 사실만 학습 (복습 없음)
     번마다 기억에 단계 질문을 바로 물어(묻는 모델 없이) 지금까지 들어온 바뀐 사실, 첫 번에 들어온 것, 이번에 들어온 것, 바뀌지 않은 사실의 정답률을 적는다."""
     import torch
@@ -512,6 +527,13 @@ def stage_seq(args):
         elif args.mode == "ft":
             def build():
                 return cap(closed(nt) + [read1(nt) for _ in range(nq)] + text_ex(nt))
+        elif args.mode == "samecost" and args.match == "mix":   # 그 번의 ours와 같은 구성, 같은 개수를 지금 유효한 사실 전체에서 고르게 뽑는다
+            allf = has(cur)
+            ac = closed(allf)
+            n_c, n_t = nq + min(n_oc, int(args.replay * nq)), len(nt) + min(len(kept), len(nt))
+
+            def build():
+                return cap(rng.sample(ac, n_c) + [read1(allf) for _ in range(nq)] + text_ex(rng.sample(allf, n_t)))
         elif args.mode == "samecost":
             allf = has(cur)
             slots = [("c", t, q) for t in allf for q in qa[t]["qs"]]
@@ -761,7 +783,7 @@ if __name__ == "__main__":
     ap.add_argument("--steps", type=int, default=10)          # seq: 바뀐 사실을 나눠 넣는 횟수
     ap.add_argument("--dry", action="store_true")             # seq: 2번, 예시 64개로 빨리 돌려 본다
     ap.add_argument("--count_only", action="store_true")      # train: 학습 없이 학습 자료의 토큰 수만 센다
-    ap.add_argument("--match", default="flops", choices=["examples", "tokens", "flops"])   # samecost: 비용을 무엇으로 맞추나 (12월 1일 21시부터 FLOPs)
+    ap.add_argument("--match", default="mix", choices=["examples", "tokens", "flops", "mix"])   # samecost: 무엇을 맞추나. mix = FLOPs와 데이터 양을 둘 다 (12월 1일 22시부터 기본)
     ap.add_argument("--budget_from", default="ours")          # samecost: 같은 예시 수를 맞출 행
     args = ap.parse_args()
     if args.edit_num != 1000:   # 편집 수가 다르면 사례 묶음이 달라서 따로 둔다 (v1.2)
