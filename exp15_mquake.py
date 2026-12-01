@@ -171,9 +171,10 @@ def stage_train(args):
     tok = AutoTokenizer.from_pretrained(SLM)
     end = tok.convert_tokens_to_ids("<|im_end|>")
     pad = tok.pad_token_id if tok.pad_token_id is not None else tok.eos_token_id
-    model = AutoModelForCausalLM.from_pretrained(SLM, dtype=torch.float32, device_map="cuda")
-    if args.mode in ("ft", "ours", "samecost"):
-        model.load_state_dict({k: v.float() for k, v in torch.load(os.path.join(CKPT, "world.pt"), map_location="cuda").items()})
+    if not args.count_only:
+        model = AutoModelForCausalLM.from_pretrained(SLM, dtype=torch.float32, device_map="cuda")
+        if args.mode in ("ft", "ours", "samecost"):
+            model.load_state_dict({k: v.float() for k, v in torch.load(os.path.join(CKPT, "world.pt"), map_location="cuda").items()})
     edited_cloze = {e["cloze"] for e in edits}
     old_texts = [f["text"] for f in facts]                                            # F0
     new_texts = [e["text"] for e in edits]                                            # 바뀐 사실
@@ -224,22 +225,56 @@ def stage_train(args):
         epochs = args.epochs_fix
     elif args.mode == "editonly":   # v1.1: 학습 전 0.8B에서 바뀐 사실만 외운 모델. world와 합치는 데 쓴다 (MeMo가 새 문서를 넣는 방식)
         build, epochs = (lambda: full(new_texts)), args.epochs
-    elif args.mode == "samecost":   # ours와 같은 수의 예시를 F1 전체에서 고르게 뽑아 이어서 학습한다
-        budget = json.load(open(os.path.join(RUN, f"train_{args.budget_from}.json")))["examples"]
-        def build():
-            d = full(f1_texts)
-            rng.shuffle(d)
-            return d[:math.ceil(budget / args.epochs_fix)]
+    elif args.mode == "samecost":   # ours와 같은 비용만큼 F1 전체에서 고르게 뽑아 이어서 학습한다
+        src = json.load(open(os.path.join(RUN, f"train_{args.budget_from}.json")))
+        if args.match == "tokens":   # 12월 1일 21시부터: 같은 FLOPs = 같은 토큰 수. 예전 행은 토큰을 적지 않았으므로 count_only로 센 값을 쓴다
+            tb = src.get("tokens") or json.load(open(os.path.join(RUN, f"tokens_{args.budget_from}.json")))["tokens"]
+            per = tb / args.epochs_fix
+            def build():
+                d = full(f1_texts)
+                rng.shuffle(d)
+                out, n = [], 0
+                for e in d:
+                    if n >= per:
+                        break
+                    out.append(e)
+                    n += len(e[0])
+                return out
+        else:                        # v1.0의 samecost: 예시 수로 맞춘다
+            budget = src["examples"]
+            def build():
+                d = full(f1_texts)
+                rng.shuffle(d)
+                return d[:math.ceil(budget / args.epochs_fix)]
         epochs = args.epochs_fix
     else:
         raise SystemExit(args.mode)
 
     data0 = build()
+    if args.count_only:   # 학습은 하지 않고, 학습과 같은 방식으로 자료와 묶음을 만들어 토큰을 센다 (FLOPs는 처리한 토큰 수에 비례)
+        ex = tk = lt = pt = 0
+        for ep in range(epochs):
+            data = data0 if ep == 0 else build()
+            order = list(range(len(data)))
+            rng.shuffle(order)
+            for s0 in range(0, len(order), args.bs * 50):
+                part = sorted(order[s0:s0 + args.bs * 50], key=lambda i: len(data[i][0]))
+                for j in range(0, len(part), args.bs):
+                    b = part[j:j + args.bs]
+                    pt += len(b) * max(len(data[i][0]) for i in b)
+            ex += len(data)
+            tk += sum(len(x) for x, _ in data)
+            lt += sum(sum(1 for t in y if t != -100) for _, y in data)
+        name = args.name or args.mode
+        out = {"name": name, "examples": ex, "tokens": tk, "loss_tokens": lt, "padded_tokens": pt, "epochs": epochs}
+        json.dump(out, open(os.path.join(RUN, f"tokens_{name}.json"), "w"), indent=1)
+        print("count done", json.dumps(out), flush=True)
+        return
     steps = math.ceil(len(data0) / args.bs) * epochs
     opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=0.0)
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: min(1.0, (s + 1) / 30) * 0.5 * (1 + math.cos(math.pi * min(1.0, s / steps))))
     model.train()
-    t0, seen, nstep = time.time(), 0, 0
+    t0, seen, nstep, n_tok, n_pad = time.time(), 0, 0, 0, 0
     for ep in range(epochs):
         data = data0 if ep == 0 else build()
         # 길이가 비슷한 예시끼리 16개씩 묶는다. 실험 13은 무작위로 묶어 token의 절반이 padding이었다. 묶음의 순서는 다시 섞는다
@@ -261,6 +296,8 @@ def stage_train(args):
                 x[j, :len(xi)] = torch.tensor(xi)
                 y[j, :len(yi)] = torch.tensor(yi)
                 m[j, :len(xi)] = 1
+                n_tok += len(xi)
+            n_pad += len(b) * T
             with torch.autocast("cuda", dtype=torch.bfloat16):
                 out = model(input_ids=x.cuda(non_blocking=True), attention_mask=m.cuda(non_blocking=True), labels=y.cuda(non_blocking=True))
             out.loss.backward()
@@ -275,8 +312,8 @@ def stage_train(args):
     os.makedirs(CKPT, exist_ok=True)
     name = args.name or args.mode
     torch.save({k: v.to(torch.bfloat16) for k, v in model.state_dict().items()}, os.path.join(CKPT, f"{name}.pt"))
-    log = {"mode": args.mode, "name": name, "examples": seen, "sec": round(time.time() - t0), "epochs": epochs, "seed": args.seed,
-           "replay": args.replay, "budget_from": args.budget_from if args.mode == "samecost" else None}
+    log = {"mode": args.mode, "name": name, "examples": seen, "tokens": n_tok, "padded_tokens": n_pad, "sec": round(time.time() - t0), "epochs": epochs, "seed": args.seed,
+           "replay": args.replay, "budget_from": args.budget_from if args.mode == "samecost" else None, "match": args.match if args.mode == "samecost" else None}
     json.dump(log, open(os.path.join(RUN, f"train_{name}.json"), "w"), indent=1)
     print("train done", json.dumps(log, ensure_ascii=False), flush=True)
 
@@ -312,7 +349,7 @@ def edit_batches(edits, tests, K, seed=1234):
 def stage_seq(args):
     """v1.6: 바뀐 사실이 K번에 나눠 차례로 들어온다. world 모델에서 시작해 번마다 고친다.
     ours: 이번에 바뀐 사실 + 지금 유효한 다른 사실의 복습 (v1.0의 ours와 같은 구성)
-    samecost: 지금 유효한 사실 전체에서, 그 번의 ours와 같은 수의 예시를 고르게 뽑아 학습 (같은 비용의 MeMo식)
+    samecost: 지금 유효한 사실 전체에서, 그 번의 ours와 같은 토큰 수(같은 FLOPs)만큼 고르게 뽑아 학습 (같은 비용의 MeMo식)
     ft: 이번에 바뀐 사실만 학습 (복습 없음)
     번마다 기억에 단계 질문을 바로 물어(묻는 모델 없이) 지금까지 들어온 바뀐 사실, 첫 번에 들어온 것, 이번에 들어온 것, 바뀌지 않은 사실의 정답률을 적는다."""
     import torch
@@ -395,7 +432,7 @@ def stage_seq(args):
         opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=0.0)
         sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: min(1.0, (s + 1) / 30) * 0.5 * (1 + math.cos(math.pi * min(1.0, s / steps))))
         model.train()
-        seen = 0
+        seen, ntok = 0, 0
         for ep in range(epochs):
             data = data0 if ep == 0 else build()
             order = list(range(len(data)))
@@ -415,6 +452,7 @@ def stage_seq(args):
                     x[j, :len(xi)] = torch.tensor(xi)
                     y[j, :len(yi)] = torch.tensor(yi)
                     m[j, :len(xi)] = 1
+                    ntok += len(xi)
                 with torch.autocast("cuda", dtype=torch.bfloat16):
                     out = model(input_ids=x.cuda(non_blocking=True), attention_mask=m.cuda(non_blocking=True), labels=y.cuda(non_blocking=True))
                 out.loss.backward()
@@ -423,10 +461,10 @@ def stage_seq(args):
                 sched.step()
                 opt.zero_grad(set_to_none=True)
             seen += len(data)
-        return seen
+        return seen, ntok
 
     name = args.name or f"seq_{args.mode}"
-    applied, log, total, t0 = set(), [], 0, time.time()
+    applied, log, total, total_tok, t0 = set(), [], 0, 0, time.time()
     epochs = 1 if args.dry else args.epochs_fix
     cap = (lambda d: d[:64]) if args.dry else (lambda d: d)
     for k in range(K):
@@ -439,11 +477,12 @@ def stage_seq(args):
         nq = sum(len(qa[t]["qs"]) for t in nt)
         n_oc = sum(len(qa[t]["qs"]) for t in kept)
         budget = 2 * nq + len(nt) + min(n_oc, int(args.replay * nq)) + min(len(kept), len(nt))   # 이 번의 ours 한 epoch 예시 수
+        def ours_epoch():
+            oc = closed(kept)
+            return cap(closed(nt) + text_ex(nt) + [read1(nt + kept) for _ in range(nq)] + rng.sample(oc, min(len(oc), int(args.replay * nq))) +
+                       text_ex(rng.sample(kept, min(len(kept), len(nt)))))
         if args.mode == "ours":
-            def build():
-                oc = closed(kept)
-                return cap(closed(nt) + text_ex(nt) + [read1(nt + kept) for _ in range(nq)] + rng.sample(oc, min(len(oc), int(args.replay * nq))) +
-                           text_ex(rng.sample(kept, min(len(kept), len(nt)))))
+            build = ours_epoch
         elif args.mode == "ft":
             def build():
                 return cap(closed(nt) + [read1(nt) for _ in range(nq)] + text_ex(nt))
@@ -452,14 +491,26 @@ def stage_seq(args):
             slots = [("c", t, q) for t in allf for q in qa[t]["qs"]]
             slots += [("r", None, None)] * len(slots) + [("t", t, None) for t in allf]   # v1.0 samecost가 뽑던 full(F)와 같은 구성
 
+            tb = sum(len(x) for x, _ in ours_epoch())   # 이 번의 ours 한 epoch와 같은 토큰 수(같은 FLOPs)만큼 뽑는다
+
             def build():
-                pick = rng.sample(slots, min(len(slots), budget))
-                return cap([closed1(t, q) if s == "c" else (text1(t) if s == "t" else read1(allf)) for s, t, q in pick])
+                order = list(range(len(slots)))
+                rng.shuffle(order)
+                out, n = [], 0
+                for i in order:
+                    if n >= tb:
+                        break
+                    s_, t, q = slots[i]
+                    e = closed1(t, q) if s_ == "c" else (text1(t) if s_ == "t" else read1(allf))
+                    out.append(e)
+                    n += len(e[0])
+                return cap(out)
         else:
             raise SystemExit(args.mode)
         ts = time.time()
-        seen = fit(build, epochs)
+        seen, ntok = fit(build, epochs)
         total += seen
+        total_tok += ntok
         # 번마다 단계별 정답률
         sofar = [ti for ti, b in tbatch.items() if b <= k]
         items = [(ti, h) for ti in sofar + un_ids for h in tests[ti]["hops"]]
@@ -477,14 +528,14 @@ def stage_seq(args):
                     ok["now"].append(c)
             else:
                 ok["unedited"].append(c)
-        row = {"step": k + 1, "edits": len(batches[k]), "examples": seen, "sec": round(time.time() - ts),
+        row = {"step": k + 1, "edits": len(batches[k]), "examples": seen, "tokens": ntok, "sec": round(time.time() - ts),
                **{f"hop_{n}": round(float(np.mean(v)), 4) for n, v in ok.items() if v}}
         log.append(row)
         print("seq", json.dumps(row, ensure_ascii=False), flush=True)
     os.makedirs(CKPT, exist_ok=True)
     if not args.dry:
         torch.save({k: v.to(torch.bfloat16) for k, v in model.state_dict().items()}, os.path.join(CKPT, f"{name}.pt"))
-    res = {"mode": f"seq_{args.mode}", "name": name, "examples": total, "sec": round(time.time() - t0), "steps": K, "epochs_per_step": epochs,
+    res = {"mode": f"seq_{args.mode}", "name": name, "examples": total, "tokens": total_tok, "sec": round(time.time() - t0), "steps": K, "epochs_per_step": epochs,
            "seed": args.seed, "replay": args.replay, "per_step": log, "dry": bool(args.dry)}
     json.dump(res, open(os.path.join(RUN, f"train_{name}{'-dry' if args.dry else ''}.json"), "w"), indent=1)
     print("seq done", json.dumps({k: v for k, v in res.items() if k != "per_step"}, ensure_ascii=False), flush=True)
@@ -682,6 +733,8 @@ if __name__ == "__main__":
     ap.add_argument("--name", default="")                     # 저장할 모델 이름 (기본은 --mode)
     ap.add_argument("--steps", type=int, default=10)          # seq: 바뀐 사실을 나눠 넣는 횟수
     ap.add_argument("--dry", action="store_true")             # seq: 2번, 예시 64개로 빨리 돌려 본다
+    ap.add_argument("--count_only", action="store_true")      # train: 학습 없이 학습 자료의 토큰 수만 센다
+    ap.add_argument("--match", default="tokens", choices=["examples", "tokens"])   # samecost: 비용을 무엇으로 맞추나 (12월 1일 21시부터 토큰, 곧 FLOPs)
     ap.add_argument("--budget_from", default="ours")          # samecost: 같은 예시 수를 맞출 행
     args = ap.parse_args()
     if args.edit_num != 1000:   # 편집 수가 다르면 사례 묶음이 달라서 따로 둔다 (v1.2)
