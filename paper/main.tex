@@ -179,10 +179,11 @@ We run it with two memories: the pretrained model, which has memorized nothing, 
 
 \note{합치기 문단. MeMo가 실제로 문서를 더할 때 쓰는 방식이라는 점이 이 기준선의 존재 이유다. MeMo는 LoRA나 다른 세부를 쓸 수 있으므로, 우리 구현이 무엇을 단순화했는지(전체 weight 평균, 비율 둘) 숨기지 않고 쓴다. WikiBigEdit 쪽 변형(이어서 학습한 모델과 섞기)은 결과를 본 뒤 더한 행이라는 것을 여기서 밝힌다.}
 \paragraph{Merging.}
-MeMo adds new documents by training a separate memory on them and merging it with the existing one \citep{memo}.
-We train the pretrained model on $E$ alone with the memorization recipe and average its weights with $\theta_0$: $\theta_1 = (1-\alpha)\,\theta_0 + \alpha\,\theta_E$ with $\alpha \in \{0.25, 0.5\}$.
-We also test the variant studied for lifelong editing by \citet{wikibigedit}, which averages $\theta_0$ with a copy of $\theta_0$ fine-tuned on $E$ (next paragraph); we added this variant after seeing the first merging results.
-\tbd{MeMo 논문에서 합치는 방식(전체 weight 평균인지, LoRA인지, 비율)을 확인해 이 문단을 맞춘다.}
+MeMo scales to several corpora by training one memory per corpus and merging the memories into one, which its authors report to be cheaper than retraining on the union \citep{memo}; its public code supports linear interpolation, SLERP, task arithmetic, TIES and DARE.
+That setting adds disjoint corpora, whereas here the new memory and the old one give different answers to the same question.
+We train the pretrained model on $E$ alone with the memorization recipe and interpolate its weights with $\theta_0$: $\theta_1 = (1-\alpha)\,\theta_0 + \alpha\,\theta_E$ with $\alpha \in \{0.25, 0.5\}$.
+We also test the variant studied for lifelong editing by \citet{wikibigedit}, which interpolates $\theta_0$ with a copy of $\theta_0$ fine-tuned on $E$ (next paragraph); we added this variant after seeing the first merging results.
+\tbd{TIES나 DARE 같은 다른 합치기도 돌릴지 정한다. 돌리지 않으면 Limitations에 적는다.}
 
 \note{바뀐 것만 학습. 가장 단순한 편집이고, replay가 없을 때 무슨 일이 나는지를 보여 주는 대조군이다.}
 \paragraph{Fine-tuning on the changes.}
@@ -228,28 +229,177 @@ Retraining from scratch & pretrained & $F_1$: all closed-book, as many reading, 
 \end{table*}
 
 \section{Experimental Setup}
+\label{sec:setup}
 \note{재현에 필요한 것만 본문에, 나머지는 부록으로. 데이터 수(표), 세 모델(기억 0.8B, 질문 만드는 9B, 묻는 Claude Haiku 5.5), 묻는 절차(ASK/FINAL), 채점(세 질문 가운데 하나라도 맞으면 그 사례를 맞힘, MQuAKE의 multi-hop accuracy), 단계별 정답률(묻는 모델 없이 정답 사슬의 단계 질문을 바로 물음), 통계(사례를 짝지은 bootstrap 95\% 구간, seed 수).}
+
+\note{1문단: 벤치마크와 $F_0$, $E$를 어떻게 만들었나. 2절의 기호가 실제 데이터에서 무엇인지 연결한다. MQuAKE-Remastered를 고른 이유(원판의 오류를 고친 판, 사례마다 단계별 정답 사슬이 있어 어느 단계에서 틀렸는지 셀 수 있다)를 한 문장으로. 처음 쓴 FactConsolidation을 버린 이유는 부록 E로 보낸다. 본문에서 꺼내면 ``그 벤치마크 결과는 어땠냐''로 독자의 주의가 샌다.}
+\paragraph{Benchmark.}
+We use the CF-6334 set of MQuAKE-Remastered \citep{mquake_remastered}, which fixes contaminated and conflicting cases of the original MQuAKE \citep{mquake}, with its official 1,000-edit split.
+Every case comes with three paraphrased multi-hop questions and the chain of single-hop facts that answers them, before and after the edit, so we can tell at which hop an answer went wrong.
+$F_0$ contains every single-hop fact on the original answer paths of the split's cases, together with the unedited facts that appear only on the new paths; each fact becomes one sentence by appending its value to the benchmark's cloze prompt.
+$E$ contains the split's edits.
+This gives 5,186 facts, of which 1,358 change, 1,000 edited and 2,010 unedited test cases, and answer paths of two hops (2,464 cases), three hops (415) and four hops (131).
+We checked that no unedited answer path passes through an edited fact.
+
+\note{2문단: 세 모델과 묻는 절차. 묻는 모델이 모든 행에서 같다는 것을 강조한다. 묻는 모델이 달라지면 행 사이의 차이가 기억의 차이인지 묻는 모델의 차이인지 가를 수 없기 때문이다. Claude Haiku 5.5를 고른 이유를 쓸지: MeMo의 32B보다 질문을 잘 나눈다는 근거는 없고, 비용과 속도(batch API) 때문이었다. 이유를 숨기지 않고 짧게 적는다.}
+\paragraph{Models.}
+The memory is Qwen3.5-0.8B \citep{qwen35}, a hybrid model with 18 gated delta rule layers \citep{yang2025gdn} and 6 full-attention layers.
+Qwen3.5-9B writes the training questions.
+The executive is Claude Haiku 5.5 with extended thinking off; it may ask at most six sub-questions per question, and its instructions (Appendix~\ref{app:prompts}) tell it to ask for one fact at a time and to use only the memory's answers.
+We chose it for cost and throughput (all rows together cost about \$15 through the batch API); the executive is the same for every row, so differences between rows come from the memory.
+The memory answers greedily.
+
+\note{3문단: 무엇을 재나. 주 지표(여러 단계 정답률)는 MQuAKE의 정의를 그대로 따른다고 밝힌다. 보조 지표(단계별 정답률)를 왜 함께 보고하는지 한 문장. 6.1절의 분석이 이 보조 지표에 기대므로 여기서 정의해 둔다.}
+\paragraph{Metrics.}
+Following MQuAKE, a case counts as correct if the executive's final answer to any of its three questions contains the gold answer or one of its aliases, after lowercasing and removing punctuation and articles; we report this \emph{multi-hop accuracy} separately for edited and unedited cases.
+We also report \emph{hop accuracy}: we ask the memory every gold sub-question of a case's answer path directly, without the executive, and count correct answers.
+Hop accuracy measures the memory alone; the gap between the two shows what the executive adds or loses.
+
+\note{4문단: 학습 설정과 통계. seed가 하나라는 것을 숨기지 않는다. 구간을 어떻게 구했는지 적는다. 구간이 0을 걸치는 비교를 5절에서 ``차이 없음''으로 읽을 근거가 이 문단이다.}
+\paragraph{Training and statistics.}
+All training uses full fine-tuning with AdamW (learning rate $2\times10^{-5}$, no weight decay), batch size 16, a cosine schedule with 30 warm-up steps, and batches of examples of similar length.
+Every row uses seed 0; \tbd{seed 1 for ours, continued training and fine-tuning on the changes}.
+For differences between two rows we report 95\% intervals from a paired bootstrap over test cases with 2,000 resamples.
 
 \section{Results}
 \note{5절의 순서. 주 질문의 답을 먼저 보인다(5.1, 표 2). 그다음 독자의 두 반문을 차례로 막는다. 읽히면 되지 않나(5.2), 합치면 되지 않나(5.3). 마지막으로 주장이 어디까지 버티는지를 세 방향으로 민다. 비용을 낮추면(5.4), 바뀌는 몫이 커지면(5.5), 정정이 나눠 들어오면(5.6). 5.4--5.6은 아직 돌고 있는 실험이라 결과에 따라 문단 수가 달라진다.}
 
+\begin{table*}[t]
+\centering
+\small
+\begin{tabular}{lrrrrrr}
+\toprule
+& \multicolumn{2}{c}{Multi-hop accuracy} & \multicolumn{2}{c}{Hop accuracy} & \multicolumn{2}{c}{Training cost} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+Memory & Edited & Unedited & Edited & Unedited & FLOPs & Examples \\
+\midrule
+Pretrained, no reading & 5.9 & 49.4 & 13.1 & 39.6 & 0 & 0 \\
+Pretrained, reading & 93.4 & 97.4 & 96.7 & 99.1 & 0 & 0 \\
+Outdated ($\theta_0$), no reading & 2.4 & 98.1 & 18.0 & 98.9 & 0 & 0 \\
+Outdated ($\theta_0$), reading & 58.0 & 98.8 & 77.0 & 99.0 & 0 & 0 \\
+\midrule
+Merging, $\alpha=0.25$ & 2.4 & 97.8 & 18.1 & 99.0 & 26.3\% & 98,376 \\
+Merging, $\alpha=0.5$ & 5.3 & 95.7 & 24.4 & 97.4 & 26.3\% & 98,376 \\
+Merging with fine-tuned copy, $\alpha=0.25$ & 2.9 & 97.7 & 18.3 & 98.8 & 17.5\% & 65,584 \\
+Merging with fine-tuned copy, $\alpha=0.5$ & 24.3 & 95.7 & 49.3 & 97.5 & 17.5\% & 65,584 \\
+Fine-tuning on the changes & 78.0 & 36.0 & 90.8 & 54.3 & 17.5\% & 65,584 \\
+Continued training, matched & \tbd{} & \tbd{} & \tbd{} & \tbd{} & 28.5\% & 131,168 \\
+Correction with replay (ours) & 97.4 & 97.4 & 99.7 & 98.8 & 28.5\% & 131,168 \\
+Retraining from scratch & 96.8 & 98.0 & 99.8 & 99.2 & 100\% & 374,922 \\
+\midrule
+Ours, reading & 97.6 & 98.0 & 99.6 & 98.2 & 28.5\% & 131,168 \\
+Retraining, reading & 97.8 & 99.1 & 99.5 & 99.4 & 100\% & 374,922 \\
+\bottomrule
+\end{tabular}
+\caption{Correcting 1,358 of 5,186 memorized facts (MQuAKE-Remastered, 1,000-edit split). Multi-hop accuracy: the executive (Claude Haiku 5.5) answers 1,000 edited and 2,010 unedited cases by querying the memory. Hop accuracy: the memory answers each gold sub-question directly. Reading: the memory reads five BM25-retrieved sentences of the current facts before answering. Training cost is relative to retraining from scratch. Single seed.}
+\label{tab:main}
+\end{table*}
+
 \subsection{Correcting 1,358 Facts at Once}
+\label{sec:main}
 \note{표 2 하나로 주 질문에 답한다: 기억 없음, 읽히기, 고치지 않음, 바뀐 것만, 합치기, 같은 비용 MeMo식, 우리, 처음부터 다시. 열은 바뀐 답 사례, 원래 답 사례, 학습 FLOPs(\%), 학습 데이터 양.}
 
+\note{1문단: 표를 읽기 전에 기준점 둘을 먼저 짚는다. (가) 외우기가 됐다: 고치지 않은 모델이 원래 답 사례 98.1\%(학습 전 49.4\%). (나) 고치지 않으면 바뀐 답 사례는 2.4\%. 이 두 숫자가 표의 아래위 끝이라, 이것을 먼저 보여야 나머지 행이 그 사이 어디에 있는지 읽힌다.}
+Table~\ref{tab:main} first confirms that the starting point is meaningful.
+After memorizing $F_0$, the memory supports 98.1\% of the unedited cases without reading, against 49.4\% for the pretrained model, so the executive relies on memorized facts rather than on its own knowledge or the memory's pretraining.
+The same memory supports only 2.4\% of the edited cases: on the changed hops it answers the old value 99.2\% of the time.
+
+\note{2문단: 주 결과. 우리와 처음부터 다시 외우기가 같다(구간), 비용은 28.5\%, 걸린 시간도 적는다(GPU 한 장에서 19분 대 52분). 바뀐 것만 학습한 모델은 바뀐 것을 배우지만 나머지를 잃는다는 것을 바로 대조해서, replay가 무엇을 하는지 한 문장으로 보인다.}
+Correction with replay brings both kinds of cases to 97.4\%.
+Retraining from scratch reaches 96.8\% and 98.0\%; the difference on edited cases is $+0.6$ points (95\% interval $-0.5$ to $+1.7$).
+The correction costs 28.5\% of retraining in FLOPs and took 19 minutes against 52 minutes on one GPU.
+Without replay, fine-tuning on the changes learns them (78.0\% edited, 90.8\% of edited hops) but the memory loses most of what did not change (36.0\% unedited).
+
+\note{3문단: 가장 강한 기준선과의 비교. 결과에 따라 문장이 둘 중 하나가 된다. (가) 차이가 없으면: ``바뀐 것을 고르는 것보다 이어서 학습하는 것 자체가 중요하다''고 쓰고, 그 경우 우리 방법의 장점은 5.4--5.6에서 찾는다. (나) 차이가 있으면: 크기와 구간. 지금 있는 근거는 예시 수만 맞춘(FLOPs 35\%) 행의 96.4\%다. 이 행은 FLOPs가 다르므로 같은 비용 비교에 쓰지 않고, 이 문단에서 참고로만 언급할지 정한다.}
+\tbd{Continued training on the updated collection with matched FLOPs and data: edited/unedited accuracy and the paired difference to ours. An earlier run that matched only the number of examples, and therefore used 35.0\% of retraining FLOPs, reached 96.4\% and 97.4\%, 1.0 point below ours on edited cases (interval $-0.2$ to $+2.1$).}
+
 \subsection{Reading the New Fact Does Not Override a Memorized Old One}
+\label{sec:read}
 \note{고치지 않은 모델이 새 문장을 읽고도 58.0\%만 맞힌다는 결과. 학습 전 모델은 같은 문장으로 93.4\%. 외운 것이 읽기를 방해한다는 것을 사례로 보인다. 이 절이 ``weight를 고쳐야 한다''는 주장의 근거다.}
 
+\note{1문단: 핵심 비교와 그 비교가 공정한 이유. 두 행은 같은 저장소에서 같은 BM25로 같은 다섯 문장을 읽는다. 그래서 차이는 읽는 모델의 차이뿐이다. 찾기가 새 문장을 놓친 것이 아니냐는 반문을, 학습 전 모델이 같은 다섯 문장으로 바뀐 단계의 95.6\%에 새 값을 답했다는 숫자로 막는다.}
+Reading the current facts is the cheapest way to update a memory, and it works for a memory that has memorized nothing: the pretrained model reading five retrieved sentences supports 93.4\% of the edited cases.
+Given the same five sentences, the outdated memory supports 58.0\% (difference $-35.4$, interval $-38.8$ to $-32.2$).
+Retrieval does not depend on the memory, so both models see the same sentences; and the new fact is almost always among them, because the pretrained model answers the new value on 95.6\% of the changed hops after reading them.
+The outdated memory answers the new value on 72.0\% of the changed hops and the old value on 19.6\%.
+For example, asked \emph{``Which company is C-130J Super Hercules produced by?''} with a note saying Rolls-Royce, it answers Lockheed Martin, the value it memorized.
+One wrong hop is enough to derail a chain, so the 19.6\% at the hop level becomes a 35-point loss on multi-hop questions.
+
+\note{2문단: 고친 뒤에는 읽기가 해롭지 않고, 외우기가 찾아 읽기에 더하는 것이 있다. 고친 모델이 읽으면 97.6\%(학습 전 모델이 읽으면 93.4\%, 차이 +4.2, 구간 +2.7에서 +5.9). 이 문단이 있어야 ``그럼 외우지 말고 읽기만 하면 되지 않나''라는 반문에도 답이 된다. 외운 기억은 낡았을 때만 짐이 된다.}
+Once corrected, the memory no longer fights its notes, and memorization helps on top of reading.
+With reading, the corrected memory supports 97.6\% of the edited cases, 4.2 points more than the pretrained model reading the same sentences (interval $+2.7$ to $+5.9$).
+Reading adds little to the corrected memory itself ($+0.2$, interval $-0.8$ to $+1.2$), because it already answers 99.7\% of the edited hops without notes.
+Memorized facts are thus an asset when current and a liability when outdated; retrieval alone does not remove the need to correct the weights.
+
 \subsection{Merging Trades One Kind of Error for the Other}
+\label{sec:merge}
 \note{합치는 비율을 0, 0.25, 0.5, 1로 바꾸면 바뀐 답과 원래 답이 서로 맞바뀌며 움직인다. 두 쪽을 동시에 지키는 비율이 없다. 그림으로.}
 
+\note{1문단: MeMo식 합치기(학습 전 모델에서 바뀐 것만 외운 모델과 평균)가 왜 실패했는지 숫자로. 단계 수준에서 옛 값이 87.2\%. 평균했을 때 옛 기억 쪽이 이긴다. 왜 옛 쪽이 이기는지는 모른다고 쓴다. 추측(옛 모델이 사실을 4배 가까이 많이 외웠다)을 쓸지는 근거가 없어 뺀다.}
+Interpolating the outdated memory with a memory trained only on the changes leaves the old values in place.
+At $\alpha=0.5$ the merged memory answers the old value on 87.2\% of the changed hops and the new value on 8.1\%, and it supports 5.3\% of the edited cases.
+Averaging two memories that disagree on a fact does not produce one that holds the new value; in our runs the outdated memory's answer survives, and we do not know why it is that side rather than the other.
+
+\note{2문단: WikiBigEdit식 변형(고친 복사본과 평균)은 비율에 따라 두 끝 사이를 오간다. 그림 2에 비율 0, 0.25, 0.5, 1의 네 점(0은 고치지 않은 모델, 1은 바뀐 것만 학습한 모델)과 우리 점을 함께 그린다. 바뀐 답과 원래 답 둘 다 95\%를 넘는 비율이 이 선 위에는 없다. 이 변형은 결과를 본 뒤 더한 것이라는 점을 다시 적는다.}
+Interpolating with a fine-tuned copy instead moves the memory along the line between its two endpoints (Figure~\ref{fig:merge}).
+As $\alpha$ goes from 0 to 0.25, 0.5 and 1, edited accuracy goes from 2.4 to 2.9, 24.3 and 78.0\%, and unedited accuracy falls from 98.1 to 97.7, 95.7 and 36.0\%.
+No point on this line keeps both above 95\%, whereas correction with replay keeps both at 97.4\% for a FLOPs cost only 11 points higher.
+
+\begin{figure}[t]
+\centering
+\fbox{\parbox{0.9\columnwidth}{\centering\small\color{orange} [Figure: edited (x) vs.\ unedited (y) multi-hop accuracy. Line through $\alpha = 0, 0.25, 0.5, 1$ for merging with a fine-tuned copy; two points for merging (MeMo); one point each for ours, retraining, and continued training.]\vspace{6em}}}
+\caption{Merging moves the memory between not learning the edits (top left) and forgetting the rest (bottom right); correction with replay reaches the top right corner.}
+\label{fig:merge}
+\end{figure}
+
 \subsection{How Much Training Is Enough}
+\label{sec:budget}
 \note{\tbd{비용 곡선 결과 대기.} 비용을 5.8\%, 11.6\%, 28.5\%, 32.8\%로 바꿔 가며 우리와 같은 비용 MeMo식을 짝지어 잰다. 차이가 난다면 낮은 비용 쪽이라고 예상했다.}
 
+\note{1문단: 설계. 왜 비용을 낮추는가(28.5\%에서 두 방법 모두 바뀐 단계를 99.5\% 넘게 맞혀 천장에 붙었으므로, 차이가 있다면 학습이 모자랄 때 보일 것). 네 수준을 무엇으로 바꿨는지(복습 배수와 epoch). 결과는 TBD.}
+At 28.5\% of retraining FLOPs both correction with replay and continued training answer over 99.5\% of the changed hops, so their multi-hop accuracies sit near the ceiling that the executive allows (\S\ref{sec:executive}).
+If targeting the changes matters, it should show when training is scarce.
+We vary the budget by the replay ratio and the number of epochs, giving 5.8\%, 11.6\%, 28.5\% and 32.8\% of retraining FLOPs, and pair each point of our method with continued training at the same FLOPs and data.
+\tbd{Figure: accuracy vs.\ FLOPs for both methods; one paragraph on where they differ.}
+
 \subsection{When More of the Memory Changes}
+\label{sec:share}
 \note{\tbd{편집 100, 3,000, 6,334개 결과 대기.} 바뀌는 몫 4\%, 26\%, 49\%, 62\%에서 우리와 처음부터 다시 외우기의 정답률과 비용.}
 
+\note{1문단: 설계. 예비 실험(부록 E)에서 바뀌는 몫이 10\%일 때는 고치기가 이득이고 절반일 때는 다시 외우기가 나았다. 같은 일이 여기서도 일어나는지 본다. 벤치마크의 공식 편집 수 설정을 그대로 쓰므로 사례 묶음이 설정마다 다르다는 점을 밝힌다. 표 3에 네 설정의 숫자를 둔다.}
+Correction is attractive when a small share of the memory changes; when most of it changes, retraining should catch up.
+We repeat the comparison on the benchmark's other official splits with 100, 3,000 and 6,334 edits, in which 4\%, 49\% and 62\% of the memorized facts change (Table~\ref{tab:share}).
+Each split has its own cases and facts, so each starts from its own memorized $\theta_0$.
+Without correction, these memories again answer about 2\% of the edited cases (2.1\% and 2.0\% for 3,000 and 6,334 edits) and about 98\% of the unedited ones.
+\tbd{Results for ours, continued training and retraining in each split; where retraining becomes the better use of compute.}
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{rrrrrr}
+\toprule
+Edits & Facts & Changed & Share & Edited & Unedited \\
+\midrule
+100 & \tbd{} & \tbd{} & 4\% & \tbd{} & \tbd{} \\
+1,000 & 5,186 & 1,358 & 26\% & 1,000 & 2,010 \\
+3,000 & 6,723 & 3,307 & 49\% & 3,000 & 914 \\
+6,334 & 9,561 & 5,967 & 62\% & 6,334 & 63 \\
+\bottomrule
+\end{tabular}
+\caption{The official edit splits of MQuAKE-Remastered CF-6334 as memorized facts, changed facts and test cases.}
+\label{tab:share}
+\end{table}
+
 \subsection{When Corrections Arrive in Batches}
+\label{sec:batches}
 \note{\tbd{열 번에 나눠 넣는 결과 대기.} 실제로는 사실이 조금씩 바뀐다. 번마다의 정답률 곡선과 다 들어온 뒤의 여러 단계 정답률.}
+
+\note{1문단: 설계. 왜 나눠 넣나(실제 문서는 조금씩 바뀐다, 예비 실험에서 1,000개를 다섯 번에 나눠 고칠 때 seed에 따라 81--93\%로 흔들렸다). 나누는 규칙(한 사례의 사슬에 같이 나오는 편집은 같은 번에)과 번마다 학습하는 것. 결과는 TBD.}
+In practice facts change a few at a time, and each correction starts from a memory that earlier corrections have already modified.
+In preliminary experiments with a different fact collection, five successive corrections of 200 facts each left the memory between 81\% and 93\% accurate on the corrected facts depending on the seed (Appendix~\ref{app:earlier}).
+Here we split the 1,358 edits into ten batches of 125 to 148, keeping edits that share a test case in the same batch, and apply them one after another.
+At each step, correction with replay trains on the new batch with replay from all currently valid facts, and continued training receives the same FLOPs and data drawn uniformly from the current facts.
+\tbd{Figure: accuracy on all corrected facts, on the first batch, and on unchanged facts after each step; final multi-hop accuracy.}
 
 \section{Analysis}
 \note{5절이 ``무엇이 나왔나''라면 6절은 ``왜''다. 결과 절에 섞으면 주 결과가 흐려져서 따로 둔다.}
