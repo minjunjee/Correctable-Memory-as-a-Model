@@ -162,6 +162,9 @@ def stage_train(args):
     facts = jl(os.path.join(RUN, "facts.jsonl"))
     edits = jl(os.path.join(RUN, "edits.jsonl"))
     qa = {r["text"]: r for r in jl(os.path.join(RUN, "qa.jsonl"))}
+    test_q = {norm(h["q"]) for t in jl(os.path.join(RUN, "tests.jsonl")) for h in t["hops"]}
+    for r in qa.values():   # 시험의 단계 질문과 글이 같은 질문은 학습에 쓰지 않는다 (다른 편집 수의 질문 파일을 옮겨 쓴 경우에도)
+        r["qs"] = [q for q in r["qs"] if norm(q) not in test_q]
     torch.manual_seed(args.seed)
     rng = random.Random(args.seed)
     tok = AutoTokenizer.from_pretrained(SLM)
