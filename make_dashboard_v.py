@@ -57,20 +57,31 @@ V10_ROWS = [
 ]
 
 
-def v10_state():
+TRAINED = ("world", "retrain", "ft", "ours", "samecost", "editonly", "merge_a0.25", "merge_a0.5")
+
+V11_ROWS = [
+    ("world", "(paper) 세상 사실을 외우고, 바뀐 사실은 고치지 않음", "고치는 비용 0", "고치지 않음"),
+    ("merge_a0.25", "(paper) 바뀐 사실만 따로 외운 모델을 만들어 원래 모델과 0.25만큼 섞음 (MeMo식 합치기, WikiBigEdit의 값)", "", "합치기 0.25"),
+    ("merge_a0.5", "(paper) 같은 두 모델을 반반 섞음", "", "합치기 0.5"),
+    ("ours", "(ours) 바뀐 사실을 학습하면서, 바뀌지 않은 사실의 질문을 섞어 복습", "", "복습과 함께 고치기"),
+]
+
+
+def v10_state(spec=None):
+    spec = spec or V10_ROWS
     rows, tr = [], {}
-    for mode in ("world", "retrain", "ft", "ours", "samecost"):
+    for mode in TRAINED:
         t = J(os.path.join(RUN15, f"train_{mode}.json"))
         if t:
             tr[mode] = t
     base_cost = tr.get("retrain", {}).get("examples")
-    for key, name, cost, short in V10_ROWS:
+    for key, name, cost, short in spec:
         ev = J(os.path.join(RUN15, f"eval_{key}.json"))
         mode = key.split("-")[0]
         if ev and "multihop_edited" in ev:
             st = "done"
         elif os.path.exists(os.path.join(LOG15, f"eval_{key.replace('-read', '')}{'_read' if 'read' in key else ''}.log")) or \
-                (mode in ("world", "retrain", "ft", "ours", "samecost") and os.path.exists(os.path.join(LOG15, f"train_{mode}.log"))):
+                (mode in TRAINED and os.path.exists(os.path.join(LOG15, f"train_{mode if not mode.startswith('merge') else 'editonly'}.log"))):
             st = "run"
         else:
             st = "wait"
@@ -137,6 +148,37 @@ def v10_criteria(rows):
     return out
 
 
+def v11_criteria(rows):
+    R = {r["key"]: r for r in rows}
+    best = max([k for k in ("merge_a0.25", "merge_a0.5") if R[k]["ed"] is not None], key=lambda k: R[k]["ed"], default=None)
+    p = paired("ours", best, "edited") if best else None
+    if p:
+        return [("MeMo식 합치기보다 나은가", f"(ours) {R['ours']['ed']}% 대 합치기({best[7:]}) {R[best]['ed']}%, 차이 {p[0]:+} (95% 구간 {p[1]:+} ~ {p[2]:+})",
+                 "ok" if p[1] > 0 else "no", "바뀐 답 사례에서 (ours)가 나은 쪽 합치기보다 높고 구간이 0을 넘으면 통과")]
+    return [("MeMo식 합치기보다 나은가", "행이 다 끝나면 채워진다", "na", "바뀐 답 사례에서 (ours)가 나은 쪽 합치기보다 높고 구간이 0을 넘으면 통과")]
+
+
+def version_tab(vid, state, title, want, rows, crit, extra=""):
+    f = lambda x: "–" if x is None else f"{x}%"
+    ot = lambda r: ' <b class="tg tg-ours">(ours)</b>' if r["key"] == "ours" else ""
+    trs = "".join(f'<tr{" class=\"hl\"" if r["key"] == "ours" else ""}><td class="nm2">{tag(r["name"])}</td><td class="n">{E(r["cost"])}</td><td>{chip(r["state"])}</td>'
+                  f'<td class="n big2">{f(r["ed"])}</td><td class="n big2">{f(r["un"])}</td><td class="n">{f(r["hop_ed"])}</td><td class="n">{f(r["hop_un"])}</td></tr>' for r in rows)
+    bars = "".join(f'<div class="nm">{E(r["short"])}{ot(r)}</div>{bar(r["ed"], "o" if r["key"] == "ours" else "")}<div class="v">{f(r["ed"])}</div>' for r in rows)
+    bars_un = "".join(f'<div class="nm">{E(r["short"])}{ot(r)}</div>{bar(r["un"], "o" if r["key"] == "ours" else "")}<div class="v">{f(r["un"])}</div>' for r in rows)
+    cr = "".join(f'<div class="crit"><div class="ct">{chip(s)} <b>{E(t)}</b></div><div class="cv">{E(v)}</div><div class="cb">기준: {E(b)}</div></div>' for t, v, s, b in crit)
+    return f"""<section id="t-{vid}" class="tab" hidden>
+    <div class="card"><div class="vh"><span class="vbadge">{vid}</span> {chip(state)}</div><h2>{E(title)}</h2>
+      <p class="lead"><b>보고 싶은 것.</b> {want}</p>{extra}
+      <p class="cond"><b>같은 조건.</b> 기억 모델 Qwen3.5-0.8B, 외우는 방법은 모든 행에 같다(9B가 사실마다 만든 질문 6개). 묻는 모델은 Claude Haiku 5.5로 모든 행에 같고, 질문을 한 단계씩 나눠 기억에 묻는다. 학습 비용은 학습 예시 수이고, 처음부터 다시 외우기를 100%로 놓는다. 벤치마크는 MQuAKE-Remastered CF-6334의 편집 1,000개 설정이다.</p></div>
+    <div class="card"><h2>결과: 여러 단계 정답률</h2><div class="sub">사례마다 같은 뜻의 질문 셋 가운데 하나라도 맞으면 맞음(MQuAKE의 multi-hop accuracy). 높을수록 좋다</div>
+      <h3>바뀐 답 사례 1,000개: 새 값으로 답해야 맞음</h3><div class="bars">{bars}</div>
+      <h3>원래 답 사례 2,010개: 바뀌지 않은 사실로 답해야 맞음</h3><div class="bars">{bars_un}</div>
+      <div class="tw" style="margin-top:16px"><table><thead><tr><th>행</th><th>고치는 학습 비용</th><th>상태</th><th>바뀐 답 사례</th><th>원래 답 사례</th><th>단계별: 바뀐 사슬</th><th>단계별: 원래 사슬</th></tr></thead><tbody>{trs}</tbody></table></div>
+      <p class="note">단계별 정답률은 묻는 모델 없이 정답 사슬의 단계 질문(예: "Who is the author of The French Lieutenant's Woman?")을 기억에 바로 물은 값이다. 기억 자체가 사실을 얼마나 맞게 갖고 있는지를 본다.</p></div>
+    <div class="card"><h2>판정 (결과를 보기 전에 정한 기준)</h2>{cr}</div>
+    </section>"""
+
+
 # ------------------------------------------------------------------ v0 (지난 실험에서 쓸 만한 것)
 def v0_numbers():
     e13 = (J(os.path.join(ROOT, "results", "exp13_factcons.json"), {}) or {}).get("rows", {})
@@ -163,9 +205,15 @@ def page():
     same = next(r for r in rows if r["key"] == "samecost")
     v10_line = (f"같은 비용에서 (ours) {ours['ed']}% 대 MeMo식 {same['ed']}% (바뀐 답 사례)" if ours["ed"] is not None and same["ed"] is not None
                 else f"{len(rows)}행 가운데 {n_done}행 끝")
+    rows11 = v10_state(V11_ROWS)
+    m11 = [r for r in rows11 if r["key"].startswith("merge")]
+    st11 = "done" if all(r["state"] == "done" for r in m11) else ("run" if any(r["state"] in ("run", "done") for r in m11) else "plan")
+    o11, b11 = next(r for r in rows11 if r["key"] == "ours"), [r for r in m11 if r["ed"] is not None]
+    line11 = (f"(ours) {o11['ed']}% 대 합치기 {max(r['ed'] for r in b11)}% (바뀐 답 사례)" if o11["ed"] is not None and b11
+              else ("다시 외우기가 끝나면 GPU 5에서 시작" if st11 == "plan" else "도는 중"))
     VERS = [
         ("v1.0", "바뀐 사실을 어떻게 고치는 것이 나은가", "같은 학습 비용에서 (ours) 복습과 함께 고치기 대 (paper) MeMo식으로 전체를 다시 학습", v10_state_all, v10_line),
-        ("v1.1", "MeMo가 실제로 쓰는 갱신 방식과", "(ours) 대 (paper) 바뀐 사실로 따로 학습한 모델을 원래 모델과 합치기 (MeMo, WikiBigEdit의 LoRA-Merge)", "plan", "v1.0이 끝나면 시작"),
+        ("v1.1", "MeMo가 실제로 쓰는 갱신 방식과", "(ours) 대 (paper) 바뀐 사실로 따로 학습한 모델을 원래 모델과 합치기 (MeMo, WikiBigEdit의 LoRA-Merge)", st11, line11),
         ("v1.2", "바뀌는 양이 많아지면", "편집 100, 1,000, 3,000, 6,334개에서 (ours) 대 다시 외우기. 어디서부터 다시 외우기가 나은가", "plan", "v1.0이 끝나면 시작"),
         ("v1.3", "외운 모델이 저장소도 읽으면", "(ours) 외운 답만 대 (ours) 외운 모델이 문장 5개를 읽고 답함 대 (paper) 찾아 읽기만", "plan", "v1.0이 끝나면 시작"),
         ("v1.4", "실제 세상의 변경을 시점 순서대로", "WikiBigEdit의 2024년 Wikidata 변경을 여덟 시점에 차례로 넣으며 (ours) 대 (paper) 이어서 학습, 합치기, 찾아 읽기", "plan", "벤치마크 준비 전"),
@@ -191,29 +239,15 @@ def page():
       <p>v1부터는 <b>MQuAKE-Remastered</b>(ICLR 2025)를 쓴다. 사실을 고친 뒤 여러 단계 질문으로 재는 표준 벤치마크 MQuAKE(EMNLP 2023)의 오류를 고친 판이다. 사례마다 단계별 정답 사슬이 있어 정답에 닿지 못하는 문항이 없고, 어느 사례를 바뀐 답으로, 어느 사례를 원래 답으로 채점할지 공식 나눔이 정해져 있다. 실제 세상의 변경으로 크게 재는 일은 <b>WikiBigEdit</b>(ICML 2025)로 v1.4에서 한다.</p></div>
     </section>"""
     # ---- v1.0
-    trs = ""
-    for r in rows:
-        hl = ' class="hl"' if r["key"] == "ours" else ""
-        trs += (f'<tr{hl}><td class="nm2">{tag(r["name"])}</td><td class="n">{E(r["cost"])}</td><td>{chip(r["state"])}</td>'
-                f'<td class="n big2">{"–" if r["ed"] is None else str(r["ed"]) + "%"}</td><td class="n big2">{"–" if r["un"] is None else str(r["un"]) + "%"}</td>'
-                f'<td class="n">{"–" if r["hop_ed"] is None else str(r["hop_ed"]) + "%"}</td><td class="n">{"–" if r["hop_un"] is None else str(r["hop_un"]) + "%"}</td></tr>')
-    bars = "".join(f'<div class="nm">{E(r["short"])}{" <b class=\"tg tg-ours\">(ours)</b>" if r["key"] == "ours" else ""}</div>{bar(r["ed"], "o" if r["key"] == "ours" else "")}<div class="v">{"–" if r["ed"] is None else str(r["ed"]) + "%"}</div>' for r in rows)
-    cr = "".join(f'<div class="crit"><div class="ct">{chip(s)} <b>{E(t)}</b></div><div class="cv">{E(v)}</div><div class="cb">기준: {E(b)}</div></div>' for t, v, s, b in crit)
-    v10 = f"""<section id="t-v1.0" class="tab" hidden>
-    <div class="card"><div class="vh"><span class="vbadge">v1.0</span> {chip(v10_state_all)}</div>
-      <h2>바뀐 사실을 어떻게 고치는 것이 나은가</h2>
-      <p class="lead"><b>보고 싶은 것.</b> 사실 5,186개를 외운 기억 모델에 사실 1,358개의 값이 바뀌어 들어온다. 같은 학습 비용에서 우리 방법(바뀐 것을 복습과 함께 고치기)이 MeMo식(바뀐 뒤의 사실 전체를 다시 학습)보다 여러 단계 질문을 더 맞히는가.</p>
-      {ex_box}
-      <p class="cond"><b>같은 조건.</b> 기억 모델 Qwen3.5-0.8B, 외우는 방법은 모든 행에 같다(9B가 사실마다 만든 질문 6개). 묻는 모델은 Claude Haiku 5.5로 모든 행에 같고, 질문을 한 단계씩 나눠 기억에 묻는다. 학습 비용은 학습 예시 수이고, 처음부터 다시 외우기를 100%로 놓는다. 벤치마크는 MQuAKE-Remastered CF-6334의 편집 1,000개 설정이다.</p></div>
-    <div class="card"><h2>결과: 여러 단계 정답률</h2><div class="sub">바뀐 답 사례 1,000개(새 값으로 답해야 맞음)와 원래 답 사례 2,010개(바뀌지 않은 사실로 답해야 맞음). 사례마다 같은 뜻의 질문 셋 가운데 하나라도 맞으면 맞음(MQuAKE의 multi-hop accuracy). 높을수록 좋다</div>
-      <h3>바뀐 답 사례</h3><div class="bars">{bars}</div>
-      <div class="tw" style="margin-top:16px"><table><thead><tr><th>행</th><th>고치는 학습 비용</th><th>상태</th><th>바뀐 답 사례</th><th>원래 답 사례</th><th>단계별: 바뀐 사슬</th><th>단계별: 원래 사슬</th></tr></thead><tbody>{trs}</tbody></table></div>
-      <p class="note">단계별 정답률은 묻는 모델 없이 정답 사슬의 단계 질문(예: "Who is the author of The French Lieutenant's Woman?")을 기억에 바로 물은 값이다. 기억 자체가 사실을 얼마나 맞게 갖고 있는지를 본다.</p></div>
-    <div class="card"><h2>판정 (결과를 보기 전에 정한 기준)</h2>{cr}</div>
-    </section>"""
+    v10 = version_tab("v1.0", v10_state_all, "바뀐 사실을 어떻게 고치는 것이 나은가",
+                      "사실 5,186개를 외운 기억 모델에 사실 1,358개의 값이 바뀌어 들어온다. 같은 학습 비용에서 우리 방법(바뀐 것을 복습과 함께 고치기)이 MeMo식(바뀐 뒤의 사실 전체를 다시 학습)보다 여러 단계 질문을 더 맞히는가.",
+                      rows, crit, ex_box)
+    v11 = version_tab("v1.1", st11, "MeMo가 실제로 쓰는 갱신 방식과",
+                      "MeMo는 새 문서가 들어오면 그 문서로 기억 모델을 따로 학습한 뒤 원래 모델과 합친다. 같은 일을 하면 우리 방법(복습과 함께 고치기)보다 나은가.",
+                      rows11, v11_criteria(rows11))
     # ---- v1.1 ~ v1.4
-    plans = ""
-    for v, q, c, s, r in VERS[1:]:
+    plans = v11
+    for v, q, c, s, r in VERS[2:]:
         plans += f"""<section id="t-{v}" class="tab" hidden><div class="card"><div class="vh"><span class="vbadge">{v}</span> {chip(s)}</div><h2>{E(q)}</h2>
           <p class="lead"><b>견줄 것.</b> {re.sub(r"\((ours|paper|mixed)\)", lambda m: f"<b class=\"tg tg-{m.group(1)}\">({m.group(1)})</b>", E(c))}</p><p><b>상태.</b> {E(r)}.</p></div></section>"""
     # ---- v0

@@ -17,5 +17,43 @@
    "failed": 0
   },
   "asker_cost_usd": 0.0021268000000000003
+ },
+ "base-read": {
+  "model": "base",
+  "read": true,
+  "n_tests": 3010,
+  "hop_edited": 0.9666527719883284,
+  "hop_unedited": 0.9911586784550954,
+  "chain_all_hops_edited": 0.921,
+  "chain_all_hops_unedited": 0.982089552238806,
+  "multihop_edited": 0.934,
+  "multihop_edited_per_question": 0.818,
+  "multihop_unedited": 0.9741293532338309,
+  "multihop_unedited_per_question": 0.9349917081260365,
+  "asker_usage": {
+   "in": 14219181,
+   "out": 603967,
+   "failed": 0
+  },
+  "asker_cost_usd": 0.8619508
+ },
+ "base": {
+  "model": "base",
+  "read": false,
+  "n_tests": 3010,
+  "hop_edited": 0.13088786994581075,
+  "hop_unedited": 0.3955328059562587,
+  "chain_all_hops_edited": 0.013,
+  "chain_all_hops_unedited": 0.11293532338308458,
+  "multihop_edited": 0.059,
+  "multihop_edited_per_question": 0.03833333333333333,
+  "multihop_unedited": 0.49402985074626865,
+  "multihop_unedited_per_question": 0.3966832504145937,
+  "asker_usage": {
+   "in": 15240831,
+   "out": 693342,
+   "failed": 0
+  },
+  "asker_cost_usd": 0.93537705
  }
 }
