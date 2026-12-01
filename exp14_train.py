@@ -101,7 +101,8 @@ def load_read_examples(rng, k=3, p_gold=0.8, closed_frac=0.3, idk=False, limit=0
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--subset", default="all", choices=["all", "single", "read", "reader"])
+    ap.add_argument("--subset", default="all", choices=["all", "single", "read", "reader", "link"])
+    ap.add_argument("--replay", type=float, default=2.0)   # link에서, 새 질문 하나마다 섞을 문서 하나짜리 쌍의 수 (이미 외운 것의 복습)
     ap.add_argument("--init", default="")   # 이어서 학습할 checkpoint
     ap.add_argument("--p_gold", type=float, default=0.85)   # reader에서 출처 문단이 든 예시의 비율
     ap.add_argument("--name", required=True)
@@ -130,6 +131,13 @@ def main():
     elif args.subset == "reader":   # 학습 전 모델에서 시작해 읽기만 배운다. 문단에 답이 없으면 모른다고 답한다
         pairs = load_read_examples(rng, p_gold=args.p_gold, closed_frac=0.0, idk=True, limit=args.limit)
         args.limit = 0
+    elif args.subset == "link":   # 시험 문항 정보 없이 이은 문단 쌍에서 만든 질문(exp14_link.py)과, 문서 하나짜리 쌍의 복습
+        from exp1_wake_write import jl
+        link = [(x["q"], x["a"]) for r in jl(os.path.join(ROOT, "runs", "exp14", "link_qa.jsonl")) for x in r["qa"]]
+        single = load_pairs("single")
+        rng.shuffle(single)
+        pairs = link + single[:int(args.replay * len(link))]
+        print(json.dumps({"link_pairs": len(link), "replay_pairs": len(pairs) - len(link)}), flush=True)
     else:
         pairs = load_pairs(args.subset)
     if args.limit:
