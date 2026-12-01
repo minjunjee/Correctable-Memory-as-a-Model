@@ -1,0 +1,147 @@
+"""실험 17 v3.5 정식 판정 (docs/exp17-hoh.md의 "v3.5 정식 판정 계획"과 그 보충 절에 결과 전에 적은 기준).
+
+정식 처음 기억, 배수 0.5, 여섯 달, 시험용 질문, seed 0 ~ 2, 옛 문장이 남은 저장소에서 BM25 5개.
+먼저 규칙들의 예측을 만든다: CUDA_VISIBLE_DEVICES=... python exp17_v35.py rules
+그다음 판정: python exp17_v35.py judge  (runs/exp17/v35_summary.json을 쓴다)
+
+재는 것
+- 새 답: 들어온 달의 바뀐 사실에서 새 답이 낱말 단위로 들어 있는가 (여섯 달의 900개 질문, 질문마다 seed 평균)
+- 옛 답: 같은 질문에서 새 답 없이 옛 답만
+- 유지: 질문마다 해당 달들의 평균을 낸 뒤, 아직 안 바뀐 사실의 옛 값(1 ~ 5달)과 바뀌지 않은 사실(1 ~ 6달)의 평균
+"""
+import json, os, random, subprocess, sys
+from exp17_hoh import whole
+
+R = os.path.join(os.path.dirname(os.path.abspath(__file__)), "runs", "exp17")
+M, SEEDS = 6, (0, 1, 2)
+MEMS = [("mix", "Mix-review (ρ = 0.5)"), ("ft", "복습 없이 고치기"), ("uniform", "고르게 다시 학습 (MeMo식)"),
+        ("mixr_rho0.25", "Mix-review (ρ = 0.25)"), ("mixr_rho0.75", "Mix-review (ρ = 0.75)")]
+RULES = ["agree", "clash", "clashcal"]
+
+
+def name(mem, s):
+    return f"{mem}_s0.5_test_readappend_seed{s}"
+
+
+def have(mem, s):
+    return os.path.exists(os.path.join(R, f"stream_{name(mem, s)}.json"))
+
+
+def stage_rules():
+    for mem, _ in MEMS:
+        for s in SEEDS:
+            if not have(mem, s):
+                continue
+            for rule in RULES:
+                if os.path.exists(os.path.join(R, f"preds_{name(mem, s)}_test_{rule}_m{M}.jsonl")):
+                    continue
+                subprocess.run([sys.executable, "exp17_agree.py", name(mem, s), "--full", "--split", "test", "--months", str(M), "--rule", rule], check=False)
+
+
+facts = {}
+for l in open(os.path.join(R, "facts.jsonl")):
+    f = json.loads(l)
+    facts[f["id"]] = f
+
+
+def scores(pfx):
+    """질문 id마다 새 답, 옛 답, 유지 점수."""
+    arr, old, pend, fill = {}, {}, {}, {}
+    for m in range(1, M + 1):
+        p = os.path.join(R, f"preds_{pfx}_m{m}.jsonl")
+        if not os.path.exists(p):
+            return None
+        for d in map(json.loads, open(p)):
+            f, a = facts[d["id"]], d["pred"]
+            if f["kind"] == "filler":
+                fill.setdefault(d["id"], []).append(whole(a, f["a"]))
+            elif f["month"] == m:
+                arr[d["id"]] = float(whole(a, f["a"]))
+                old[d["id"]] = float(whole(a, f["a_old"]) and not whole(a, f["a"]))
+            elif f["month"] > m:
+                pend.setdefault(d["id"], []).append(whole(a, f["a_old"]))
+    mean = lambda d: {i: sum(v) / len(v) for i, v in d.items()}
+    return {"arr": arr, "old": old, "pend": mean(pend), "fill": mean(fill)}
+
+
+def avg_seeds(ss):
+    ss = [s for s in ss if s]
+    if not ss:
+        return None
+    return {k: {i: sum(s[k][i] for s in ss) / len(ss) for i in ss[0][k]} for k in ss[0]}, len(ss)
+
+
+def summ(v):
+    m = lambda d: 100 * sum(d.values()) / len(d)
+    return {"new": round(m(v["arr"]), 1), "old": round(m(v["old"]), 1), "ret": round((m(v["pend"]) + m(v["fill"])) / 2, 1)}
+
+
+def boot(a, b, n=10000, seed=0):
+    """새 답 차이와 유지 차이의 95% 구간 (질문을 다시 뽑음)."""
+    rng = random.Random(seed)
+    out = {}
+    for key, groups in [("new", [("arr", 1.0)]), ("ret", [("pend", 0.5), ("fill", 0.5)])]:
+        G = [(w, [(a[k][i], b[k][i]) for i in sorted(set(a[k]) & set(b[k]))]) for k, w in groups]
+        st = lambda gs: 100 * sum(w * sum(x - y for x, y in xs) / len(xs) for w, xs in gs)
+        obs = st(G)
+        bs = sorted(st([(w, [xs[rng.randrange(len(xs))] for _ in xs]) for w, xs in G]) for _ in range(n))
+        out[key] = [round(obs, 1), round(bs[int(0.025 * n)], 1), round(bs[int(0.975 * n)], 1)]
+    return out
+
+
+def hull_at(points, x):
+    """(paper) 점들의 위쪽 외곽을 x에서 읽는다. x가 모든 점보다 오른쪽이면 가장 오른쪽 점의 유지, 왼쪽이면 가장 왼쪽 점의 유지."""
+    pts = sorted(points)
+    hull = []
+    for p in pts:   # 위쪽 볼록 껍질 (x 증가 순)
+        while len(hull) >= 2 and (hull[-1][0] - hull[-2][0]) * (p[1] - hull[-2][1]) - (hull[-1][1] - hull[-2][1]) * (p[0] - hull[-2][0]) >= 0:
+            hull.pop()
+        hull.append(p)
+    if x <= hull[0][0]:
+        return hull[0][1]
+    if x >= hull[-1][0]:
+        return hull[-1][1]
+    for (a, ya), (b, yb) in zip(hull, hull[1:]):
+        if a <= x <= b:
+            return ya + (yb - ya) * (x - a) / (b - a)
+
+
+def stage_judge():
+    rows = {}   # 키 -> (꼬리표, 이름, 질문별 점수, seed 수)
+    for st, lab in [("append", "학습 전 0.8B + 읽기 (옛 문장이 남은 저장소)"), ("current", "학습 전 0.8B + 읽기 (지금 유효한 문장만, 참고)")]:
+        v = scores(f"read_{st}_test")
+        if v:
+            rows[f"read_{st}"] = ("paper", lab, v, 1)
+    for mem, lab in MEMS:
+        for suf, kind, lab2 in [("test", "paper", "기억 혼자"), ("test_read_append", "paper", "기억 + 읽기"),
+                                ("test_agree", "ours", "근거 확인 규칙"), ("test_clash", "paper", "ClashEval 확률 비교 규칙"),
+                                ("test_clashcal", "paper", "ClashEval 보정 규칙")]:
+            r = avg_seeds([scores(f"{name(mem, s)}_{suf}") for s in SEEDS if have(mem, s)])
+            if r:
+                rows[f"{mem}|{suf}"] = (kind, f"{lab}: {lab2}", r[0], r[1])
+    out = {"rows": {}, "decisions": {}}
+    for k, (kind, lab, v, n) in rows.items():
+        out["rows"][k] = {"tag": kind, "label": lab, "seeds": n, **summ(v)}
+    paper = {k: v for k, v in rows.items() if v[0] == "paper"}
+    pts = [(out["rows"][k]["new"], out["rows"][k]["ret"]) for k in paper]
+    for k, (kind, lab, v, n) in rows.items():
+        if kind != "ours":
+            continue
+        s = out["rows"][k]
+        diffs = {pk: boot(v, pv[2]) for pk, pv in paper.items()}
+        c1 = all(d["new"][1] > 0 for d in diffs.values())
+        line = hull_at(pts, s["new"]) if pts else None
+        c2 = line is not None and s["ret"] > line + 1
+        best = max(paper, key=lambda pk: out["rows"][pk]["ret"])
+        out["decisions"][k] = {"label": lab, "기준1_새답이_모든_paper보다_높고_구간>0": c1, "기준2_맞바꿈선보다_1점넘게_위": c2,
+                               "선의_유지": None if line is None else round(line, 1), "판정": "남음" if (c1 and c2) else "탈락",
+                               "paper_대비_차이": diffs, "유지가_가장_높은_paper": [best, diffs[best]["ret"]]}
+    json.dump(out, open(os.path.join(R, "v35_summary.json"), "w"), ensure_ascii=False, indent=1)
+    for k, r in out["rows"].items():
+        print(f"{r['tag']:5s} {r['label'][:48]:48s} seed {r['seeds']}  새 답 {r['new']:5.1f}  옛 답 {r['old']:5.1f}  유지 {r['ret']:5.1f}")
+    for k, d in out["decisions"].items():
+        print(d["label"], d["판정"], "기준1", d["기준1_새답이_모든_paper보다_높고_구간>0"], "기준2", d["기준2_맞바꿈선보다_1점넘게_위"], "선", d["선의_유지"], "유지 최고 paper 대비", d["유지가_가장_높은_paper"])
+
+
+if __name__ == "__main__":
+    {"rules": stage_rules, "judge": stage_judge}[sys.argv[1]]()
