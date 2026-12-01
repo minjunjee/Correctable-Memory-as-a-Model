@@ -8,7 +8,7 @@
 
 --rule clash: (paper) ClashEval(Wu et al., NeurIPS 2024 D&B)의 Token Probability Correction. 두 답 가운데 답 토큰의 평균 확률이 높은 쪽.
 --rule clashcal: 같은 논문의 보정판. 확률 대신, 같은 달 같은 질문 묶음 안에서 그 방식(혼자 / 읽기)의 확률 분포에서 차지하는 백분위를 견준다.
-두 규칙은 예측 파일에 답 토큰 확률("p")이 있어야 한다(12월 2일 03:31 KST 이후의 실행).
+두 규칙은 예측 파일에 답 토큰 확률("p")이 있어야 한다(12월 2일 03:30 KST 이후에 시작한 실행).
 
 쓰는 법: CUDA_VISIBLE_DEVICES=... python exp17_agree.py mix_s0.5_readappend [--months 2] [--split dev] [--full]
 결과: runs/exp17/small/(--full이면 runs/exp17/)preds_<이름>_<split>_<규칙>_m<달>.jsonl (exp17_pair.py로 짝지어 견줄 수 있다)
