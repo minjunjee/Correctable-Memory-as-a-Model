@@ -34,12 +34,10 @@ branch `minjunjee/paper-draft`. 실험 checkout(`minjunjee/wake-write-check`)과
 
 | 자리 | 기다리는 결과 | 실험 쪽 이름 |
 |---|---|---|
-| abstract 끝에서 둘째 문장, 1절 결과 문단, 5.1 셋째 문단, 표 2의 한 행, 그림 2 | 같은 FLOPs와 같은 데이터 양의 이어서 학습 | `samecost_mix` (v1.0) |
 | 5.4 | 비용을 5.8~32.8%로 바꾼 곡선 | v1.5 (`ours_r1e1` 등과 짝) |
 | 5.5, 표 3 | 편집 100, 3,000, 6,334개 | v1.2 |
 | 5.6 | 열 번에 나눠 고치기 | v1.6 (`seq_*`) |
 | 4절 | seed 1 | `ours_s1`, `samecost_s1`, `ft_s1` |
-| 6.1 둘째 문단 | 위 `samecost_mix`로 다시 센다 | |
 
 사용자가 정할 것.
 
@@ -49,3 +47,7 @@ branch `minjunjee/paper-draft`. 실험 checkout(`minjunjee/wake-write-check`)과
 - 부록 D(MuSiQue에서 MeMo와 견줌)에 어느 채점(Gemini, 32B, Claude Haiku)의 숫자를 쓸지.
 
 출처를 다시 확인할 것(본문의 `\inote`): MeMo Table 2(48.3, 42.2)와 Table 6(26.85, 15.81), MQuAKE의 MEMIT 5.4, TemporalWiki의 결론, 2026년 preprint 넷의 실험 범위, Contract Memory Compiler의 MQuAKE-MemStream이 우리 설정과 겹치는지.
+
+## 주장이 바뀐 곳 (12월 1일 23:00 KST)
+
+같은 FLOPs와 같은 데이터로 맞춘 이어서 학습(`samecost_mix`)이 바뀐 답 96.9%, 원래 답 97.3%였다. 바뀐 사실을 골라 복습과 함께 학습한 방법(97.4%, 97.4%)과 차이가 +0.5(95% CI [−0.5, +1.5])로 갈리지 않는다. 그래서 abstract, 1절, 5.1, 결론의 주장을 "고르기보다 바뀐 것과 안 바뀐 것을 함께 학습하는 것이 중요하다"로 바꿨다. 실험 쪽이 이 방법을 continual knowledge learning의 Mix-Review(He et al., EACL 2021)와 같다고 정리해서, 논문에서도 "(ours)"를 떼고 Mix-Review로 밝혔다. 실험 16(`docs/exp16-evolvingqa.md`, 달마다 들어오는 실제 변경)이 Mix-Review보다 나은 방법을 찾으면 논문의 중심을 그 결과로 옮길지 사용자와 정한다.
