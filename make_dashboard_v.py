@@ -77,29 +77,31 @@ V13_ROWS = [
 ]
 
 
+def state_of(key):
+    """eval json이 있으면 끝, 학습이나 재기 로그가 있으면 도는 중, 아니면 기다림."""
+    base = key.replace("-read", "")
+    ev = J(os.path.join(RUN15, f"eval_{key}.json"))
+    if ev and "multihop_edited" in ev:
+        return "done", ev
+    logs = [f"eval_{base}{'_read' if '-read' in key else ''}.log", f"train_{base}.log"] + ([f"seq_{base[4:]}.log"] if base.startswith("seq_") else [])
+    if any(os.path.exists(os.path.join(LOG15, l)) for l in logs):
+        return "run", ev
+    return "wait", ev
+
+
 def v10_state(spec=None):
     spec = spec or V10_ROWS
-    rows, tr = [], {}
-    for mode in TRAINED:
-        t = J(os.path.join(RUN15, f"train_{mode}.json"))
-        if t:
-            tr[mode] = t
-    base_cost = tr.get("retrain", {}).get("examples")
+    rows = []
+    base_cost = (J(os.path.join(RUN15, "train_retrain.json")) or {}).get("examples")
     for key, name, cost, short in spec:
-        ev = J(os.path.join(RUN15, f"eval_{key}.json"))
+        st, ev = state_of(key)
         mode = key.split("-")[0]
-        if ev and "multihop_edited" in ev:
-            st = "done"
-        elif os.path.exists(os.path.join(LOG15, f"eval_{key.replace('-read', '')}{'_read' if 'read' in key else ''}.log")) or \
-                (mode in TRAINED and os.path.exists(os.path.join(LOG15, f"train_{mode}.log" if not mode.startswith("merge") else f"eval_{mode}.log"))):
-            st = "run"
-        else:
-            st = "wait"
+        tr = J(os.path.join(RUN15, f"train_{mode}.json"))
         c = cost
-        if mode in tr and base_cost and mode not in ("world",):
-            c = f"{round(100 * tr[mode]['examples'] / base_cost)}% ({tr[mode]['examples']:,}개)"
-        elif mode in tr and mode == "world":
-            c = f"고치는 비용 0 (외우는 데 {tr[mode]['examples']:,}개)"
+        if tr and base_cost and mode != "world":
+            c = f"{round(100 * tr['examples'] / base_cost)}% ({tr['examples']:,}개)"
+        elif tr and mode == "world":
+            c = f"고치는 비용 0 (외우는 데 {tr['examples']:,}개)"
         rows.append({"key": key, "name": name, "short": short, "cost": c, "state": st,
                      "ed": pct((ev or {}).get("multihop_edited")), "un": pct((ev or {}).get("multihop_unedited")),
                      "hop_ed": pct((ev or {}).get("hop_edited")), "hop_un": pct((ev or {}).get("hop_unedited"))})
@@ -212,13 +214,14 @@ def v11_criteria(rows):
     return [("MeMo식 합치기보다 나은가", "행이 다 끝나면 채워진다", "na", "바뀐 답 사례에서 (ours)가 나은 쪽 합치기보다 높고 구간이 0을 넘으면 통과")]
 
 
-def version_tab(vid, state, title, want, rows, crit, extra=""):
+def version_tab(vid, state, title, want, rows, crit, extra="", note=""):
     f = lambda x: "–" if x is None else f"{x}%"
-    ot = lambda r: ' <b class="tg tg-ours">(ours)</b>' if r["key"] == "ours" else ""
-    trs = "".join(f'<tr{" class=\"hl\"" if r["key"] == "ours" else ""}><td class="nm2">{tag(r["name"])}</td><td class="n">{E(r["cost"])}</td><td>{chip(r["state"])}</td>'
+    is_o = lambda r: r["name"].startswith("(ours)")
+    ot = lambda r: ' <b class="tg tg-ours">(ours)</b>' if is_o(r) else ""
+    trs = "".join(f'<tr{" class=\"hl\"" if is_o(r) else ""}><td class="nm2">{tag(r["name"])}</td><td class="n">{E(r["cost"])}</td><td>{chip(r["state"])}</td>'
                   f'<td class="n big2">{f(r["ed"])}</td><td class="n big2">{f(r["un"])}</td><td class="n">{f(r["hop_ed"])}</td><td class="n">{f(r["hop_un"])}</td></tr>' for r in rows)
-    bars = "".join(f'<div class="nm">{E(r["short"])}{ot(r)}</div>{bar(r["ed"], "o" if r["key"] == "ours" else "")}<div class="v">{f(r["ed"])}</div>' for r in rows)
-    bars_un = "".join(f'<div class="nm">{E(r["short"])}{ot(r)}</div>{bar(r["un"], "o" if r["key"] == "ours" else "")}<div class="v">{f(r["un"])}</div>' for r in rows)
+    bars = "".join(f'<div class="nm">{E(r["short"])}{ot(r)}</div>{bar(r["ed"], "o" if is_o(r) else "")}<div class="v">{f(r["ed"])}</div>' for r in rows)
+    bars_un = "".join(f'<div class="nm">{E(r["short"])}{ot(r)}</div>{bar(r["un"], "o" if is_o(r) else "")}<div class="v">{f(r["un"])}</div>' for r in rows)
     cr = "".join(f'<div class="crit"><div class="ct">{chip(s)} <b>{E(t)}</b></div><div class="cv">{E(v)}</div><div class="cb">기준: {E(b)}</div></div>' for t, v, s, b in crit)
     return f"""<section id="t-{vid}" class="tab" hidden>
     <div class="card"><div class="vh"><span class="vbadge">{vid}</span> {chip(state)}</div><h2>{E(title)}</h2>
@@ -229,8 +232,193 @@ def version_tab(vid, state, title, want, rows, crit, extra=""):
       <h3>원래 답 사례 2,010개: 바뀌지 않은 사실로 답해야 맞음</h3><div class="bars">{bars_un}</div>
       <div class="tw" style="margin-top:16px"><table><thead><tr><th>행</th><th>고치는 학습 비용</th><th>상태</th><th>바뀐 답 사례</th><th>원래 답 사례</th><th>단계별: 바뀐 사슬</th><th>단계별: 원래 사슬</th></tr></thead><tbody>{trs}</tbody></table></div>
       <p class="note">단계별 정답률은 묻는 모델 없이 정답 사슬의 단계 질문(예: "Who is the author of The French Lieutenant's Woman?")을 기억에 바로 물은 값이다. 기억 자체가 사실을 얼마나 맞게 갖고 있는지를 본다.</p></div>
-    <div class="card"><h2>판정 (결과를 보기 전에 정한 기준)</h2>{cr}</div>
+    <div class="card"><h2>판정 (결과를 보기 전에 정한 기준)</h2>{cr}{note}</div>
     </section>"""
+
+
+# ------------------------------------------------------------------ 그림: 꺾은선
+def svg_lines(series, xticks, xlab, ylab, ymin=None, ymax=100, fmtx=lambda x: f"{x}"):
+    """series: [(이름, 색 번호 1~3, [(x, y), ...])]. 점에 마우스를 올리면 값이 보인다. 이름은 선 끝에 바로 적는다."""
+    pts = [y for _, _, ps in series for _, y in ps]
+    if not pts:
+        return '<p class="note">아직 그릴 값이 없다.</p>'
+    lo = ymin if ymin is not None else max(0, (min(pts) // 10) * 10)
+    hi = ymax
+    W, H, L, R, T, B = 640, 272, 46, 150, 28, 40
+    x0, x1 = min(xticks), max(xticks)
+    X = lambda x: L + (W - L - R) * ((x - x0) / (x1 - x0) if x1 > x0 else 0.5)
+    Y = lambda y: T + (H - T - B) * (1 - (y - lo) / (hi - lo if hi > lo else 1))
+    g = ""
+    step = 10 if hi - lo > 30 else 5
+    v = lo
+    while v <= hi + 1e-9:
+        g += f'<line x1="{L}" x2="{W - R}" y1="{Y(v):.1f}" y2="{Y(v):.1f}" class="gl"/><text x="{L - 6}" y="{Y(v) + 4:.1f}" class="ax" text-anchor="end">{v:g}</text>'
+        v += step
+    for x in xticks:
+        g += f'<text x="{X(x):.1f}" y="{H - B + 16}" class="ax" text-anchor="middle">{E(fmtx(x))}</text>'
+    g += f'<text x="{(L + W - R) / 2:.0f}" y="{H - 4}" class="ax" text-anchor="middle">{E(xlab)}</text>'
+    g += f'<text x="{L}" y="12" class="ax">{E(ylab)}</text>'
+    lines, labels = "", []
+    for name, c, ps in series:
+        ps = sorted(ps)
+        if not ps:
+            continue
+        if len(ps) > 1:
+            lines += f'<polyline class="ln s{c}" points="{" ".join(f"{X(x):.1f},{Y(y):.1f}" for x, y in ps)}"/>'
+        for x, y in ps:
+            lines += f'<circle class="pt s{c}" cx="{X(x):.1f}" cy="{Y(y):.1f}" r="4.5"><title>{E(name)}: {fmtx(x)}에서 {y}%</title></circle>'
+        labels.append([Y(ps[-1][1]), X(ps[-1][0]), name, c, ps[-1][1]])
+    labels.sort()
+    for i in range(1, len(labels)):   # 이름표가 겹치지 않게 14px씩 띄운다
+        labels[i][0] = max(labels[i][0], labels[i - 1][0] + 14)
+    lab = "".join(f'<text x="{x + 9:.1f}" y="{y + 4:.1f}" class="dl">{E(n)} {v}%</text>' for y, x, n, c, v in labels)
+    leg = "".join(f'<span class="lgi"><i class="sw s{c}"></i>{E(n)}</span>' for n, c, ps in series)
+    return f'<div class="legend">{leg}</div><div class="chart"><svg viewBox="0 0 {W} {H}" role="img" aria-label="{E(ylab)}">{g}{lines}{lab}</svg></div>'
+
+
+# ------------------------------------------------------------------ v1.5: 비용을 여러 수준으로
+V15_PAIRS = [("r1e1", "가장 쌈: 복습 1배, 1 epoch"), ("r1e2", "쌈: 복습 1배, 2 epoch"), ("", "v1.0: 복습 2배, 4 epoch"), ("r4e4", "비쌈: 복습 4배, 4 epoch")]
+
+
+def v15_tab():
+    base = (J(os.path.join(RUN15, "train_retrain.json")) or {}).get("examples")
+    body, po, ps, pu_o, pu_s, sts = "", [], [], [], [], []
+    for suf, lab in V15_PAIRS:
+        o, m = ("ours_" + suf, "samecost_" + suf) if suf else ("ours", "samecost")
+        so, eo = state_of(o)
+        sm, es = state_of(m)
+        sts += [so, sm]
+        to = J(os.path.join(RUN15, f"train_{o}.json"))
+        cost = round(100 * to["examples"] / base) if to and base else None
+        p = paired(o, m, "edited") if so == "done" and sm == "done" else None
+        f = lambda e, k: f"{pct(e[k])}%" if e and k in e else "–"
+        if cost is not None and eo:
+            po.append((cost, pct(eo["multihop_edited"])))
+            pu_o.append((cost, pct(eo["multihop_unedited"])))
+        if cost is not None and es:
+            ps.append((cost, pct(es["multihop_edited"])))
+            pu_s.append((cost, pct(es["multihop_unedited"])))
+        d = f"{p[0]:+} ({p[1]:+} ~ {p[2]:+})" if p else "–"
+        body += (f'<tr><td>{E(lab)}</td><td class="n">{f"{cost}%" if cost is not None else "–"}</td><td>{chip(so if so != "done" or sm != "done" else "done")}</td>'
+                 f'<td class="n big2">{f(eo, "multihop_edited")}</td><td class="n big2">{f(es, "multihop_edited")}</td><td class="n">{d}</td>'
+                 f'<td class="n">{f(eo, "multihop_unedited")}</td><td class="n">{f(es, "multihop_unedited")}</td></tr>')
+    xt = sorted({x for x, _ in po + ps}) or [0, 100]
+    ch1 = svg_lines([("(ours) 복습과 함께 고치기", 1, po), ("(paper) 같은 비용 MeMo식", 2, ps)], xt, "학습 비용 (처음부터 다시 외우기 = 100%)", "바뀐 답 사례 정답률 %", ymin=None, fmtx=lambda x: f"{x}%")
+    ch2 = svg_lines([("(ours) 복습과 함께 고치기", 1, pu_o), ("(paper) 같은 비용 MeMo식", 2, pu_s)], xt, "학습 비용 (처음부터 다시 외우기 = 100%)", "원래 답 사례 정답률 %", ymin=None, fmtx=lambda x: f"{x}%")
+    # seed 1 반복
+    srow = ""
+    for a, b, nm in [("ours", "ours_s1", "(ours) 복습과 함께 고치기"), ("samecost", "samecost_s1", "(paper) 같은 비용 MeMo식"), ("ft", "ft_s1", "(paper) 복습 없이 고치기")]:
+        _, ea = state_of(a)
+        sb, eb = state_of(b)
+        g = lambda e, k: f"{pct(e[k])}%" if e and k in e else "–"
+        srow += f'<tr><td class="nm2">{tag(nm)}</td><td>{chip(sb)}</td><td class="n">{g(ea, "multihop_edited")} / {g(eb, "multihop_edited")}</td><td class="n">{g(ea, "multihop_unedited")} / {g(eb, "multihop_unedited")}</td></tr>'
+    new = [x for i, x in enumerate(sts) if i not in (4, 5)]   # 4, 5번째는 v1.0에서 이미 잰 짝
+    st = "done" if all(x == "done" for x in new) else ("run" if any(x in ("run", "done") for x in new) else "wait")
+    html_ = f"""<section id="t-v1.5" class="tab" hidden>
+    <div class="card"><div class="vh"><span class="vbadge">v1.5</span> {chip(st)}</div><h2>학습 비용을 바꿔도 같은가</h2>
+      <p class="lead"><b>보고 싶은 것.</b> v1.0에서는 다시 외우기의 35% 비용에서 (ours)와 같은 비용 MeMo식이 갈리지 않았다(97.4% 대 96.4%). 비용을 낮추면 MeMo식은 그 비용을 사실 5,186개 전체에 나눠 써서 바뀐 사실 1,358개를 덜 본다. 비용을 낮추고 높여 가며 같은 짝을 다시 잰다.</p>
+      <p class="cond"><b>같은 조건.</b> v1.0과 같다. 짝마다 두 행의 학습 예시 수가 같다. 결과 전에 "판정하지 않고 적기만 한다"고 정했다.</p></div>
+    <div class="card"><h2>결과: 바뀐 답 사례의 여러 단계 정답률</h2><div class="sub">높을수록 좋다. 점에 마우스를 올리면 값이 보인다</div>{ch1}
+      <h3>원래 답 사례 (바뀌지 않은 사실로 답해야 맞음)</h3>{ch2}
+      <div class="tw" style="margin-top:16px"><table><thead><tr><th>짝</th><th>학습 비용</th><th>상태</th><th>(ours) 바뀐 답</th><th>MeMo식 바뀐 답</th><th>차이 (95% 구간)</th><th>(ours) 원래 답</th><th>MeMo식 원래 답</th></tr></thead><tbody>{body}</tbody></table></div></div>
+    <div class="card"><h2>같은 조건에서 seed만 바꿔 한 번 더</h2><div class="sub">v1.0의 값 / seed 1의 값. 두 값이 가까우면 v1.0의 숫자가 우연이 아니다</div>
+      <div class="tw"><table><thead><tr><th>행</th><th>seed 1 상태</th><th>바뀐 답 사례</th><th>원래 답 사례</th></tr></thead><tbody>{srow}</tbody></table></div></div></section>"""
+    line = "GPU가 비는 대로 대기열에서 시작" if st == "wait" else ("도는 중" if st == "run" else "끝")
+    return html_, st, line
+
+
+# ------------------------------------------------------------------ v1.6: 여러 번에 나눠 들어올 때
+V16_ROWS = [
+    ("seq_ft", "(paper) 번마다 바뀐 사실만 이어서 학습, 복습 없음", "", "복습 없이 고치기"),
+    ("seq_samecost", "(paper) 번마다 지금 유효한 사실 전체에서 (ours)와 같은 수의 예시를 뽑아 학습 (같은 비용의 MeMo식)", "", "같은 비용 MeMo식"),
+    ("retrain", "(paper) 참고값: 다 들어온 뒤 한 번 처음부터 다시 외우기 (v1.0의 값)", "100%", "다시 외우기 (참고)"),
+    ("seq_ours", "(ours) 번마다 바뀐 사실을 복습과 함께 고침", "", "복습과 함께 고치기"),
+]
+
+
+def seq_steps(m):
+    """번마다 적은 단계별 정답률. 끝났으면 train json에서, 도는 중이면 로그에서 읽는다."""
+    t = J(os.path.join(RUN15, f"train_seq_{m}.json"))
+    if t:
+        return t["per_step"]
+    out = []
+    lp = os.path.join(LOG15, f"seq_{m}.log")
+    if os.path.exists(lp):
+        for l in open(lp, encoding="utf-8", errors="ignore"):
+            if l.startswith("seq {"):
+                try:
+                    out.append(json.loads(l[4:]))
+                except Exception:
+                    pass
+    return out
+
+
+def v16_criteria(rows):
+    R = {r["key"]: r for r in rows}
+    out = []
+    p = paired("seq_ours", "seq_samecost", "edited") if R["seq_ours"]["ed"] is not None and R["seq_samecost"]["ed"] is not None else None
+    out.append(("같은 비용에서 MeMo식보다 나은가 (주 질문)",
+                f"(ours) {R['seq_ours']['ed']}% 대 같은 비용 MeMo식 {R['seq_samecost']['ed']}%, 차이 {p[0]:+} (95% 구간 {p[1]:+} ~ {p[2]:+})" if p else "두 행이 다 끝나면 채워진다",
+                ("ok" if p[1] > 0 else "no") if p else "na", "바뀐 답 사례에서 (ours)가 높고 구간이 0을 넘으면 통과"))
+    if R["seq_ours"]["un"] is not None and R["seq_ft"]["un"] is not None:
+        out.append(("나눠 들어와도 복습이 다른 사실을 지키는가", f"원래 답 사례에서 (ours) {R['seq_ours']['un']}% 대 복습 없이 {R['seq_ft']['un']}%",
+                    "ok" if R["seq_ours"]["un"] > R["seq_ft"]["un"] + 5 else "no", "5점 넘게 높으면 통과"))
+    else:
+        out.append(("나눠 들어와도 복습이 다른 사실을 지키는가", "두 행이 다 끝나면 채워진다", "na", "5점 넘게 높으면 통과"))
+    return out
+
+
+def v16_tab():
+    rows = v10_state(V16_ROWS)
+    cols = [("ours", 1, "(ours) 복습과 함께 고치기"), ("samecost", 2, "(paper) 같은 비용 MeMo식"), ("ft", 3, "(paper) 복습 없이 고치기")]
+    S = {m: seq_steps(m) for m, _, _ in cols}
+    K = 10
+    ch = lambda k, yl: svg_lines([(n, c, [(r["step"], round(100 * r[k], 1)) for r in S[m] if k in r]) for m, c, n in cols], list(range(1, K + 1)), "몇 번째로 들어왔나 (번마다 바뀐 사실 125~148개)", yl, ymin=None, fmtx=lambda x: f"{x}")
+    charts = (f'<h3>지금까지 들어온 바뀐 사실: 단계 질문을 기억에 바로 물은 정답률</h3>{ch("hop_sofar", "정답률 %")}'
+              f'<h3>첫 번에 들어온 바뀐 사실: 뒤에 들어온 것을 배우는 동안 잊지 않는가</h3>{ch("hop_first", "정답률 %")}'
+              f'<h3>바뀌지 않은 사실 (원래 답 사례 600개의 단계)</h3>{ch("hop_unedited", "정답률 %")}')
+    sts = [r["state"] for r in rows if r["key"] != "retrain"]
+    st = "done" if all(x == "done" for x in sts) else ("run" if any(x in ("run", "done") for x in sts) or any(S.values()) else "wait")
+    ex = """<div class="ex"><div class="exk">이 버전에서 달라지는 것</div><p>v1.0에서는 바뀐 사실 1,358개가 한꺼번에 들어왔다. 여기서는 10번에 나눠 들어온다. 한 사례의 사슬에 같이 나오는 편집은 같은 번에 넣는다. 예를 들어 The French Lieutenant's Woman의 저자가 William Gibson으로 바뀐다는 편집이 어느 번에 들어오면, 그 번에 그것을 고친다. 번마다 쓰는 학습 비용은 (ours)와 같은 비용 MeMo식이 같다.</p></div>"""
+    tab = version_tab("v1.6", st, "바뀐 사실이 여러 번에 나눠 들어오면",
+                      "실제로는 사실이 조금씩 바뀐다. 바뀐 사실 1,358개를 10번에 나눠 차례로 넣는다. 번마다 같은 학습 비용을 쓸 때 (ours)가 MeMo식보다 다 들어온 뒤의 여러 단계 질문을 더 맞히는가.",
+                      rows, v16_criteria(rows), ex)
+    tab = tab.replace('<div class="card"><h2>판정', f'<div class="card"><h2>번마다 기억이 어떻게 바뀌나</h2><div class="sub">묻는 모델 없이 정답 사슬의 단계 질문을 기억에 바로 물었다. 높을수록 좋다</div>{charts}</div><div class="card"><h2>판정', 1)
+    R = {r["key"]: r for r in rows}
+    line = (f"(ours) {R['seq_ours']['ed']}% 대 같은 비용 MeMo식 {R['seq_samecost']['ed']}% (바뀐 답 사례)" if R["seq_ours"]["ed"] is not None and R["seq_samecost"]["ed"] is not None
+            else ("도는 중" if st == "run" else "GPU가 비는 대로 대기열에서 시작"))
+    return tab, st, line
+
+
+def _done(rows, keys):
+    R = {r["key"]: r for r in rows}
+    return all(R.get(k, {}).get("ed") is not None for k in keys)
+
+
+def v10_note(rows):
+    if not _done(rows, ["ours", "samecost", "retrain"]):
+        return ""
+    p = paired("ours", "retrain", "edited")
+    return f"""<div class="interp"><b>읽는 법.</b> 같은 비용 MeMo식도 바뀐 뒤의 사실 전체를 다시 보므로, 바뀐 사실과 바뀌지 않은 사실을 둘 다 학습한다. 이 비용(다시 외우기의 35%)에서는 두 방법 모두 바뀐 사실을 거의 다 외웠다. 기억에 단계 질문을 바로 물으면 (ours) 99.7%, MeMo식 99.5%다. 그래서 여러 단계 정답률도 97.4% 대 96.4%로 차이를 가를 수 없었다. 다시 외우기와도 차이가 {p[0]:+}점(구간 {p[1]:+} ~ {p[2]:+})으로 가를 수 없다.
+      <br>차이가 난다면 비용이 더 낮을 때다. 비용이 낮으면 MeMo식은 그 비용을 사실 5,186개 전체에 나눠 써서 바뀐 사실 1,358개를 덜 보게 된다. 그래서 v1.5에서 비용을 낮춰 같은 짝을 다시 잰다. 바뀐 사실이 여러 번에 나눠 조금씩 들어오는 경우는 v1.6에서 잰다.</div>"""
+    return ""
+
+
+def v11_note(rows):
+    if not _done(rows, ["merge_a0.25", "merge_a0.5"]):
+        return ""
+    R = {r["key"]: r for r in rows}
+    ft = [k for k in ("mergeft_a0.25", "mergeft_a0.5") if R.get(k, {}).get("ed") is not None]
+    ftt = (" 결과를 본 뒤 더한 WikiBigEdit식 합치기(이전 모델에서 이어서 학습한 모델과 섞기)는 " + ", ".join(f"{k[-4:]}에서 {R[k]['ed']}%" for k in ft) + "였다. 이 두 행은 판정에 넣지 않는다.") if ft else " 결과를 본 뒤 더한 WikiBigEdit식 합치기 두 행은 재는 중이고, 판정에는 넣지 않는다."
+    return f"""<div class="interp"><b>읽는 법.</b> 학습 전 모델에서 바뀐 사실만 따로 외운 모델을 섞으면 바뀐 값이 거의 들어가지 않았다. 단계 질문을 기억에 바로 물으면 섞는 비율 0.25에서 {R['merge_a0.25']['hop_ed']}%, 0.5에서 {R['merge_a0.5']['hop_ed']}%로, 고치지 않은 world({R['world']['hop_ed']}%)와 비슷하다. 서로 따로 학습한 두 모델의 weight를 평균하면 한쪽이 외운 내용이 살아남지 않는다는 뜻으로 본다.{ftt}</div>"""
+
+
+def v13_note(rows):
+    if not _done(rows, ["ours-read", "base-read", "world-read"]):
+        return ""
+    p = paired("ours-read", "ours", "edited")
+    R = {r["key"]: r for r in rows}
+    return f"""<div class="interp"><b>읽는 법.</b> 고친 모델은 읽지 않고 외운 것만으로도 97.4%라서, 읽기를 붙여도 {R['ours-read']['ed']}%로 차이가 {p[0]:+}점(구간 {p[1]:+} ~ {p[2]:+})이다. 외우기만으로 찾아 읽기(93.4%)보다 높다. 반대로 고치지 않은 모델은 새 값이 적힌 문장을 읽고도 {R['world-read']['ed']}%만 맞혔다. 외운 옛 값이 읽은 새 값을 이기는 일이 잦다. 외워 두는 기억을 쓰려면 고치는 단계가 꼭 필요하다는 근거다.</div>"""
 
 
 # ------------------------------------------------------------------ v0 (지난 실험에서 쓸 만한 것)
@@ -271,13 +459,18 @@ def page():
     line13 = (f"(ours) 고치기 + 읽기 {o13['ed']}% 대 찾아 읽기만 {b13['ed']}%" if o13["ed"] is not None and b13["ed"] is not None
               else (f"찾아 읽기만 {b13['ed']}% (바뀐 답 사례). 외운 모델 쪽은 모델이 나오는 대로" if b13["ed"] is not None else "모델이 나오는 대로"))
     v12, st12, line12 = v12_tab()
+    v15, st15, line15 = v15_tab()
+    v16, st16, line16 = v16_tab()
     VERS = [
         ("v1.0", "바뀐 사실을 어떻게 고치는 것이 나은가", "같은 학습 비용에서 (ours) 복습과 함께 고치기 대 (paper) MeMo식으로 전체를 다시 학습", v10_state_all, v10_line),
         ("v1.1", "MeMo가 실제로 쓰는 갱신 방식과", "(ours) 대 (paper) 바뀐 사실로 따로 학습한 모델을 원래 모델과 합치기 (MeMo, WikiBigEdit의 LoRA-Merge)", st11, line11),
         ("v1.2", "바뀌는 양이 많아지면", "바뀌는 몫 26%, 49%, 62%(편집 1,000, 3,000, 6,334개)에서 (ours) 대 다시 외우기. 어디서부터 다시 외우기가 나은가", st12, line12),
         ("v1.3", "외운 모델이 저장소도 읽으면", "(ours) 외운 답만 대 (ours) 외운 모델이 문장 5개를 읽고 답함 대 (paper) 찾아 읽기만", st13, line13),
+        ("v1.5", "학습 비용을 바꿔도 같은가", "비용 네 수준(다시 외우기의 약 7%~51%)에서 (ours) 대 (paper) 같은 비용 MeMo식. 같은 조건에서 seed만 바꾼 반복도 함께", st15, line15),
+        ("v1.6", "바뀐 사실이 여러 번에 나눠 들어오면", "바뀐 사실을 10번에 나눠 넣으며 (ours) 대 (paper) 같은 비용 MeMo식 대 (paper) 복습 없이 고치기", st16, line16),
         ("v1.4", "실제 세상의 변경을 시점 순서대로", "WikiBigEdit의 2024년 Wikidata 변경을 여덟 시점에 차례로 넣으며 (ours) 대 (paper) 이어서 학습, 합치기, 찾아 읽기", "plan", "벤치마크 준비 전"),
     ]
+    VERS.sort(key=lambda x: [int(t) for t in x[0][1:].split(".")])
     ex_box = """<div class="ex"><div class="exk">예시 (MQuAKE-Remastered의 한 사례)</div>
       <p>기억 모델은 처음에 <b>"The author of The French Lieutenant's Woman is John Fowles."</b>, <b>"John Fowles is a citizen of United Kingdom."</b> 같은 사실 5,186개를 외운다. 그다음 그 가운데 1,358개의 값이 바뀐다.
       예를 들어 저자가 <b>William Gibson</b>으로 바뀐다. 그 뒤 큰 LLM이 <b>"What is the country of citizenship of the author of The French Lieutenant's Woman?"</b>라고 물으면,
@@ -301,16 +494,16 @@ def page():
     # ---- v1.0
     v10 = version_tab("v1.0", v10_state_all, "바뀐 사실을 어떻게 고치는 것이 나은가",
                       "사실 5,186개를 외운 기억 모델에 사실 1,358개의 값이 바뀌어 들어온다. 같은 학습 비용에서 우리 방법(바뀐 것을 복습과 함께 고치기)이 MeMo식(바뀐 뒤의 사실 전체를 다시 학습)보다 여러 단계 질문을 더 맞히는가.",
-                      rows, crit, ex_box)
+                      rows, crit, ex_box, note=v10_note(rows))
     v11 = version_tab("v1.1", st11, "MeMo가 실제로 쓰는 갱신 방식과",
                       "MeMo는 새 문서가 들어오면 그 문서로 기억 모델을 따로 학습한 뒤 원래 모델과 합친다. 같은 일을 하면 우리 방법(복습과 함께 고치기)보다 나은가.",
-                      rows11, v11_criteria(rows11))
+                      rows11, v11_criteria(rows11), note=v11_note(rows11))
     # ---- v1.1 ~ v1.4
     v13 = version_tab("v1.3", st13, "외운 모델이 저장소도 읽으면",
                       "학습 전 0.8B가 지금 유효한 사실 저장소를 찾아 읽기만 해도 높게 나왔다. 외운 모델이 같은 저장소를 읽으면 더 맞히는가. 고치지 않은 옛 기억은 읽기를 방해하는가.",
-                      rows13, v13_criteria(rows13))
-    plans = v11 + v12 + v13
-    for v, q, c, s, r in [x for x in VERS[2:] if x[0] not in ("v1.2", "v1.3")]:
+                      rows13, v13_criteria(rows13), note=v13_note(rows13))
+    plans = v11 + v12 + v13 + v15 + v16
+    for v, q, c, s, r in [x for x in VERS[2:] if x[0] not in ("v1.2", "v1.3", "v1.5", "v1.6")]:
         plans += f"""<section id="t-{v}" class="tab" hidden><div class="card"><div class="vh"><span class="vbadge">{v}</span> {chip(s)}</div><h2>{E(q)}</h2>
           <p class="lead"><b>견줄 것.</b> {re.sub(r"\((ours|paper|mixed)\)", lambda m: f"<b class=\"tg tg-{m.group(1)}\">({m.group(1)})</b>", E(c))}</p><p><b>상태.</b> {E(r)}.</p></div></section>"""
     # ---- v0
@@ -348,9 +541,13 @@ const h = (location.hash || '').slice(1); show(document.getElementById('t-' + h)
 
 
 CSS = """:root { --bg:#f5f6f8; --panel:#fff; --ink:#0f1115; --ink2:#454b55; --muted:#868c96; --line:#e6e8ec; --soft:#f2f3f6;
-  --accent:#3b5bdb; --accent-bg:#edf1fd; --good:#12a26f; --good-bg:#e6f6ef; --bad:#d9483b; --bad-bg:#fcebe9; --warn:#c98208; --warn-bg:#fcf3e1; color-scheme: light; }
+  --accent:#3b5bdb; --accent-bg:#edf1fd; --good:#12a26f; --good-bg:#e6f6ef; --bad:#d9483b; --bad-bg:#fcebe9; --warn:#c98208; --warn-bg:#fcf3e1; --s1:#3b5bdb; --s2:#e8590c; --s3:#0b9aa8; color-scheme: light; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#0f1115; --panel:#171a20; --ink:#eef0f3; --ink2:#c3c8d0; --muted:#8b919b; --line:#2a2f37; --soft:#1f232a;
-  --accent:#7c97ff; --accent-bg:#1e2742; --good:#3fcf95; --good-bg:#153126; --bad:#ff7a6e; --bad-bg:#3a1d1a; --warn:#f0b44c; --warn-bg:#3a2d14; color-scheme: dark; } }
+  --accent:#7c97ff; --accent-bg:#1e2742; --good:#3fcf95; --good-bg:#153126; --bad:#ff7a6e; --bad-bg:#3a1d1a; --warn:#f0b44c; --warn-bg:#3a2d14; --s1:#6a85f0; --s2:#e06a1c; --s3:#1aa3b8; color-scheme: dark; } }
+.chart { max-width:760px; } .chart svg { width:100%; height:auto; display:block; } .gl { stroke:var(--line); stroke-width:1; } .ax { fill:var(--muted); font-size:11px; }
+.ln { fill:none; stroke-width:2; } .ln.s1 { stroke:var(--s1); } .ln.s2 { stroke:var(--s2); } .ln.s3 { stroke:var(--s3); }
+.pt { stroke:var(--panel); stroke-width:2; } .pt.s1 { fill:var(--s1); } .pt.s2 { fill:var(--s2); } .pt.s3 { fill:var(--s3); } .dl { fill:var(--ink2); font-size:11.5px; font-weight:600; }
+.legend { display:flex; flex-wrap:wrap; gap:6px 16px; margin:6px 0 4px; font-size:13px; color:var(--ink2); } .lgi { display:inline-flex; align-items:center; gap:6px; } .sw { width:14px; height:3px; border-radius:2px; display:inline-block; } .sw.s1 { background:var(--s1); } .sw.s2 { background:var(--s2); } .sw.s3 { background:var(--s3); }
 * { box-sizing:border-box; }
 body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.65 "Noto Sans KR", -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; word-break:keep-all; overflow-wrap:anywhere; }
 .wrap { max-width:1120px; margin:0 auto; padding-block:28px 64px; padding-left:max(16px, env(safe-area-inset-left, 0px)); padding-right:max(16px, env(safe-area-inset-right, 0px)); }
@@ -360,7 +557,7 @@ header h1 { font-size:24px; margin:0; letter-spacing:-.02em; } header p { margin
 .tabs button.on { background:var(--accent); color:#fff; border-color:var(--accent); }
 .card { background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:22px 24px; margin-bottom:16px; }
 .card h2 { font-size:18px; margin:0 0 6px; text-wrap:balance; } .card h3 { font-size:14px; margin:12px 0 6px; color:var(--ink2); }
-.sub { color:var(--muted); font-size:13px; margin-bottom:12px; } .lead { font-size:15.5px; max-width:80ch; } .note { color:var(--ink2); font-size:13px; max-width:90ch; margin:12px 0 0; }
+.sub { color:var(--muted); font-size:13px; margin-bottom:12px; } .lead { font-size:15.5px; max-width:80ch; } .note { color:var(--ink2); font-size:13px; max-width:90ch; margin:12px 0 0; } .interp { margin-top:14px; padding:12px 14px; border-left:3px solid var(--accent); background:var(--soft, transparent); font-size:14px; max-width:90ch; line-height:1.65; }
 .cond { font-size:13.5px; color:var(--ink2); background:var(--soft); border-radius:10px; padding:10px 14px; max-width:100ch; }
 .ex { background:var(--accent-bg); border-radius:12px; padding:12px 16px; margin:12px 0; } .ex p { margin:4px 0 0; font-size:14px; } .exk { font-size:12px; font-weight:800; color:var(--accent); letter-spacing:.02em; }
 .vh { display:flex; align-items:center; gap:8px; margin-bottom:8px; } .vbadge { font-weight:800; font-size:13px; color:var(--accent); background:var(--accent-bg); padding:2px 10px; border-radius:8px; }

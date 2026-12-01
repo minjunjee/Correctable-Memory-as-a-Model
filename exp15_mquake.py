@@ -21,6 +21,7 @@ test_edited 1,000개는 바뀐 답(new_answer)으로, test_unedited 2,010개는 
   train --mode ft           : world 모델에서 바뀐 사실만 이어서 학습한다 (복습 없음)
   train --mode ours         : world 모델에서 바뀐 사실을 복습과 함께 학습한다 (실험 13의 나눠 외우기와 같은 방식)
   train --mode samecost     : world 모델에서 F1 전체를 ours와 같은 수의 예시만큼 이어서 학습한다
+  seq --mode ours|samecost|ft : (v1.6) 바뀐 사실이 10번에 나눠 들어올 때 world 모델에서 번마다 고친다
   eval --model <이름>       : 단계별 정답률과, 묻는 모델이 나눠 묻는 여러 단계 정답률
 """
 import argparse, collections, json, math, os, random, re, time
@@ -280,6 +281,215 @@ def stage_train(args):
     print("train done", json.dumps(log, ensure_ascii=False), flush=True)
 
 
+# ---------------------------------------------------------------- seq (v1.6)
+def edit_batches(edits, tests, K, seed=1234):
+    """편집을 K번에 나눈다. 한 사례의 사슬에 같이 나오는 편집은 같은 번에 넣는다. 나누는 순서는 모든 방식과 seed에 같다."""
+    em = {e["cloze"]: i for i, e in enumerate(edits)}
+    par = list(range(len(edits)))
+
+    def find(a):
+        while par[a] != a:
+            par[a] = par[par[a]]
+            a = par[a]
+        return a
+    for t in tests:
+        if t["kind"] == "edited":
+            ids = [em[h["cloze"]] for h in t["hops"] if h["cloze"] in em]
+            for a in ids[1:]:
+                par[find(a)] = find(ids[0])
+    comp = collections.defaultdict(list)
+    for i in range(len(edits)):
+        comp[find(i)].append(i)
+    groups = list(comp.values())
+    random.Random(seed).shuffle(groups)
+    out, acc = [[] for _ in range(K)], 0
+    for g in groups:
+        out[min(K - 1, acc * K // len(edits))] += g
+        acc += len(g)
+    return out
+
+
+def stage_seq(args):
+    """v1.6: 바뀐 사실이 K번에 나눠 차례로 들어온다. world 모델에서 시작해 번마다 고친다.
+    ours: 이번에 바뀐 사실 + 지금 유효한 다른 사실의 복습 (v1.0의 ours와 같은 구성)
+    samecost: 지금 유효한 사실 전체에서, 그 번의 ours와 같은 수의 예시를 고르게 뽑아 학습 (같은 비용의 MeMo식)
+    ft: 이번에 바뀐 사실만 학습 (복습 없음)
+    번마다 기억에 단계 질문을 바로 물어(묻는 모델 없이) 지금까지 들어온 바뀐 사실, 첫 번에 들어온 것, 이번에 들어온 것, 바뀌지 않은 사실의 정답률을 적는다."""
+    import torch
+    from transformers import AutoModelForCausalLM, AutoTokenizer
+    from exp2_sleep import SLM
+    facts = jl(os.path.join(RUN, "facts.jsonl"))
+    edits = jl(os.path.join(RUN, "edits.jsonl"))
+    tests = jl(os.path.join(RUN, "tests.jsonl"))
+    qa = {r["text"]: r for r in jl(os.path.join(RUN, "qa.jsonl"))}
+    test_q = {norm(h["q"]) for t in tests for h in t["hops"]}
+    for r in qa.values():
+        r["qs"] = [q for q in r["qs"] if norm(q) not in test_q]
+    K = 2 if args.dry else args.steps
+    batches = edit_batches(edits, tests, K)
+    em = {e["cloze"]: i for i, e in enumerate(edits)}
+    bof = {i: k for k, b in enumerate(batches) for i in b}
+    tbatch = {}
+    for ti, t in enumerate(tests):
+        if t["kind"] == "edited":
+            ks = [bof[em[h["cloze"]]] for h in t["hops"] if h["cloze"] in em]
+            tbatch[ti] = max(ks) if ks else 0
+    un_ids = [ti for ti, t in enumerate(tests) if t["kind"] != "edited"]
+    random.Random(0).shuffle(un_ids)
+    un_ids = un_ids[:64 if args.dry else 600]
+    torch.manual_seed(args.seed)
+    rng = random.Random(args.seed)
+    tok = AutoTokenizer.from_pretrained(SLM)
+    tok.padding_side = "left"
+    end = tok.convert_tokens_to_ids("<|im_end|>")
+    pad = tok.pad_token_id if tok.pad_token_id is not None else tok.eos_token_id
+    model = AutoModelForCausalLM.from_pretrained(SLM, dtype=torch.float32, device_map="cuda")
+    model.load_state_dict({k: v.float() for k, v in torch.load(os.path.join(CKPT, "world.pt"), map_location="cuda").items()})
+    has = lambda ts: [t for t in ts if t in qa and qa[t]["qs"]]
+    cache = {}
+
+    def qa_ex(prompt, ans):
+        p = tok(prompt, add_special_tokens=False)["input_ids"]
+        t = tok(ans, add_special_tokens=False)["input_ids"] + [end]
+        return p + t, [-100] * len(p) + t
+
+    def closed1(t, q):
+        if (t, q) not in cache:
+            cache[(t, q)] = qa_ex(prompt_for(tok, q, []), qa[t]["a"])
+        return cache[(t, q)]
+
+    def text1(t):
+        if t not in cache:
+            ids = tok(t, add_special_tokens=False)["input_ids"]
+            cache[t] = (ids, [-100] + ids[1:])
+        return cache[t]
+
+    closed = lambda ts: [closed1(t, q) for t in ts for q in qa[t]["qs"]]
+    text_ex = lambda ts: [text1(t) for t in ts]
+
+    def read1(pool):   # 읽기 예시 하나: 근거 문장과 다른 문장 0, 2, 4개 (v1.0과 같다)
+        t = rng.choice(pool)
+        ls = [t] + rng.sample(pool, min(len(pool), rng.choice([0, 2, 4])))
+        rng.shuffle(ls)
+        return qa_ex(prompt_for(tok, rng.choice(qa[t]["qs"]), ls), qa[t]["a"])
+
+    @torch.no_grad()
+    def ask(qs):
+        model.eval()
+        ps = [prompt_for(tok, q, []) for q in qs]
+        out = [None] * len(ps)
+        order = sorted(range(len(ps)), key=lambda i: len(ps[i]))
+        for s in range(0, len(order), 64):
+            ids = order[s:s + 64]
+            enc = tok([ps[i] for i in ids], return_tensors="pt", padding=True, add_special_tokens=False).to("cuda")
+            with torch.autocast("cuda", dtype=torch.bfloat16):
+                y = model.generate(**enc, max_new_tokens=32, do_sample=False, pad_token_id=pad, eos_token_id=[end, tok.eos_token_id])
+            for j, i in enumerate(ids):
+                out[i] = tok.decode(y[j, enc["input_ids"].shape[1]:], skip_special_tokens=True).strip().split("\n")[0].strip()
+        model.train()
+        return out
+
+    def fit(build, epochs):
+        data0 = build()
+        steps = math.ceil(len(data0) / args.bs) * epochs
+        opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=0.0)
+        sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: min(1.0, (s + 1) / 30) * 0.5 * (1 + math.cos(math.pi * min(1.0, s / steps))))
+        model.train()
+        seen = 0
+        for ep in range(epochs):
+            data = data0 if ep == 0 else build()
+            order = list(range(len(data)))
+            rng.shuffle(order)
+            bl = []
+            for s in range(0, len(order), args.bs * 50):
+                part = sorted(order[s:s + args.bs * 50], key=lambda i: len(data[i][0]))
+                bl += [part[j:j + args.bs] for j in range(0, len(part), args.bs)]
+            rng.shuffle(bl)
+            for b in bl:
+                T = max(len(data[i][0]) for i in b)
+                x = torch.full((len(b), T), pad, dtype=torch.long)
+                y = torch.full((len(b), T), -100, dtype=torch.long)
+                m = torch.zeros((len(b), T), dtype=torch.long)
+                for j, i in enumerate(b):
+                    xi, yi = data[i]
+                    x[j, :len(xi)] = torch.tensor(xi)
+                    y[j, :len(yi)] = torch.tensor(yi)
+                    m[j, :len(xi)] = 1
+                with torch.autocast("cuda", dtype=torch.bfloat16):
+                    out = model(input_ids=x.cuda(non_blocking=True), attention_mask=m.cuda(non_blocking=True), labels=y.cuda(non_blocking=True))
+                out.loss.backward()
+                torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+                opt.step()
+                sched.step()
+                opt.zero_grad(set_to_none=True)
+            seen += len(data)
+        return seen
+
+    name = args.name or f"seq_{args.mode}"
+    applied, log, total, t0 = set(), [], 0, time.time()
+    epochs = 1 if args.dry else args.epochs_fix
+    cap = (lambda d: d[:64]) if args.dry else (lambda d: d)
+    for k in range(K):
+        new_texts = [edits[i]["text"] for i in batches[k]]
+        applied |= {edits[i]["cloze"] for i in batches[k]}
+        cur = [edits[em[f["cloze"]]]["text"] if f["cloze"] in applied else f["text"] for f in facts]   # 지금 유효한 사실
+        newset = set(new_texts)
+        kept = has([t for t in cur if t not in newset])
+        nt = has(new_texts)
+        nq = sum(len(qa[t]["qs"]) for t in nt)
+        n_oc = sum(len(qa[t]["qs"]) for t in kept)
+        budget = 2 * nq + len(nt) + min(n_oc, int(args.replay * nq)) + min(len(kept), len(nt))   # 이 번의 ours 한 epoch 예시 수
+        if args.mode == "ours":
+            def build():
+                oc = closed(kept)
+                return cap(closed(nt) + text_ex(nt) + [read1(nt + kept) for _ in range(nq)] + rng.sample(oc, min(len(oc), int(args.replay * nq))) +
+                           text_ex(rng.sample(kept, min(len(kept), len(nt)))))
+        elif args.mode == "ft":
+            def build():
+                return cap(closed(nt) + [read1(nt) for _ in range(nq)] + text_ex(nt))
+        elif args.mode == "samecost":
+            allf = has(cur)
+            slots = [("c", t, q) for t in allf for q in qa[t]["qs"]]
+            slots += [("r", None, None)] * len(slots) + [("t", t, None) for t in allf]   # v1.0 samecost가 뽑던 full(F)와 같은 구성
+
+            def build():
+                pick = rng.sample(slots, min(len(slots), budget))
+                return cap([closed1(t, q) if s == "c" else (text1(t) if s == "t" else read1(allf)) for s, t, q in pick])
+        else:
+            raise SystemExit(args.mode)
+        ts = time.time()
+        seen = fit(build, epochs)
+        total += seen
+        # 번마다 단계별 정답률
+        sofar = [ti for ti, b in tbatch.items() if b <= k]
+        items = [(ti, h) for ti in sofar + un_ids for h in tests[ti]["hops"]]
+        if args.dry:
+            items = items[:64]
+        ans = ask([h["q"] for _, h in items])
+        ok = collections.defaultdict(list)
+        for (ti, h), a in zip(items, ans):
+            c = hit(a, h["gold"])
+            if ti in tbatch:
+                ok["sofar"].append(c)
+                if tbatch[ti] == 0:
+                    ok["first"].append(c)
+                if tbatch[ti] == k:
+                    ok["now"].append(c)
+            else:
+                ok["unedited"].append(c)
+        row = {"step": k + 1, "edits": len(batches[k]), "examples": seen, "sec": round(time.time() - ts),
+               **{f"hop_{n}": round(float(np.mean(v)), 4) for n, v in ok.items() if v}}
+        log.append(row)
+        print("seq", json.dumps(row, ensure_ascii=False), flush=True)
+    os.makedirs(CKPT, exist_ok=True)
+    if not args.dry:
+        torch.save({k: v.to(torch.bfloat16) for k, v in model.state_dict().items()}, os.path.join(CKPT, f"{name}.pt"))
+    res = {"mode": f"seq_{args.mode}", "name": name, "examples": total, "sec": round(time.time() - t0), "steps": K, "epochs_per_step": epochs,
+           "seed": args.seed, "replay": args.replay, "per_step": log, "dry": bool(args.dry)}
+    json.dump(res, open(os.path.join(RUN, f"train_{name}{'-dry' if args.dry else ''}.json"), "w"), indent=1)
+    print("seq done", json.dumps({k: v for k, v in res.items() if k != "per_step"}, ensure_ascii=False), flush=True)
+
+
 # ---------------------------------------------------------------- eval
 EXEC_SYS = None
 
@@ -452,7 +662,7 @@ def stage_report(args):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("stage", choices=["prep", "genqa", "train", "merge", "eval", "report"])
+    ap.add_argument("stage", choices=["prep", "genqa", "train", "seq", "merge", "eval", "report"])
     ap.add_argument("--alphas", type=float, nargs="*", default=[0.25, 0.5])
     ap.add_argument("--merge_src", default="editonly")
     ap.add_argument("--edit_num", type=int, default=1000)
@@ -470,9 +680,11 @@ if __name__ == "__main__":
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--replay", type=float, default=2.0)     # ours: 새 질문 하나마다 섞는 복습 질문 수
     ap.add_argument("--name", default="")                     # 저장할 모델 이름 (기본은 --mode)
+    ap.add_argument("--steps", type=int, default=10)          # seq: 바뀐 사실을 나눠 넣는 횟수
+    ap.add_argument("--dry", action="store_true")             # seq: 2번, 예시 64개로 빨리 돌려 본다
     ap.add_argument("--budget_from", default="ours")          # samecost: 같은 예시 수를 맞출 행
     args = ap.parse_args()
     if args.edit_num != 1000:   # 편집 수가 다르면 사례 묶음이 달라서 따로 둔다 (v1.2)
         RUN = os.path.join(RUN, f"e{args.edit_num}")
         CKPT = os.path.join(CKPT, f"e{args.edit_num}")
-    {"prep": stage_prep, "genqa": stage_genqa, "train": stage_train, "merge": stage_merge, "eval": stage_eval, "report": stage_report}[args.stage](args)
+    {"prep": stage_prep, "genqa": stage_genqa, "train": stage_train, "seq": stage_seq, "merge": stage_merge, "eval": stage_eval, "report": stage_report}[args.stage](args)

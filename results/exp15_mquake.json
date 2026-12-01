@@ -113,6 +113,44 @@
   },
   "asker_cost_usd": 0.84387825
  },
+ "mergeft_a0.25": {
+  "model": "mergeft_a0.25",
+  "read": false,
+  "n_tests": 3010,
+  "hop_edited": 0.1834097540641934,
+  "hop_unedited": 0.9883666821777571,
+  "chain_all_hops_edited": 0.003,
+  "chain_all_hops_unedited": 0.9751243781094527,
+  "multihop_edited": 0.029,
+  "multihop_edited_per_question": 0.025,
+  "multihop_unedited": 0.9766169154228855,
+  "multihop_unedited_per_question": 0.9485903814262023,
+  "asker_usage": {
+   "in": 13964263,
+   "out": 560369,
+   "failed": 0
+  },
+  "asker_cost_usd": 0.8383054000000001
+ },
+ "mergeft_a0.5": {
+  "model": "mergeft_a0.5",
+  "read": false,
+  "n_tests": 3010,
+  "hop_edited": 0.4927052938724468,
+  "hop_unedited": 0.9746393671475104,
+  "chain_all_hops_edited": 0.194,
+  "chain_all_hops_unedited": 0.9462686567164179,
+  "multihop_edited": 0.243,
+  "multihop_edited_per_question": 0.19966666666666666,
+  "multihop_unedited": 0.9572139303482587,
+  "multihop_unedited_per_question": 0.9195688225538972,
+  "asker_usage": {
+   "in": 14167585,
+   "out": 596554,
+   "failed": 0
+  },
+  "asker_cost_usd": 0.8575177500000002
+ },
  "ours-read": {
   "model": "ours",
   "read": true,
@@ -188,6 +226,25 @@
    "failed": 0
   },
   "asker_cost_usd": 0.8767995500000001
+ },
+ "samecost": {
+  "model": "samecost",
+  "read": false,
+  "n_tests": 3010,
+  "hop_edited": 0.9949979157982493,
+  "hop_unedited": 0.9858073522568637,
+  "chain_all_hops_edited": 0.988,
+  "chain_all_hops_unedited": 0.9696517412935324,
+  "multihop_edited": 0.964,
+  "multihop_edited_per_question": 0.869,
+  "multihop_unedited": 0.9736318407960199,
+  "multihop_unedited_per_question": 0.9383084577114428,
+  "asker_usage": {
+   "in": 14346197,
+   "out": 630705,
+   "failed": 0
+  },
+  "asker_cost_usd": 0.8749861
  },
  "world-read": {
   "model": "world",
@@ -288,6 +345,99 @@
    "sec": 1112,
    "epochs": 4,
    "seed": 0
+  },
+  "seq_ft-dry": {
+   "mode": "seq_ft",
+   "name": "seq_ft",
+   "examples": 128,
+   "sec": 6,
+   "steps": 2,
+   "epochs_per_step": 1,
+   "seed": 0,
+   "replay": 2.0,
+   "per_step": [
+    {
+     "step": 1,
+     "edits": 679,
+     "examples": 64,
+     "sec": 3,
+     "hop_sofar": 0.2656,
+     "hop_first": 0.2656,
+     "hop_now": 0.2656
+    },
+    {
+     "step": 2,
+     "edits": 679,
+     "examples": 64,
+     "sec": 3,
+     "hop_sofar": 0.2812,
+     "hop_now": 0.2368,
+     "hop_first": 0.3462
+    }
+   ],
+   "dry": true
+  },
+  "seq_ours-dry": {
+   "mode": "seq_ours",
+   "name": "seq_ours",
+   "examples": 128,
+   "sec": 11,
+   "steps": 2,
+   "epochs_per_step": 1,
+   "seed": 0,
+   "replay": 2.0,
+   "per_step": [
+    {
+     "step": 1,
+     "edits": 679,
+     "examples": 64,
+     "sec": 8,
+     "hop_sofar": 0.2656,
+     "hop_first": 0.2656,
+     "hop_now": 0.2656
+    },
+    {
+     "step": 2,
+     "edits": 679,
+     "examples": 64,
+     "sec": 3,
+     "hop_sofar": 0.2812,
+     "hop_now": 0.2368,
+     "hop_first": 0.3462
+    }
+   ],
+   "dry": true
+  },
+  "seq_samecost-dry": {
+   "mode": "seq_samecost",
+   "name": "seq_samecost",
+   "examples": 128,
+   "sec": 9,
+   "steps": 2,
+   "epochs_per_step": 1,
+   "seed": 0,
+   "replay": 2.0,
+   "per_step": [
+    {
+     "step": 1,
+     "edits": 679,
+     "examples": 64,
+     "sec": 6,
+     "hop_sofar": 0.2656,
+     "hop_first": 0.2656,
+     "hop_now": 0.2656
+    },
+    {
+     "step": 2,
+     "edits": 679,
+     "examples": 64,
+     "sec": 3,
+     "hop_sofar": 0.2812,
+     "hop_now": 0.2368,
+     "hop_first": 0.3462
+    }
+   ],
+   "dry": true
   },
   "world": {
    "mode": "world",
