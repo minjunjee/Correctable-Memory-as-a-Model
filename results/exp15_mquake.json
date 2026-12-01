@@ -75,6 +75,25 @@
   },
   "asker_cost_usd": 0.9615203000000001
  },
+ "ft_s1": {
+  "model": "ft_s1",
+  "read": false,
+  "n_tests": 3010,
+  "hop_edited": 0.9137140475197999,
+  "hop_unedited": 0.5593299208934388,
+  "chain_all_hops_edited": 0.794,
+  "chain_all_hops_unedited": 0.2990049751243781,
+  "multihop_edited": 0.788,
+  "multihop_edited_per_question": 0.6946666666666667,
+  "multihop_unedited": 0.4,
+  "multihop_unedited_per_question": 0.3187396351575456,
+  "asker_usage": {
+   "in": 15713502,
+   "out": 847780,
+   "failed": 0
+  },
+  "asker_cost_usd": 0.9976201
+ },
  "merge_a0.25": {
   "model": "merge_a0.25",
   "read": false,
