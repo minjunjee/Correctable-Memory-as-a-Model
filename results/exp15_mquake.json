@@ -341,6 +341,25 @@
   },
   "asker_cost_usd": 0.8797773000000001
  },
+ "samecost_r1e2": {
+  "model": "samecost_r1e2",
+  "read": false,
+  "n_tests": 3010,
+  "hop_edited": 0.9854105877448937,
+  "hop_unedited": 0.9858073522568637,
+  "chain_all_hops_edited": 0.965,
+  "chain_all_hops_unedited": 0.9696517412935324,
+  "multihop_edited": 0.946,
+  "multihop_edited_per_question": 0.854,
+  "multihop_unedited": 0.9711442786069652,
+  "multihop_unedited_per_question": 0.9386401326699834,
+  "asker_usage": {
+   "in": 14385038,
+   "out": 637027,
+   "failed": 0
+  },
+  "asker_cost_usd": 0.8785086500000001
+ },
  "seq_ours": {
   "model": "seq_ours",
   "read": false,
@@ -575,6 +594,141 @@
    ],
    "dry": true
   },
+  "seq_ft": {
+   "mode": "seq_ft",
+   "name": "seq_ft",
+   "examples": 65584,
+   "tokens": 3546261,
+   "flops": 16411574637889920,
+   "sec": 707,
+   "steps": 10,
+   "epochs_per_step": 4,
+   "seed": 0,
+   "replay": 2.0,
+   "per_step": [
+    {
+     "step": 1,
+     "edits": 136,
+     "examples": 6560,
+     "tokens": 357436,
+     "flops": 1654210706723328,
+     "sec": 63,
+     "hop_sofar": 0.9852,
+     "hop_first": 0.9852,
+     "hop_now": 0.9852,
+     "hop_unedited": 0.8692
+    },
+    {
+     "step": 2,
+     "edits": 148,
+     "examples": 7160,
+     "tokens": 384659,
+     "flops": 1780105437741696,
+     "sec": 70,
+     "hop_sofar": 0.908,
+     "hop_first": 0.8473,
+     "hop_now": 0.9698,
+     "hop_unedited": 0.6969
+    },
+    {
+     "step": 3,
+     "edits": 125,
+     "examples": 6052,
+     "tokens": 330694,
+     "flops": 1530445387756800,
+     "sec": 60,
+     "hop_sofar": 0.8182,
+     "hop_now": 0.928,
+     "hop_first": 0.6355,
+     "hop_unedited": 0.3994
+    },
+    {
+     "step": 4,
+     "edits": 136,
+     "examples": 6584,
+     "tokens": 360059,
+     "flops": 1666350572187264,
+     "sec": 85,
+     "hop_sofar": 0.7354,
+     "hop_now": 0.9094,
+     "hop_first": 0.4089,
+     "hop_unedited": 0.2827
+    },
+    {
+     "step": 5,
+     "edits": 134,
+     "examples": 6424,
+     "tokens": 344087,
+     "flops": 1592342528659584,
+     "sec": 67,
+     "hop_sofar": 0.7507,
+     "hop_first": 0.5074,
+     "hop_now": 0.8586,
+     "hop_unedited": 0.2396
+    },
+    {
+     "step": 6,
+     "edits": 146,
+     "examples": 7120,
+     "tokens": 387669,
+     "flops": 1794112390982016,
+     "sec": 74,
+     "hop_sofar": 0.6738,
+     "hop_now": 0.9158,
+     "hop_first": 0.3744,
+     "hop_unedited": 0.1903
+    },
+    {
+     "step": 7,
+     "edits": 138,
+     "examples": 6568,
+     "tokens": 343358,
+     "flops": 1588847993919744,
+     "sec": 68,
+     "hop_sofar": 0.629,
+     "hop_now": 0.9743,
+     "hop_first": 0.3547,
+     "hop_unedited": 0.213
+    },
+    {
+     "step": 8,
+     "edits": 125,
+     "examples": 6012,
+     "tokens": 322293,
+     "flops": 1491484996688256,
+     "sec": 73,
+     "hop_sofar": 0.6861,
+     "hop_first": 0.3744,
+     "hop_now": 0.8738,
+     "hop_unedited": 0.2216
+    },
+    {
+     "step": 9,
+     "edits": 136,
+     "examples": 6584,
+     "tokens": 353672,
+     "flops": 1636712399035392,
+     "sec": 77,
+     "hop_sofar": 0.6722,
+     "hop_now": 0.8907,
+     "hop_first": 0.3202,
+     "hop_unedited": 0.1605
+    },
+    {
+     "step": 10,
+     "edits": 134,
+     "examples": 6520,
+     "tokens": 362334,
+     "flops": 1676962224195840,
+     "sec": 68,
+     "hop_sofar": 0.6361,
+     "hop_now": 0.8585,
+     "hop_first": 0.266,
+     "hop_unedited": 0.137
+    }
+   ],
+   "dry": false
+  },
   "seq_ours-dry": {
    "mode": "seq_ours",
    "name": "seq_ours",
@@ -777,6 +931,141 @@
     }
    ],
    "dry": true
+  },
+  "seq_samecost": {
+   "mode": "seq_samecost",
+   "name": "seq_samecost",
+   "examples": 131168,
+   "tokens": 5769705,
+   "flops": 26678482987151232,
+   "sec": 1291,
+   "steps": 10,
+   "epochs_per_step": 4,
+   "seed": 0,
+   "replay": 2.0,
+   "per_step": [
+    {
+     "step": 1,
+     "edits": 136,
+     "examples": 13120,
+     "tokens": 577733,
+     "flops": 2671387277930880,
+     "sec": 118,
+     "hop_sofar": 0.6453,
+     "hop_first": 0.6453,
+     "hop_now": 0.6453,
+     "hop_unedited": 0.989
+    },
+    {
+     "step": 2,
+     "edits": 148,
+     "examples": 14320,
+     "tokens": 628412,
+     "flops": 2905669856776704,
+     "sec": 137,
+     "hop_sofar": 0.7886,
+     "hop_first": 0.8768,
+     "hop_now": 0.6985,
+     "hop_unedited": 0.9883
+    },
+    {
+     "step": 3,
+     "edits": 125,
+     "examples": 12104,
+     "tokens": 533560,
+     "flops": 2467146065986560,
+     "sec": 114,
+     "hop_sofar": 0.7696,
+     "hop_now": 0.5593,
+     "hop_first": 0.9557,
+     "hop_unedited": 0.9906
+    },
+    {
+     "step": 4,
+     "edits": 136,
+     "examples": 13168,
+     "tokens": 578480,
+     "flops": 2674820000606208,
+     "sec": 129,
+     "hop_sofar": 0.8117,
+     "hop_now": 0.6929,
+     "hop_first": 0.9557,
+     "hop_unedited": 0.9898
+    },
+    {
+     "step": 5,
+     "edits": 134,
+     "examples": 12848,
+     "tokens": 564335,
+     "flops": 2609411226944640,
+     "sec": 133,
+     "hop_sofar": 0.8855,
+     "hop_first": 0.9803,
+     "hop_now": 0.7173,
+     "hop_unedited": 0.989
+    },
+    {
+     "step": 6,
+     "edits": 146,
+     "examples": 14240,
+     "tokens": 628390,
+     "flops": 2905634797946112,
+     "sec": 137,
+     "hop_sofar": 0.8971,
+     "hop_now": 0.7822,
+     "hop_first": 0.9951,
+     "hop_unedited": 0.9859
+    },
+    {
+     "step": 7,
+     "edits": 138,
+     "examples": 13136,
+     "tokens": 576798,
+     "flops": 2667046118697216,
+     "sec": 135,
+     "hop_sofar": 0.8943,
+     "hop_now": 0.5756,
+     "hop_first": 1.0,
+     "hop_unedited": 0.9836
+    },
+    {
+     "step": 8,
+     "edits": 125,
+     "examples": 12024,
+     "tokens": 529016,
+     "flops": 2446116503479296,
+     "sec": 119,
+     "hop_sofar": 0.9491,
+     "hop_first": 1.0,
+     "hop_now": 0.7136,
+     "hop_unedited": 0.9796
+    },
+    {
+     "step": 9,
+     "edits": 136,
+     "examples": 13168,
+     "tokens": 580055,
+     "flops": 2682122835325056,
+     "sec": 130,
+     "hop_sofar": 0.9456,
+     "hop_now": 0.6667,
+     "hop_first": 0.9901,
+     "hop_unedited": 0.9883
+    },
+    {
+     "step": 10,
+     "edits": 134,
+     "examples": 13040,
+     "tokens": 572926,
+     "flops": 2649128303458560,
+     "sec": 133,
+     "hop_sofar": 0.9396,
+     "hop_now": 0.6509,
+     "hop_first": 0.9951,
+     "hop_unedited": 0.9851
+    }
+   ],
+   "dry": false
   },
   "world": {
    "mode": "world",
