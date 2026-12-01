@@ -5,6 +5,9 @@ export CUDA_DEVICE_ORDER=PCI_BUS_ID HF_HOME=/data/minjun_dev/hf_home HF_HUB_OFFL
 export CUDA_VISIBLE_DEVICES=${1:-GPU-cff86157-308b-5bfb-7f38-3a9801628cf9}
 until [ -s runs/exp16/qa.jsonl ]; do sleep 20; done
 P=".venv/bin/python exp16_evolving.py"
+# genqa에서 질문을 얻지 못한 문장을, 답을 알려 주는 지시문으로 다시 만든다 (GPU 5, 9B). 끝나야 작은 규모 시험을 돈다
+until ! pgrep -u "$(id -u)" -f "exp16_evolving.py [g]enqa$" > /dev/null; do sleep 20; done
+[ -e runs/exp16/qa_repaired ] || CUDA_VISIBLE_DEVICES=${2:-GPU-446f0d79-347a-62cb-f394-be4a9f8b410e} $P genqa2 > logs/exp16/genqa2.log 2>&1
 L=logs/exp16/smoke.log
 : > $L
 set -e

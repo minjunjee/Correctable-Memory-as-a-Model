@@ -609,11 +609,46 @@ def v20_tab():
     st_all = "done" if all(v20_stat(f"{m}_{b}") for m, _, _ in V20_METHODS for b in ("tight", "normal")) else ("run" if any_run or k0 else "plan")
     k0line = (f'처음 기억(사실 {k0.get("facts", 0):,}개)을 외우는 데 학습 FLOPs {fl(k0["flops"])}, 예시 {k0["examples"]:,}개를 썼다. 외운 뒤 edited의 옛 답을 맞힌 비율은 {round(100 * k0["eval"].get("edited_old_known", 0), 1)}%, 바뀌지 않은 사실은 {round(100 * k0["eval"].get("unchanged", 0), 1)}%다.'
               if k0.get("flops") else "처음 기억을 외우는 중이거나 기다리는 중이다.")
+    # 진행 상황: 로그에서 단계마다 마지막 줄을 읽는다
+    L16 = os.path.join(ROOT, "logs", "exp16")
+    def last(fn, pat):
+        p_ = os.path.join(L16, fn)
+        if not os.path.exists(p_):
+            return None
+        xs = [l.strip() for l in open(p_, encoding="utf-8", errors="ignore") if re.match(pat, l)]
+        return xs[-1] if xs else ""
+    prog = []
+    g = last("genqa.log", r"^genqa (done|\d)")
+    if g is not None:
+        m_ = re.search(r"genqa done (\d+) 질문이 없는 문장 (\d+)", g or "")
+        prog.append(("9B가 사실 문장마다 학습용 질문 6개 만들기", f"끝. 문장 {int(m_.group(1)):,}개 가운데 {int(m_.group(1)) - int(m_.group(2)):,}개가 질문을 얻었다" if m_ else "도는 중"))
+    g2 = last("genqa2.log", r"^(genqa2|다시 만들)")
+    if g2 is not None:
+        m_ = re.search(r"genqa2 done 질문이 없는 문장 (\d+) / (\d+)", g2 or "")
+        m2 = re.search(r"genqa2 (\d) (\d+) / (\d+)", g2 or "")
+        prog.append(("질문을 얻지 못한 문장을, 답을 알려 주는 지시문으로 다시 만들기",
+                     f"끝. 아직 질문이 없는 문장 {int(m_.group(1)):,}개" if m_ else (f"{int(m2.group(1)) + 1}번째 바퀴까지 {int(m2.group(2)):,} / {int(m2.group(3)):,}개를 얻었다" if m2 else "도는 중")))
+    sm = os.path.join(RUN16, "smoke", "ok")
+    if os.path.exists(os.path.join(L16, "smoke.log")):
+        prog.append(("사실 몇백 개로 모든 단계가 끝까지 도는지 보는 작은 규모 시험", "통과" if os.path.exists(sm) else "도는 중"))
+    for fn, lab in [("k0.log", "처음 기억(사실 11,800개) 외우기, 6 epoch"), ("retrain.log", "여섯 달 뒤 처음부터 다시 외우기 (참고값), 6 epoch")]:
+        e = last(fn, r"^(epoch|k0 done|retrain done)")
+        if e is not None:
+            prog.append((lab, "끝" if "done" in (e or "") else (e.replace("epoch ", "epoch ").split(" 예시")[0] + " 끝냄" if e else "시작함")))
+    for m, nm, _ in V20_METHODS:
+        for b_, bl in [("tight", "빠듯한 예산"), ("normal", "넉넉한 예산")]:
+            e = last(f"stream_{m}_{b_}.log", r"^(month|stream done)")
+            if e is not None and not v20_stat(f"{m}_{b_}"):
+                mm = re.search(r'"month": (\d)', e or "")
+                prog.append((f"{re.sub(r'^\(paper\) ', '', nm).split(':')[0]}, {bl}", f"{mm.group(1)}달째까지 끝냄" if mm else "시작함"))
+    prog_html = ("<div class=\"card\"><h2>진행 상황</h2><div class=\"tw\"><table><tbody>" + "".join(f"<tr><td>{E(a_)}</td><td>{E(b__)}</td></tr>" for a_, b__ in prog) +
+                 f"</tbody></table></div><p class=\"note\">대시보드는 10분마다 다시 만든다. 마지막으로 만든 때: {time.strftime('%H:%M', time.gmtime(time.time() + 9 * 3600))} KST</p></div>") if prog else ""
     html_ = f"""<section id="t-v2.0" class="tab" hidden>
     <div class="card"><div class="vh"><span class="vbadge">v2.0</span> {chip(st_all)}</div><h2>실제 세상의 변경이 달마다 들어올 때 (EvolvingQA)</h2>
       <p class="lead"><b>보고 싶은 것.</b> 실제 쓰임처럼 큰 기억에서 작은 몫이 달마다 바뀌고, 한 번 고치는 데 쓸 FLOPs가 작게 정해져 있을 때 기준선들이 어디서 틀리는가. 다음 버전에서 우리 방법이 넘어야 할 기준선을 정한다. 실험 15의 "(ours) 복습과 함께 고치기"는 이 분야의 Mix-review와 같은 방법이라, 여기서부터는 (paper)로 부른다.</p>
       <div class="ex"><div class="exk">예시 (EvolvingQA의 답이 바뀐 질문)</div><p>기억은 처음에 "How many parties are there in the Antarctic Treaty System?"의 답을 <b>55</b>로 외운다. 몇 달 뒤 이 값이 <b>56</b>으로 바뀐다는 변경이 들어온다. 고친 뒤 같은 질문에 56이라고 답하면 맞고, 55라고 답하면 "옛 답이 남음"이다.</p></div>
       <p class="cond"><b>같은 조건.</b> 기억 모델 Qwen3.5-0.8B. 처음 기억은 사실 11,800개(바뀌지 않는 사실 10,000개와 앞으로 바뀔 사실 1,800개의 옛 값)이고 모든 방법이 이것을 외운 같은 모델에서 시작한다. 3월부터 8월까지 달마다 답이 바뀐 사실 300개와 새 사실 700개가 사실 문장으로 들어온다. 달마다 모든 방법의 학습 FLOPs와 학습 예시 수(종류별 개수까지)가 같다. 시험 질문은 학습에 쓰지 않고, 매달 고친 뒤 기억에 바로 묻는다(묻는 모델 없음). {k0line}</p></div>
+    {prog_html}
     <div class="card"><h2>결과</h2><div class="sub">바뀐 사실의 새 답 정답률은 매달 잰 값의 여섯 달 평균이고 작은 글씨는 마지막 달 값이다. 옛 답이 남은 비율과 새 사실 정답률도 여섯 달 평균, 바뀌지 않은 사실은 마지막 달 값이다. 학습 FLOPs와 예시 수는 여섯 달을 모두 더한 값이고, 여섯 달 뒤 처음부터 다시 외우기를 100%로 놓는다</div>
       <div class="tw"><table class="rt"><thead><tr><th>방법</th><th>학습 FLOPs<br><span class="sm">다시 외우기 = 100%</span></th><th>학습 데이터<br><span class="sm">예시 수</span></th><th>바뀐 사실<br><span class="sm">새 답 정답률</span></th><th>옛 답이 남음<br><span class="sm">낮을수록 좋다</span></th><th>새 사실</th><th>바뀌지 않은 사실</th><th>상태</th></tr></thead><tbody>{rows}</tbody></table></div>
       {charts}</div>

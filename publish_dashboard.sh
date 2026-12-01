@@ -4,6 +4,8 @@
 # dashboard/cMeMo/index.html을 바꿔 main에 push하면 Vercel이 배포한다. 사이트 저장소의 작업 사본은 /data/minjun_dev/sites/profile-site-dashboard다.
 # 2026-12-01 18시부터는 버전별 대시보드(make_dashboard_v.py)를 올린다. 예전의 자세한 대시보드(make_dashboard.py)는 repo에만 남는다.
 cd "$(dirname "$0")"
+exec 9>runs/.publish.lock   # 자동 갱신과 손으로 올리는 것이 겹치지 않게 한다
+flock 9
 .venv/bin/python exp13_factcons.py report > /dev/null 2>&1
 .venv/bin/python exp15_mquake.py report > /dev/null 2>&1
 .venv/bin/python make_dashboard_v.py || exit 1

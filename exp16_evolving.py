@@ -163,6 +163,52 @@ def stage_genqa(args):
     print("genqa done", len(texts), "질문이 없는 문장", sum(1 for t in texts if t not in qa), "초", round(time.time() - t0), flush=True)
 
 
+def qa_prompt_known(tok, fact, a, n=6):
+    """답을 알려 주고 질문만 만들게 한다. genqa의 지시문은 9B가 값을 스스로 고르는데, 우리가 아는 답과 다른 쪽을 고르면 질문이 걸러졌다."""
+    u = (f"Sentence: {fact}\nAnswer: {a}\n\n"
+         f"Write {n} differently worded questions whose answer is exactly the answer above. Each question must name the subject "
+         "explicitly, must be understandable without the sentence, and must not contain the answer.\n"
+         'Output one JSON object and nothing else, like {"qs": ["...", "..."]}.')
+    return tok.apply_chat_template([{"role": "user", "content": u}], tokenize=False, add_generation_prompt=True, enable_thinking=False)
+
+
+def stage_genqa2(args):
+    """genqa에서 질문을 얻지 못한 문장만, 답을 알려 주는 지시문으로 다시 만든다. 끝나면 runs/exp16/qa_repaired를 만든다."""
+    from exp2_sleep import GEN, load
+    facts = jl(os.path.join(RUN, "facts.jsonl"))
+    tq = {}
+    for f in facts:
+        tq[f["stmt"]] = f["q"]
+        if f["kind"] == "edited":
+            tq[f["stmt_old"]] = f["q"]
+    rows_ = jl(os.path.join(RUN, "qa.jsonl"))
+    todo_all = [r for r in rows_ if not r["qs"]]
+    print("다시 만들 문장", len(todo_all), "/", len(rows_), flush=True)
+    tok, model = load(GEN)
+    model.eval()
+    tok.padding_side = "left"
+    t0 = time.time()
+    for attempt in range(3):
+        todo = [r for r in todo_all if not r["qs"]]
+        if not todo:
+            break
+        outs = gen_batches(tok, model, [qa_prompt_known(tok, r["text"], r["a"]) for r in todo], 220, sample=attempt > 0)
+        for r, o in zip(todo, outs):
+            x, y = o.find("{"), o.rfind("}")
+            try:
+                qs = json.loads(o[x:y + 1])["qs"]
+            except Exception:
+                continue
+            qs = [q.strip() for q in qs if isinstance(q, str) and q.strip() and norm(r["a"]) not in norm(q) and norm(q) != norm(tq.get(r["text"], ""))]
+            qs = list(dict.fromkeys(qs))
+            if len(qs) >= 3:
+                r["qs"] = qs[:6]
+        print("genqa2", attempt, sum(1 for r in todo_all if r["qs"]), "/", len(todo_all), "초", round(time.time() - t0), flush=True)
+    wjl(os.path.join(RUN, "qa.jsonl"), rows_)
+    open(os.path.join(RUN, "qa_repaired"), "w").write(time.strftime("%H:%M"))
+    print("genqa2 done 질문이 없는 문장", sum(1 for r in rows_ if not r["qs"]), "/", len(rows_), "초", round(time.time() - t0), flush=True)
+
+
 # ---------------------------------------------------------------- 학습과 재기 (실험 15와 같은 방식)
 class Mem:
     def __init__(self, args, init=None):
@@ -225,6 +271,7 @@ class Mem:
         opt = torch.optim.AdamW(self.model.parameters(), lr=args.lr, weight_decay=0.0)
         sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: min(1.0, (s + 1) / 30) * 0.5 * (1 + math.cos(math.pi * min(1.0, s / steps))))
         self.model.train()
+        self._t0 = time.time()
         ex = tk = fl = 0
         for ep in range(epochs):
             data = data0 if ep == 0 else build()
@@ -255,6 +302,7 @@ class Mem:
                 sched.step()
                 opt.zero_grad(set_to_none=True)
             ex += len(data)
+            print("epoch", ep + 1, "/", epochs, "예시", len(data), "초", round(time.time() - self._t0), flush=True)
         self.examples += ex
         self.tokens += tk
         self.flops += fl
@@ -444,7 +492,7 @@ def stage_retrain(args):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("stage", choices=["prep", "stmt", "genqa", "k0", "stream", "rag", "retrain"])
+    ap.add_argument("stage", choices=["prep", "stmt", "genqa", "genqa2", "k0", "stream", "rag", "retrain"])
     ap.add_argument("--method", default="mix")
     ap.add_argument("--budget", default="normal", choices=list(BUDGET))
     ap.add_argument("--name", default="")
@@ -455,4 +503,4 @@ if __name__ == "__main__":
     ap.add_argument("--k", type=int, default=5)
     ap.add_argument("--smoke", action="store_true")   # 사실 몇백 개로 코드가 끝까지 도는지만 본다
     args = ap.parse_args()
-    {"prep": stage_prep, "stmt": stage_stmt, "genqa": stage_genqa, "k0": stage_k0, "stream": stage_stream, "rag": stage_rag, "retrain": stage_retrain}[args.stage](args)
+    {"prep": stage_prep, "stmt": stage_stmt, "genqa": stage_genqa, "genqa2": stage_genqa2, "k0": stage_k0, "stream": stage_stream, "rag": stage_rag, "retrain": stage_retrain}[args.stage](args)
