@@ -199,6 +199,21 @@ class Mem:
     def closed(self, ts):
         return [self.closed1(t, q) for t in ts for q in self.qa[t]["qs"]]
 
+    def closed_ul(self, t, q, old):
+        """옛 답이 새 답과 처음 갈라지는 토큰 자리와 그 옛 토큰을 붙인 질문·답 예시 (후보 D)."""
+        key = ("ul", t, q)
+        if key not in self.cache:
+            x, y = self.closed1(t, q)
+            p = self.tok(prompt_for(self.tok, q, []), add_special_tokens=False)["input_ids"]
+            new_ids = self.tok(self.qa[t]["a"], add_special_tokens=False)["input_ids"]
+            old_ids = self.tok(old, add_special_tokens=False)["input_ids"]
+            i = next((k for k in range(min(len(new_ids), len(old_ids))) if new_ids[k] != old_ids[k]), None)
+            if i is None and len(old_ids) > len(new_ids):
+                i = len(new_ids) if len(new_ids) < len(old_ids) else None
+            ul = (len(p) + i, old_ids[i]) if i is not None and i < len(old_ids) and len(p) + i < len(x) else None
+            self.cache[key] = (x, y, ul)
+        return self.cache[key]
+
     def text1(self, t):
         if t not in self.cache:
             ids = self.tok(t, add_special_tokens=False)["input_ids"]
@@ -247,16 +262,27 @@ class Mem:
                 x = torch.full((len(b), T), self.pad, dtype=torch.long)
                 y = torch.full((len(b), T), -100, dtype=torch.long)
                 m = torch.zeros((len(b), T), dtype=torch.long)
+                ul_rows = []
                 for j, i in enumerate(b):
-                    xi, yi = data[i]
+                    xi, yi = data[i][0], data[i][1]
                     x[j, :len(xi)] = torch.tensor(xi)
                     y[j, :len(yi)] = torch.tensor(yi)
                     m[j, :len(xi)] = 1
                     tk += len(xi)
                     fl += ex_flops(len(xi))
+                    if len(data[i]) == 3 and data[i][2]:
+                        ul_rows.append((j,) + tuple(data[i][2]))
                 with torch.autocast("cuda", dtype=torch.bfloat16):
                     out = self.model(input_ids=x.cuda(non_blocking=True), attention_mask=m.cuda(non_blocking=True), labels=y.cuda(non_blocking=True))
-                out.loss.backward()
+                loss = out.loss
+                if ul_rows:   # 후보 D: 옛 토큰의 확률 p를 낮추는 -log(1 - p)
+                    rj = torch.tensor([r[0] for r in ul_rows], device="cuda")
+                    rp = torch.tensor([r[1] - 1 for r in ul_rows], device="cuda")
+                    rt = torch.tensor([r[2] for r in ul_rows], device="cuda")
+                    lp = torch.log_softmax(out.logits[rj, rp].float(), dim=-1)
+                    pr = lp.gather(1, rt[:, None]).squeeze(1).exp().clamp(max=1 - 1e-6)
+                    loss = loss + self.args.ul_w * (-torch.log1p(-pr)).mean() * len(ul_rows) / len(b)
+                loss.backward()
                 torch.nn.utils.clip_grad_norm_(self.model.parameters(), 1.0)
                 opt.step()
                 sched.step()
@@ -291,7 +317,7 @@ class Mem:
 def match_flops(mem, data, target, pool_fn):
     """종류별 개수를 맞춘 자료를, 예시를 조금 더하거나 빼서 FLOPs가 target의 ±0.5% 안에 들게 한다."""
     from exp15_mquake import ex_flops
-    f = sum(ex_flops(len(x)) for x, _ in data)
+    f = sum(ex_flops(len(d[0])) for d in data)
     while f > target * 1.005 and len(data) > 1:
         x = data.pop(mem.rng.randrange(len(data)))
         f -= ex_flops(len(x[0]))
@@ -423,6 +449,13 @@ def stage_stream(args):
                 return (mem.rng.sample(pc, min(len(pc), n_new)) + [nc[i % len(nc)] for i in mem.rng.sample(range(max(h, len(nc))), h)] + mem.rng.sample(kc, n_rep - h) +
                         [mem.read1(packet + kept) for _ in range(n_r)] + [mem.text1(t) for t in mem.rng.sample(packet, min(len(packet), n_t))] +
                         [mem.text1(t) for t in mem.rng.sample(nbr, min(len(nbr), n_t // 2))] + [mem.text1(t) for t in mem.rng.sample(kept, n_t - min(len(nbr), n_t // 2))])
+        elif args.method == "ul":   # (ours 후보 D) 옛 답 누르기: 자료는 Mix-review와 같고, 바뀐 사실의 질문·답에 옛 답이 갈라지는 토큰을 붙인다
+            old_of = {f["ev"]: f["a_old"] for f in facts if f["kind"] == "update"}
+            def build():
+                pcu = [mem.closed_ul(t, q, old_of[t]) for t in packet for q in mem.qa[t]["qs"]]
+                kc = mem.closed(kept)
+                return (mem.rng.sample(pcu, min(len(pcu), n_new)) + mem.rng.sample(kc, n_rep) + [mem.read1(packet + kept) for _ in range(n_r)] +
+                        [mem.text1(t) for t in mem.rng.sample(packet, min(len(packet), n_t))] + [mem.text1(t) for t in mem.rng.sample(kept, n_t)])
         elif args.method == "typ":   # (ours 후보 C) 잘 잊히는 종류(숫자 답)를 먼저 복습: 복습 몫의 절반을 숫자 답인 사실에 쓴다
             numk = [t for t in kept if is_num(mem.qa[t]["a"])]
             def build():
@@ -467,7 +500,7 @@ def stage_stream(args):
                 e2, t2, f2 = mem.fit(lambda: match_flops(mem, mixb(wrong, 0.5), tgt / 2 - probe_fl, pw), E)
                 ex, tk, fl = e1 + e2, t1 + t2, f1 + f2
             else:
-                pool = {"mix": pc_all, "ft": pc_all, "nbr": pc_all, "typ": pc_all, "uniform": lambda: mem.closed1(*(lambda t: (t, mem.rng.choice(mem.qa[t]["qs"])))(mem.rng.choice(allf)))}[args.method]
+                pool = {"mix": pc_all, "ft": pc_all, "nbr": pc_all, "typ": pc_all, "ul": pc_all, "uniform": lambda: mem.closed1(*(lambda t: (t, mem.rng.choice(mem.qa[t]["qs"])))(mem.rng.choice(allf)))}[args.method]
                 ex, tk, fl = mem.fit(lambda: match_flops(mem, build(), tgt, pool), E)
         row = {"month": m, "examples": ex, "tokens": tk, "flops": fl, "probe_flops": probe_fl if build else 0}
         for sp in ("dev", "test") if args.both_splits else (args.split,):
@@ -537,7 +570,8 @@ if __name__ == "__main__":
     ap.add_argument("--lr", type=float, default=2e-5)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--k", type=int, default=5)
-    ap.add_argument("--nbr_k", type=int, default=5)   # nbr: 바뀐 문장마다 BM25 이웃 몇 개를 복습 후보로 삼나
+    ap.add_argument("--nbr_k", type=int, default=5)
+    ap.add_argument("--ul_w", type=float, default=1.0)   # ul: 옛 답 누르기 항의 가중치 (결과 전에 1로 정함)   # nbr: 바뀐 문장마다 BM25 이웃 몇 개를 복습 후보로 삼나
     ap.add_argument("--small", action="store_true")
     ap.add_argument("--tiny", action="store_true")   # 사실 몇백 개로 코드가 끝까지 도는지만 본다   # 바뀌지 않는 사실을 3,000개로 줄인 처음 기억 (문 열기 조건용)
     args = ap.parse_args()
