@@ -253,7 +253,10 @@ def notes_prompt(tok, q, lines, think_off):
 def gen1(model, tok, prompt, max_new=24):
     enc = tok(prompt, return_tensors="pt", add_special_tokens=False).to("cuda")
     pad = tok.pad_token_id if tok.pad_token_id is not None else tok.eos_token_id
-    y = model.generate(**enc, max_new_tokens=max_new, do_sample=False, pad_token_id=pad)
+    # <|im_end|>에서 멈춘다 (12월 1일 09:05 KST에 고침). 주지 않으면 답 뒤로 계속 쓰는데, 줄을 바꾸지 않고 같은 답을 되풀이하면
+    # 첫 줄만 잘라도 "PraguePraguePr" 같은 답이 된다. 32K에서 나눠 외운 모델의 여러 단계 문항 100개 가운데 29~36개에 이런 답이 끼어 있었다.
+    y = model.generate(**enc, max_new_tokens=max_new, do_sample=False, pad_token_id=pad,
+                       eos_token_id=[tok.convert_tokens_to_ids("<|im_end|>"), tok.eos_token_id])
     return tok.decode(y[0, enc["input_ids"].shape[1]:], skip_special_tokens=True).strip().split("\n")[0].strip()
 
 
@@ -581,7 +584,7 @@ def stage_sleep(args):
     bm = BM25(texts)
     tok9, m9 = load(GEN)
     m9.eval()
-    name = f"sleep-{args.mode}" + (f"-s{args.seed}" if args.seed else "")
+    name = f"sleep-{args.mode}" + (f"-s{args.seed}" if args.seed else "") + (f"-{args.tag}" if args.tag else "")
 
     def closed_answer(q):
         with torch.autocast("cuda", dtype=torch.bfloat16):
@@ -659,6 +662,7 @@ if __name__ == "__main__":
     ap.add_argument("--bs", type=int, default=16)
     ap.add_argument("--lr", type=float, default=2e-5)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--tag", default="")   # sleep 행의 이름 뒤에 붙인다. 같은 seed를 고친 코드로 다시 돌릴 때 앞 결과를 덮지 않으려고 쓴다
     ap.add_argument("--size", default="6k")
     ap.add_argument("--task", default="sh")
     ap.add_argument("--row", default="store")
