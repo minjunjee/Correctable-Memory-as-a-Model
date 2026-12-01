@@ -26,7 +26,7 @@ branch `minjunjee/paper-draft`. 실험 checkout(`minjunjee/wake-write-check`)과
 1. abstract만 먼저 쓴다. 논문 전체가 지킬 약속이다. (`c42a5c6`)
 2. 뼈대: 절과 소절, 절마다 무엇을 왜 그 자리에 두는지 회색 메모. (`aa73d3f`)
 3. 살: 문단마다 앞에 회색 메모. 1~3절(`eb99061`), 4~5절(`0c82029`), 6~8절과 부록(`41ef30f`).
-4. 비평과 고쳐 쓰기: Gemini 비평 1(abstract)을 받아 고쳤다(`41ef30f`, 처리 내역 `critique/01_abstract_response.md`). 같은 지적을 Intro에도 적용(`eb5a360`). 비평 2(Intro) 요청문은 `critique/02_intro_request.md`.
+4. 비평과 고쳐 쓰기: Gemini 비평 1(abstract)을 받아 고쳤다(`41ef30f`, 처리 내역 `critique/01_abstract_response.md`). 같은 지적을 Intro에도 적용(`eb5a360`). 비평 2는 Intro만 요청했는데(`critique/02_intro_request.md`) 원고 전체에 대한 답이 왔고, 처리 내역은 `critique/02_full_response.md`다. 이때 6.2를 부록 E로 옮기고 6절을 "남은 오류가 어디서 오나" 하나로 줄였다. 6절의 인상 문장을 세어 보니 원인이 달라서(묻는 모델이 반사실적 답을 의심함) 숫자로 바꿨다.
 
 ## 아직 비어 있는 것 (TBD)
 
@@ -43,6 +43,7 @@ branch `minjunjee/paper-draft`. 실험 checkout(`minjunjee/wake-write-check`)과
 
 사용자가 정할 것.
 
+- 비평 2에서 나온 실험 셋(`critique/02_full_response.md` 끝): 읽기에 "쪽지를 따르라" 지시를 넣어 다시 재기, 보간 비율 0.6~0.9와 TIES/DARE, 묻는 모델이 문서를 직접 읽는 행.
 - 기준선을 더할지: ROME/MEMIT/AlphaEdit 같은 weight 편집, 묻는 큰 LLM이 문서를 직접 읽는 행, TIES/DARE 같은 다른 합치기. 셋 다 비평에서 심사자가 물을 것으로 지적됐다.
 - 6.2(기억이 무엇이 바뀌었는지 스스로 아는가)를 MQuAKE에서 다시 잴지. GPU 없이는 못 하고, 한 번의 forward로 끝난다.
 - 부록 D(MuSiQue에서 MeMo와 견줌)에 어느 채점(Gemini, 32B, Claude Haiku)의 숫자를 쓸지.

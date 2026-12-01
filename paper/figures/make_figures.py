@@ -6,7 +6,8 @@
   이 서버에서는 Square_Attention/.venv의 python에 matplotlib가 있다.
 
 그림 2 (fig_merge.pdf): 바뀐 답 사례(x)와 원래 답 사례(y)의 여러 단계 정답률.
-  합치는 비율을 0, 0.25, 0.5, 1로 바꾼 선(고치지 않은 모델과 바뀐 것만 학습한 모델 사이), MeMo식 합치기 두 점, 우리, 처음부터 다시.
+  합치는 비율을 0, 0.25, 0.5, 1로 바꾼 점선(고치지 않은 모델과 바뀐 것만 학습한 모델 사이), MeMo식 합치기 두 점, 우리, 처음부터 다시.
+  점선은 잰 비율끼리만 잇는다. 사이의 비율은 재지 않았다 (비평 2: 실선이면 사이도 잰 것처럼 읽힌다).
 색은 dataviz skill의 기본 categorical 순서(파랑, 주황, 청록, 노랑)를 쓰고 validate_palette.js로 확인했다.
 청록과 노랑은 흰 바탕 대비가 3:1 아래라서 모든 점에 글자 이름을 붙이고 모양도 다르게 했다.
 """
@@ -52,7 +53,7 @@ def fig_merge():
     # 고치지 않은 모델(비율 0)과 바뀐 것만 학습한 모델(비율 1) 사이를 섞은 선
     line = [("world", "0"), ("mergeft_a0.25", "0.25"), ("mergeft_a0.5", "0.5"), ("ft", "1")]
     xs, ys = zip(*[acc(r) for r, _ in line])
-    ax.plot(xs, ys, color=BLUE, linewidth=1.5, marker="o", markersize=4.2,
+    ax.plot(xs, ys, color=BLUE, linewidth=1.2, linestyle=(0, (3, 2)), marker="o", markersize=4.2,
             markeredgecolor="white", markeredgewidth=0.8, zorder=3,
             label="Merging, fine-tuned copy")
     ax.annotate(r"$\alpha=0$: outdated $\theta_0$", acc("world"), xytext=(0, 102.5), textcoords="data",
