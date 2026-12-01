@@ -1,0 +1,79 @@
+"""실험 17 v3.13(재현, EXP17_SUFFIX=b)과 v3.16(처음 기억 seed 1, EXP17_SUFFIX=k1)의 판정. 기준은 docs/exp17-hoh.md의 두 계획(결과 전에 적음).
+
+쓰는 법: EXP17_SUFFIX=b CUDA_VISIBLE_DEVICES=... python exp17_core.py
+"""
+import json, os, subprocess, sys
+import exp17_v35 as V
+
+R, M, SEEDS = V.R, V.M, V.SEEDS
+SUF = os.environ.get("EXP17_SUFFIX", "")
+nm = lambda mem, s: f"{mem}_s0.5_test_readappend_seed{s}"
+missing = []
+
+
+def rule(n, kind, read_pfx=None, tag="", extra=()):
+    if not os.path.exists(os.path.join(R, f"preds_{n}_test_{kind}{tag}_m{M}.jsonl")):
+        cmd = [sys.executable, "exp17_agree.py", n, "--full", "--split", "test", "--months", str(M), "--rule", kind, "--out_tag", tag] + list(extra)
+        if read_pfx:
+            cmd += ["--read_pfx", read_pfx]
+        subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, env=dict(os.environ))
+
+
+def S(pfx):
+    v = V.scores(pfx)
+    if v is None:
+        missing.append(pfx)
+    return v
+
+
+def SA(mem, suf):
+    r = V.avg_seeds([V.scores(f"{nm(mem, s)}_{suf}") for s in SEEDS])
+    if not r or r[1] < len(SEEDS):
+        missing.append(f"{mem}|{suf} (seed {r[1] if r else 0}개)")
+        return None
+    return r[0]
+
+
+have = all(os.path.exists(os.path.join(R, f"stream_{nm(m, s)}.json")) for m in ("ft", "mix") for s in SEEDS)
+if have:
+    for mem in ("ft", "mix"):
+        for s in SEEDS:
+            n = nm(mem, s)
+            for kind in ("agree", "clash", "clashcal"):
+                rule(n, kind)
+            rule(n, "clashcal", "read_append_r9B_test", "_r9B")
+            if mem == "ft":
+                rule(n, "agree", "read_append_dated_r9B_test", "_r9Bdated")
+                rule(n, "agree", "read_append_dated_r9B_test", "_r9BdatedL", ["--date_guard"])
+    if os.path.exists(os.path.join(R, f"preds_read_none_r9B_test_m{M}.jsonl")):
+        rule("read_none_r9B", "agree", "read_append_r9B_test", "_r9B")
+p8 = {"read_append": S("read_append_test"), "read_current": S("read_current_test")}
+for mem in ("mix", "ft"):
+    for suf in ("test", "test_read_append", "test_clash", "test_clashcal"):
+        p8[f"{mem}|{suf}"] = SA(mem, suf)
+p9 = {"9B 읽기": S("read_append_r9B_test"), "9B 날짜 읽기": S("read_append_dated_r9B_test"), "9B 혼자": S("read_none_r9B_test"),
+      "9B 혼자 + 같은 규칙": S("read_none_r9B_test_agree_r9B"), "ft 혼자": SA("ft", "test"), "mix 혼자": SA("mix", "test"),
+      "ClashEval 보정 + ft + 9B": SA("ft", "test_clashcal_r9B"), "ClashEval 보정 + mix + 9B": SA("mix", "test_clashcal_r9B")}
+O8, J, L, C9 = SA("ft", "test_agree"), SA("ft", "test_agree_r9Bdated"), SA("ft", "test_agree_r9BdatedL"), S("read_current_r9B_test")
+out = {"suffix": SUF, "missing": missing}
+if missing:
+    print("빠진 행이 있어 판정하지 않는다:", missing)
+else:
+    pts = [(V.summ(v)["new"], V.summ(v)["ret"]) for v in p8.values()]
+    s8 = V.summ(O8)
+    d8 = {k: V.boot(O8, v) for k, v in p8.items()}
+    line = V.hull_at(pts, s8["new"])
+    out["0.8B"] = {"ours": s8, "paper": {k: V.summ(v) for k, v in p8.items()}, "차이": d8, "선의_유지": round(line, 1),
+                   "판정": "남음" if (all(d["new"][1] > 0 for d in d8.values()) and s8["ret"] > line + 1) else "탈락"}
+    for nmk, v in (("J", J), ("L", L)):
+        d9 = {k: V.boot(v, x) for k, x in p9.items()}
+        ok = all(d["new"][1] > 0 for d in d9.values()) and d9["9B 읽기"]["ret"][0] >= -1
+        out[nmk] = {"ours": V.summ(v), "차이": d9, "깨끗한_저장소_대비": V.boot(v, C9), "판정": "남음" if ok else "탈락"}
+    out["9B paper"] = {k: V.summ(v) for k, v in p9.items()}
+    out["9B 깨끗한 저장소"] = V.summ(C9)
+    print("0.8B 체계:", out["0.8B"]["판정"], out["0.8B"]["ours"], "선", out["0.8B"]["선의_유지"])
+    for k in ("J", "L"):
+        print(k, out[k]["판정"], out[k]["ours"], "깨끗한 저장소 대비", out[k]["깨끗한_저장소_대비"])
+    for k, v in out["9B paper"].items():
+        print("  (paper)", k, v["new"], v["ret"])
+json.dump(out, open(os.path.join(R, "core_summary.json"), "w"), ensure_ascii=False, indent=1)
