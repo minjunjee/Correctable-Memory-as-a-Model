@@ -751,10 +751,10 @@ def v3x_frontier():
       <p class="note">판정 (12월 2일 02:58 KST): 후보 A ~ D 모두 선보다 1점 넘게 위에 있지 않아 탈락이다. 고르게 다시 학습(MeMo식)은 선보다 아래에 있다. 복습 몫 0.75인 Mix-review가 같은 유지에서 새 답을 23점 더 얻는다.</p></div>"""
 
 
-def agree_point(name):
+def agree_point(name, rule="agree"):
     """규칙의 예측(preds_<이름>_dev_agree_m1, m2)에서 새 답, 유지, 옛 답을 센다. 학습 FLOPs와 예시는 그 기억의 것, 추론 FLOPs는 기억 혼자와 기억 + 읽기의 합."""
     d = s17(name)
-    ps = [os.path.join(RUN17, "small", f"preds_{name}_dev_agree_m{m}.jsonl") for m in (1, 2)]
+    ps = [os.path.join(RUN17, "small", f"preds_{name}_dev_{rule}_m{m}.jsonl") for m in (1, 2)]
     if not d or not all(os.path.exists(p) for p in ps):
         return None
     from exp17_hoh import whole
@@ -851,6 +851,14 @@ def v3x_reading():
             ("(ours) 규칙 + 고르게 다시 학습한 기억", agree_point("uniform_s0.5_readappend")),
             ("(ours) 규칙 + Mix-review 복습 몫 0 기억", agree_point("mixr_rho0_s0.5_readappend")),
             ("(ours) 규칙 + 복습 없이 고친 기억", agree_point("ft_s0.5_readappend")),
+        ]),
+        ("v3.4 탐색: 가장 가까운 선행 방법 ClashEval(NeurIPS 2024 D&B)과 같은 두 답으로 견줌. 두 답 가운데 답 토큰의 평균 확률(보정판은 그 확률의 백분위)이 높은 쪽을 고른다", [
+            ("(paper) ClashEval 확률 비교 + 복습 없이 고친 기억", agree_point("ft_s0.5_readappend_p", "clash")),
+            ("(paper) ClashEval 보정 + 복습 없이 고친 기억", agree_point("ft_s0.5_readappend_p", "clashcal")),
+            ("(ours) 규칙 + 복습 없이 고친 기억", agree_point("ft_s0.5_readappend_p", "agree")),
+            ("(paper) ClashEval 확률 비교 + Mix-review 기억", agree_point("mix_s0.5_readappend_p", "clash")),
+            ("(paper) ClashEval 보정 + Mix-review 기억", agree_point("mix_s0.5_readappend_p", "clashcal")),
+            ("(ours) 규칙 + Mix-review 기억", agree_point("mix_s0.5_readappend_p", "agree")),
         ]),
     ]
     rows = ""
