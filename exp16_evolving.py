@@ -331,20 +331,31 @@ class Mem:
 def load_facts(args):
     """--smoke이면 사실을 몇백 개로 줄여 코드가 끝까지 도는지만 본다 (결과는 runs/exp16/smoke에 따로 둔다)."""
     facts = jl(os.path.join(RUN, "facts.jsonl"))
-    if not getattr(args, "smoke", False):
+    if not getattr(args, "smoke", False) and not getattr(args, "pilot", False):
         return facts
     keep, cnt = [], collections.Counter()
     for f in facts:
         k = (f["kind"], f["month"])
-        lim = 300 if f["kind"] == "unchanged" else (15 if f["month"] <= 2 else 0)
+        if args.pilot:   # 사전 시험: 처음 기억 3,900개(바뀌지 않는 사실 3,000 + 석 달의 옛 값 900), 석 달
+            lim = 3000 if f["kind"] == "unchanged" else (10 ** 6 if f["month"] <= 3 else 0)
+        else:
+            lim = 300 if f["kind"] == "unchanged" else (15 if f["month"] <= 2 else 0)
         if cnt[k] < lim:
             keep.append(f)
             cnt[k] += 1
     return keep
 
 
+def tag_(args):
+    return "smoke" if getattr(args, "smoke", False) else ("pilot" if getattr(args, "pilot", False) else "")
+
+
+def n_months(args):
+    return 2 if getattr(args, "smoke", False) else (3 if getattr(args, "pilot", False) else len(MONTHS))
+
+
 def out_dir(args):
-    d = os.path.join(RUN, "smoke") if getattr(args, "smoke", False) else RUN
+    d = os.path.join(RUN, tag_(args)) if tag_(args) else RUN
     os.makedirs(d, exist_ok=True)
     return d
 
@@ -398,7 +409,7 @@ def unch_test_set(facts):
 def stage_k0(args):
     facts = load_facts(args)
     od = out_dir(args)
-    ck = os.path.join(CKPT, "smoke") if args.smoke else CKPT
+    ck = os.path.join(CKPT, tag_(args)) if tag_(args) else CKPT
     mem = Mem(args)
     k0 = world_at(facts, 0)
     t0 = time.time()
@@ -418,11 +429,11 @@ def stage_stream(args):
     facts = load_facts(args)
     od = out_dir(args)
     unch = unch_test_set(facts)
-    mem = Mem(args, os.path.join(CKPT, "smoke", "k0.pt") if args.smoke else os.path.join(CKPT, "k0.pt"))
+    mem = Mem(args, os.path.join(CKPT, tag_(args), "k0.pt") if tag_(args) else os.path.join(CKPT, "k0.pt"))
     E, R = BUDGET[args.budget]
     name = args.name or f"{args.method}_{args.budget}" + (f"_s{args.seed}" if args.seed else "")
     log, t0 = [], time.time()
-    for m in range(1, (2 if args.smoke else len(MONTHS)) + 1):
+    for m in range(1, n_months(args) + 1):
         cur = world_at(facts, m)
         packet = mem.has([f["stmt"] for f in facts if f["kind"] in ("edited", "new") and f["month"] == m])
         pset = set(packet)
@@ -501,6 +512,7 @@ if __name__ == "__main__":
     ap.add_argument("--lr", type=float, default=2e-5)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--k", type=int, default=5)
-    ap.add_argument("--smoke", action="store_true")   # 사실 몇백 개로 코드가 끝까지 도는지만 본다
+    ap.add_argument("--smoke", action="store_true")
+    ap.add_argument("--pilot", action="store_true")   # 사전 시험: 처음 기억 3,900개, 석 달. 이 무대에 방법을 가를 여지가 있는지 먼저 본다   # 사실 몇백 개로 코드가 끝까지 도는지만 본다
     args = ap.parse_args()
     {"prep": stage_prep, "stmt": stage_stmt, "genqa": stage_genqa, "genqa2": stage_genqa2, "k0": stage_k0, "stream": stage_stream, "rag": stage_rag, "retrain": stage_retrain}[args.stage](args)

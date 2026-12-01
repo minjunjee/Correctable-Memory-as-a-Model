@@ -470,6 +470,20 @@
    "epochs": 4,
    "seed": 0
   },
+  "ft_s1": {
+   "mode": "ft",
+   "name": "ft_s1",
+   "examples": 65584,
+   "tokens": 3544245,
+   "flops": 16402234668497280,
+   "padded_tokens": 3625496,
+   "sec": 564,
+   "epochs": 4,
+   "seed": 1,
+   "replay": 2.0,
+   "budget_from": null,
+   "match": null
+  },
   "merge_a0.25": {
    "mode": "merge_a0.25",
    "examples": 98376,
