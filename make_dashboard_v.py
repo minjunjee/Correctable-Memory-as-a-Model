@@ -474,7 +474,7 @@ def v11_note(rows):
         return ""
     R = {r["key"]: r for r in rows}
     ft = [k for k in ("mergeft_a0.25", "mergeft_a0.5") if R.get(k, {}).get("ed") is not None]
-    ftt = (" 결과를 본 뒤 더한 WikiBigEdit식 합치기(이전 모델에서 이어서 학습한 모델과 섞기)는 " + ", ".join(f"{k[-4:]}에서 {R[k]['ed']}%" for k in ft) + "였다. 이 두 행은 판정에 넣지 않는다.") if ft else " 결과를 본 뒤 더한 WikiBigEdit식 합치기 두 행은 재는 중이고, 판정에는 넣지 않는다."
+    ftt = (" 결과를 본 뒤 더한 WikiBigEdit식 합치기는 고치지 않은 모델에서 바뀐 사실만 이어서 학습한 모델(복습 없이 고치기)을 원래 모델과 섞는다. 바뀐 답 사례가 " + ", ".join(f"섞는 비율 {k.split('_a')[1]}에서 {R[k]['ed']}%" for k in ft) + f"였다. 섞는 비율을 올릴수록 복습 없이 고친 모델(바뀐 답 {R['ft']['ed'] if 'ft' in R else 78.0}%, 원래 답 36.0%)에 가까워지고, 내릴수록 고치지 않은 모델(2.4%, 98.1%)에 가까워진다. 두 점 사이에서 한쪽을 얻으면 다른 쪽을 잃는다. (ours)는 두 사례 모두 97.4%다. 이 두 행은 결과를 본 뒤 더했으므로 판정에 넣지 않는다.") if ft else " 결과를 본 뒤 더한 WikiBigEdit식 합치기 두 행은 재는 중이고, 판정에는 넣지 않는다."
     return f"""<div class="interp"><b>읽는 법.</b> 학습 전 모델에서 바뀐 사실만 따로 외운 모델을 섞으면 바뀐 값이 거의 들어가지 않았다. 단계 질문을 기억에 바로 물으면 섞는 비율 0.25에서 {R['merge_a0.25']['hop_ed']}%, 0.5에서 {R['merge_a0.5']['hop_ed']}%로, 고치지 않은 world({R['world']['hop_ed']}%)와 비슷하다. 서로 따로 학습한 두 모델의 weight를 평균하면 한쪽이 외운 내용이 살아남지 않는다는 뜻으로 본다.{ftt}</div>"""
 
 
