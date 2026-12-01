@@ -14,7 +14,7 @@
 결과: runs/exp17/small/(--full이면 runs/exp17/)preds_<이름>_<split>_<규칙>_m<달>.jsonl (exp17_pair.py로 짝지어 견줄 수 있다)
 """
 import argparse, json, os
-from exp17_hoh import whole, load_facts, world_at, wjl, run_dir
+from exp17_hoh import whole, load_facts, world_at, wjl, run_dir, date_map, K0_DATE, jacc
 from exp13_factcons import BM25
 
 ap = argparse.ArgumentParser()
@@ -27,7 +27,8 @@ ap.add_argument("--full", action="store_true")
 ap.add_argument("--read_pfx", default=None)   # v3.6: 다른 모델이 읽은 답 (예: read_append_r9B_dev). 없으면 같은 기억 + 읽기
 ap.add_argument("--out_tag", default="")
 ap.add_argument("--qx", action="store_true")
-ap.add_argument("--retriever", default="bm25", choices=["bm25", "dense"])   # v3.14: 근거 확인 쪽지를 같은 검색기로   # v3.12: 근거 확인 쪽지도 기억의 답을 덧붙인 검색어로 찾는다      # 결과 파일 이름 꼬리 (예: _r9B)   # 정식 처음 기억(runs/exp17). 없으면 작은 처음 기억(runs/exp17/small)
+ap.add_argument("--retriever", default="bm25", choices=["bm25", "dense"])
+ap.add_argument("--date_guard", action="store_true")   # v3.15 후보 L: 기억의 답을 뒷받침하는 문장보다 더 새 날짜의 거의 같은 문장이 쪽지에 있으면 뒷받침을 무시   # v3.14: 근거 확인 쪽지를 같은 검색기로   # v3.12: 근거 확인 쪽지도 기억의 답을 덧붙인 검색어로 찾는다      # 결과 파일 이름 꼬리 (예: _r9B)   # 정식 처음 기억(runs/exp17). 없으면 작은 처음 기억(runs/exp17/small)
 args = ap.parse_args()
 args.small = not args.full
 
@@ -45,6 +46,7 @@ def pct_rank(xs):
     o = sorted(xs)
     import bisect
     return [bisect.bisect_right(o, x) / len(o) for x in xs]
+DM = date_map(facts)
 for m in range(1, args.months + 1):
     if args.rule == "agree":
         cur = world_at(facts, m)
@@ -59,7 +61,9 @@ for m in range(1, args.months + 1):
             qs_ = [f["q"] + " " + al_[f["id"]]["pred"] for f in ev]
         else:
             qs_ = [f["q"] for f in ev]
-        notes = {f["id"]: " ".join(store[i] for i in ix) for f, ix in zip(ev, bm.top(qs_, args.k).tolist())}
+        tops = bm.top(qs_, args.k).tolist()
+        notes = {f["id"]: " ".join(store[i] for i in ix) for f, ix in zip(ev, tops)}
+        note_list = {f["id"]: [store[i] for i in ix] for f, ix in zip(ev, tops)}
     alone = rd(os.path.join(D, f"preds_{args.name}_{args.split}_m{m}.jsonl"))
     read = rd(os.path.join(D, f"preds_{args.read_pfx or f'{args.name}_{args.split}_read_append'}_m{m}.jsonl"))
     if args.rule == "clashcal":
@@ -72,6 +76,12 @@ for m in range(1, args.months + 1):
         a, r = alone[i]["pred"], read[i]["pred"]
         if args.rule == "agree":
             take = bool(a.strip()) and whole(notes[i], a)
+            if take and args.date_guard:
+                dm = DM
+                sup = [x for x in note_list[i] if whole(x, a)]
+                stale = lambda x: any(dm.get(y, K0_DATE) > dm.get(x, K0_DATE) and jacc(x, y) >= 0.5 and not whole(y, a) for y in note_list[i])
+                if sup and all(stale(x) for x in sup):
+                    take = False
         elif args.rule == "clash":
             take = alone[i]["p"] > read[i]["p"]
         else:
