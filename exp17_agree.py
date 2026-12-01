@@ -1,0 +1,49 @@
+"""실험 17 분석: 기억 혼자의 답과 기억 + 읽기의 답을 합치는 추론 규칙을, 이미 저장된 예측만으로 계산한다. 새 학습은 없다.
+
+규칙 (기억이 쪽지로 뒷받침되면 기억을 따른다):
+  쪽지 5개(옛 문장이 남은 저장소에서 BM25)를 이어 붙인 글에 기억 혼자의 답의 낱말이 모두 들어 있으면 기억 혼자의 답을 쓴다.
+  그렇지 않으면 기억 + 읽기의 답을 쓴다.
+기억이 아는 값이 쪽지에도 있으면 그 값이 쪽지의 다른 값보다 믿을 만하다고 보는 규칙이다. 질문마다 추론을 두 번 하므로
+추론 FLOPs는 기억 혼자와 기억 + 읽기의 합이다.
+
+쓰는 법: CUDA_VISIBLE_DEVICES=... python exp17_agree.py mix_s0.5_readappend [--dated] [--months 2] [--split dev]
+결과: runs/exp17/small/preds_<이름>_<split>_agree_m<달>.jsonl (exp17_pair.py로 짝지어 견줄 수 있다)
+"""
+import argparse, json, os
+from exp17_hoh import whole, load_facts, world_at, wjl, run_dir
+from exp13_factcons import BM25
+
+ap = argparse.ArgumentParser()
+ap.add_argument("name")
+ap.add_argument("--months", type=int, default=2)
+ap.add_argument("--split", default="dev")
+ap.add_argument("--k", type=int, default=5)
+ap.add_argument("--small", action="store_true", default=True)
+args = ap.parse_args()
+
+facts = load_facts(args)
+F = {f["id"]: f for f in facts}
+D = run_dir(args)
+upd = [f for f in facts if f["kind"] == "update" and f["split"] == args.split]
+fill = [f for f in facts if f["kind"] == "filler" and f["split"] == "test"]
+ev = upd + fill
+rd = lambda p: {d["id"]: d["pred"] for d in map(json.loads, open(p))}
+for m in range(1, args.months + 1):
+    cur = world_at(facts, m)
+    store = sorted(set(cur) | {f["ev_old"] for f in facts if f["kind"] == "update"})
+    bm = BM25(store)
+    notes = {f["id"]: " ".join(store[i] for i in ix) for f, ix in zip(ev, bm.top([f["q"] for f in ev], args.k).tolist())}
+    alone = rd(os.path.join(D, f"preds_{args.name}_{args.split}_m{m}.jsonl"))
+    read = rd(os.path.join(D, f"preds_{args.name}_{args.split}_read_append_m{m}.jsonl"))
+    out, used = [], 0
+    for f in ev:
+        i = f["id"]
+        a = alone[i]
+        if a.strip() and whole(notes[i], a):
+            p = a
+            used += 1
+        else:
+            p = read[i]
+        out.append({"id": i, "kind": f["kind"], "month": f["month"], "pred": p})
+    wjl(os.path.join(D, f"preds_{args.name}_{args.split}_agree_m{m}.jsonl"), out)
+    print(f"m{m}: 기억 혼자의 답을 쓴 질문 {used} / {len(ev)}")
