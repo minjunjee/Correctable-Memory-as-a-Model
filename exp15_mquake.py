@@ -1,0 +1,441 @@
+#!/usr/bin/env python
+"""실험 15: MQuAKE-Remastered에서, 외운 사실이 바뀔 때 기억 모델을 어떻게 고치는 것이 나은가.
+
+벤치마크. MQuAKE-Remastered(ICLR 2025)의 CF-6334, 편집 1,000개 설정. 원래 MQuAKE(EMNLP 2023)의 오류를 고친 판이다.
+사례마다 여러 단계 질문 3개, 단계별 정답 사슬(single_hops, new_single_hops), 바뀐 사실(requested_rewrite)이 있다.
+공식 나눔을 그대로 쓴다: 편집 1,000개 설정에서 편집되는 사례(train_edited, test_edited)의 사실을 바꾸고,
+test_edited 1,000개는 바뀐 답(new_answer)으로, test_unedited 2,010개는 원래 답(answer)으로 채점한다.
+
+절차.
+  1) 세상 사실 F0: 모든 사례의 원래 단계 사실과, 편집 뒤 사슬에 나오지만 편집이 아닌 실제 사실. 문장 = cloze + 답.
+  2) 기억 모델이 F0을 외운다 (world). 이것이 "고치기 전" 모델이다.
+  3) 편집 E가 들어온다. 고치는 방식마다 모델을 하나씩 만든다 (train --mode ...).
+  4) 같은 묻는 모델(Claude Haiku 5.5)이 여러 단계 질문을 한 단계씩 나눠 기억에 묻고, 최종 답을 채점한다 (eval).
+     묻는 모델 없이 정답 사슬의 단계 질문을 기억에 바로 묻는 단계별 정답률도 같이 잰다.
+
+단계:
+  prep                      : 사실, 편집, 시험 문항을 만든다
+  genqa                     : 9B가 사실마다 학습용 질문 6개를 만든다 (실험 13과 같은 지시문)
+  train --mode world        : 학습 전 0.8B에서 F0을 외운다
+  train --mode retrain      : 학습 전 0.8B에서 편집 뒤의 사실 F1을 처음부터 외운다 (MeMo식으로 다시 외우기)
+  train --mode ft           : world 모델에서 바뀐 사실만 이어서 학습한다 (복습 없음)
+  train --mode ours         : world 모델에서 바뀐 사실을 복습과 함께 학습한다 (실험 13의 나눠 외우기와 같은 방식)
+  train --mode samecost     : world 모델에서 F1 전체를 ours와 같은 수의 예시만큼 이어서 학습한다
+  eval --model <이름>       : 단계별 정답률과, 묻는 모델이 나눠 묻는 여러 단계 정답률
+"""
+import argparse, collections, json, math, os, random, re, time
+
+os.environ.setdefault("HF_HOME", "/data/minjun_dev/hf_home")
+os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
+
+import numpy as np
+
+from exp1_wake_write import ROOT, jl, norm, prompt_for, wjl
+
+RUN = os.path.join(ROOT, "runs", "exp15")
+CKPT = os.path.join(ROOT, "ckpt", "exp15")
+RES = os.path.join(ROOT, "results")
+
+
+def hit(pred, answers):
+    return any(norm(a) and norm(a) in norm(pred) for a in answers)
+
+
+def aliases(x):
+    """별칭 목록. 원본에는 list로 들어 있기도 하고, numpy 배열을 글로 적은 "['a' 'b']" 꼴로 들어 있기도 하다."""
+    if x is None:
+        return []
+    if hasattr(x, "tolist"):
+        x = x.tolist()
+    if isinstance(x, (list, tuple)):
+        return [str(a) for a in x]
+    s = str(x).strip()
+    if s.startswith("["):
+        return [a or b for a, b in re.findall(r"'((?:[^'\\]|\\.)*)'|\"((?:[^\"\\]|\\.)*)\"", s)]
+    return [s] if s else []
+
+
+# ---------------------------------------------------------------- prep
+def stage_prep(args):
+    import pandas as pd
+    from huggingface_hub import hf_hub_download
+    df = pd.read_parquet(hf_hub_download("henryzhongsc/MQuAKE-Remastered", "data/CF6334-00000-of-00001.parquet", repo_type="dataset"))
+    k = str(args.edit_num)
+    lab = {}
+    for _, r in df.iterrows():
+        v = r["split"][k]
+        v = v.tolist() if hasattr(v, "tolist") else (eval(v) if isinstance(v, str) else v)
+        lab[str(r["case_id"])] = set(v)
+    cases = [r for _, r in df.iterrows() if lab[str(r["case_id"])] & {"train_edited", "test_edited", "test_unedited"}]
+    edited = [r for r in cases if lab[str(r["case_id"])] & {"train_edited", "test_edited"}]
+    # 편집: cloze -> 새 값
+    edits = {}
+    for r in edited:
+        for e in r["requested_rewrite"]:
+            cz = e["prompt"].format(e["subject"]).strip()
+            if cz in edits and edits[cz]["new"] != e["target_new_str"]:
+                print("서로 다른 편집이 같은 자리를 바꾼다:", cz, edits[cz]["new"], e["target_new_str"])
+            edits[cz] = {"cloze": cz, "old": e["target_true_str"], "new": e["target_new_str"]}
+    # 세상 사실: 원래 사슬의 사실 + 편집 뒤 사슬에 나오는 편집 아닌 사실
+    world, clash = {}, 0
+    def add(cz, a):
+        nonlocal clash
+        cz = cz.strip()
+        if cz in world and norm(world[cz]) != norm(a):
+            clash += 1
+            return
+        world[cz] = a
+    for r in cases:
+        for h in r["single_hops"]:
+            add(h["cloze"], h["answer"])
+    for r in edited:
+        for h in r["new_single_hops"]:
+            cz = h["cloze"].strip()
+            if cz in edits and norm(edits[cz]["new"]) == norm(h["answer"]):
+                continue
+            add(cz, h["answer"])
+    for cz, e in edits.items():   # 편집되는 자리의 원래 값이 세상 사실에 없으면 넣는다 (고치기 전에는 원래 값을 알아야 한다)
+        if cz not in world:
+            world[cz] = e["old"]
+    facts = [{"i": i, "cloze": cz, "val": v, "text": f"{cz} {v}.", "edited": cz in edits} for i, (cz, v) in enumerate(sorted(world.items()))]
+    new_facts = [{"cloze": cz, "val": e["new"], "text": f"{cz} {e['new']}.", "old": e["old"]} for cz, e in sorted(edits.items())]
+    os.makedirs(RUN, exist_ok=True)
+    wjl(os.path.join(RUN, "facts.jsonl"), facts)
+    wjl(os.path.join(RUN, "edits.jsonl"), new_facts)
+    tests = []
+    for r in cases:
+        L = lab[str(r["case_id"])]
+        if "test_edited" in L:
+            kind, gold, chain = "edited", [r["new_answer"]] + aliases(r["new_answer_alias"]), r["new_single_hops"]
+        elif "test_unedited" in L:
+            kind, gold, chain = "unedited", [r["answer"]] + aliases(r["answer_alias"]), r["single_hops"]
+        else:
+            continue
+        tests.append({"case_id": str(r["case_id"]), "kind": kind, "questions": [str(q) for q in r["questions"]], "gold": [g for g in gold if g],
+                      "hops": [{"q": h["question"], "cloze": h["cloze"].strip(), "gold": [h["answer"]] + aliases(h.get("answer_alias"))} for h in chain]})
+    wjl(os.path.join(RUN, "tests.jsonl"), tests)
+    c = collections.Counter(t["kind"] for t in tests)
+    print(json.dumps({"cases": len(cases), "edited_cases": len(edited), "edits": len(edits), "world_facts": len(facts),
+                      "world_facts_that_get_edited": sum(f["edited"] for f in facts), "clash_skipped": clash, "tests": dict(c),
+                      "hops": dict(collections.Counter(len(t["hops"]) for t in tests))}, ensure_ascii=False))
+
+
+# ---------------------------------------------------------------- genqa
+def stage_genqa(args):
+    import torch
+    from exp2_sleep import GEN, load
+    from exp13_factcons import fact_qa_prompt, parse_fact_qa
+    rows = jl(os.path.join(RUN, "facts.jsonl")) + jl(os.path.join(RUN, "edits.jsonl"))
+    texts = sorted({r["text"] for r in rows})
+    out_path = os.path.join(RUN, "qa.jsonl")
+    done = {r["text"]: r for r in jl(out_path)} if os.path.exists(out_path) else {}
+    test_q = {norm(h["q"]) for t in jl(os.path.join(RUN, "tests.jsonl")) for h in t["hops"]}
+    tok, model = load(GEN)
+    model.eval()
+    tok.padding_side = "left"
+    t0 = time.time()
+    todo = [t for t in texts if t not in done or not done[t]["qs"]]
+    for attempt in range(3):
+        todo = [t for t in texts if t not in done or not done[t]["qs"]]
+        for s in range(0, len(todo), 48):
+            part = todo[s:s + 48]
+            enc = tok([fact_qa_prompt(tok, t) for t in part], return_tensors="pt", padding=True, add_special_tokens=False).to("cuda")
+            kw = {"do_sample": False} if attempt == 0 else {"do_sample": True, "temperature": 0.7, "top_p": 0.9}
+            with torch.no_grad():
+                y = model.generate(**enc, max_new_tokens=260, pad_token_id=tok.pad_token_id,
+                                   eos_token_id=[tok.convert_tokens_to_ids("<|im_end|>"), tok.eos_token_id], **kw)
+            for j, t in enumerate(part):
+                o = parse_fact_qa(tok.decode(y[j, enc["input_ids"].shape[1]:], skip_special_tokens=True), t) or {"a": None, "qs": []}
+                o["qs"] = [q for q in o["qs"] if norm(q) not in test_q]   # 시험의 단계 질문과 글이 같은 질문은 학습에 쓰지 않는다
+                done[t] = {"text": t, **o}
+            if (s // 48) % 10 == 0:
+                print("genqa", attempt, s + len(part), "/", len(todo), "초", round(time.time() - t0), flush=True)
+        wjl(out_path, list(done.values()))
+    print("genqa done", len(done), "질문이 없는 사실", sum(1 for r in done.values() if not r["qs"]), "초", round(time.time() - t0), flush=True)
+
+
+# ---------------------------------------------------------------- train
+def stage_train(args):
+    import torch
+    from transformers import AutoModelForCausalLM, AutoTokenizer
+    from exp2_sleep import SLM
+    facts = jl(os.path.join(RUN, "facts.jsonl"))
+    edits = jl(os.path.join(RUN, "edits.jsonl"))
+    qa = {r["text"]: r for r in jl(os.path.join(RUN, "qa.jsonl"))}
+    torch.manual_seed(args.seed)
+    rng = random.Random(args.seed)
+    tok = AutoTokenizer.from_pretrained(SLM)
+    end = tok.convert_tokens_to_ids("<|im_end|>")
+    pad = tok.pad_token_id if tok.pad_token_id is not None else tok.eos_token_id
+    model = AutoModelForCausalLM.from_pretrained(SLM, dtype=torch.float32, device_map="cuda")
+    if args.mode in ("ft", "ours", "samecost"):
+        model.load_state_dict({k: v.float() for k, v in torch.load(os.path.join(CKPT, "world.pt"), map_location="cuda").items()})
+    edited_cloze = {e["cloze"] for e in edits}
+    old_texts = [f["text"] for f in facts]                                            # F0
+    new_texts = [e["text"] for e in edits]                                            # 바뀐 사실
+    kept_texts = [f["text"] for f in facts if f["cloze"] not in edited_cloze]         # 바뀌지 않은 사실
+    f1_texts = kept_texts + new_texts                                                 # F1
+    has = lambda ts: [t for t in ts if t in qa and qa[t]["qs"]]
+
+    def qa_ex(prompt, ans):
+        p = tok(prompt, add_special_tokens=False)["input_ids"]
+        t = tok(ans, add_special_tokens=False)["input_ids"] + [end]
+        return p + t, [-100] * len(p) + t
+
+    closed = lambda ts: [qa_ex(prompt_for(tok, q, []), qa[t]["a"]) for t in ts for q in qa[t]["qs"]]
+
+    def text_ex(ts):
+        out = []
+        for t in ts:
+            ids = tok(t, add_special_tokens=False)["input_ids"]
+            out.append((ids, [-100] + ids[1:]))
+        return out
+
+    def read_ex(pool, m):   # 읽기 예시: 근거 문장과 다른 문장 0, 2, 4개를 쪽지로 준다 (실험 13과 같다)
+        out = []
+        for _ in range(m):
+            t = rng.choice(pool)
+            ls = [t] + rng.sample(pool, min(len(pool), rng.choice([0, 2, 4])))
+            rng.shuffle(ls)
+            out.append(qa_ex(prompt_for(tok, rng.choice(qa[t]["qs"]), ls), qa[t]["a"]))
+        return out
+
+    def full(ts):
+        ts = has(ts)
+        return closed(ts) + read_ex(ts, sum(len(qa[t]["qs"]) for t in ts)) + text_ex(ts)
+
+    if args.mode == "world":
+        build, epochs = (lambda: full(old_texts)), args.epochs
+    elif args.mode == "retrain":
+        build, epochs = (lambda: full(f1_texts)), args.epochs
+    elif args.mode == "ft":
+        build, epochs = (lambda: full(new_texts)), args.epochs_fix
+    elif args.mode == "ours":
+        def build():
+            nt = has(new_texts)
+            nq = sum(len(qa[t]["qs"]) for t in nt)
+            oc = closed(has(kept_texts))
+            return closed(nt) + text_ex(nt) + read_ex(nt + has(kept_texts), nq) + rng.sample(oc, min(len(oc), 2 * nq)) + \
+                text_ex(rng.sample(has(kept_texts), min(len(has(kept_texts)), len(nt))))
+        epochs = args.epochs_fix
+    elif args.mode == "samecost":   # ours와 같은 수의 예시를 F1 전체에서 고르게 뽑아 이어서 학습한다
+        budget = json.load(open(os.path.join(RUN, "train_ours.json")))["examples"]
+        def build():
+            d = full(f1_texts)
+            rng.shuffle(d)
+            return d[:math.ceil(budget / args.epochs_fix)]
+        epochs = args.epochs_fix
+    else:
+        raise SystemExit(args.mode)
+
+    data0 = build()
+    steps = math.ceil(len(data0) / args.bs) * epochs
+    opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=0.0)
+    sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: min(1.0, (s + 1) / 30) * 0.5 * (1 + math.cos(math.pi * min(1.0, s / steps))))
+    model.train()
+    t0, seen, nstep = time.time(), 0, 0
+    for ep in range(epochs):
+        data = data0 if ep == 0 else build()
+        # 길이가 비슷한 예시끼리 16개씩 묶는다. 실험 13은 무작위로 묶어 token의 절반이 padding이었다. 묶음의 순서는 다시 섞는다
+        order = list(range(len(data)))
+        rng.shuffle(order)
+        batches = []
+        for s in range(0, len(order), args.bs * 50):
+            part = sorted(order[s:s + args.bs * 50], key=lambda i: len(data[i][0]))
+            batches += [part[j:j + args.bs] for j in range(0, len(part), args.bs)]
+        rng.shuffle(batches)
+        tot = torch.zeros((), device="cuda")
+        for b in batches:
+            T = max(len(data[i][0]) for i in b)
+            x = torch.full((len(b), T), pad, dtype=torch.long)
+            y = torch.full((len(b), T), -100, dtype=torch.long)
+            m = torch.zeros((len(b), T), dtype=torch.long)
+            for j, i in enumerate(b):
+                xi, yi = data[i]
+                x[j, :len(xi)] = torch.tensor(xi)
+                y[j, :len(yi)] = torch.tensor(yi)
+                m[j, :len(xi)] = 1
+            with torch.autocast("cuda", dtype=torch.bfloat16):
+                out = model(input_ids=x.cuda(non_blocking=True), attention_mask=m.cuda(non_blocking=True), labels=y.cuda(non_blocking=True))
+            out.loss.backward()
+            torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+            opt.step()
+            sched.step()
+            opt.zero_grad(set_to_none=True)
+            tot += out.loss.detach() * len(b)
+            nstep += 1
+        seen += len(data)
+        print(args.mode, "epoch", ep + 1, "loss", round(float(tot) / len(data), 4), "예시", len(data), "초", round(time.time() - t0), flush=True)
+    os.makedirs(CKPT, exist_ok=True)
+    torch.save({k: v.to(torch.bfloat16) for k, v in model.state_dict().items()}, os.path.join(CKPT, f"{args.mode}.pt"))
+    log = {"mode": args.mode, "examples": seen, "sec": round(time.time() - t0), "epochs": epochs, "seed": args.seed}
+    json.dump(log, open(os.path.join(RUN, f"train_{args.mode}.json"), "w"), indent=1)
+    print("train done", json.dumps(log, ensure_ascii=False), flush=True)
+
+
+# ---------------------------------------------------------------- eval
+EXEC_SYS = None
+
+
+def stage_eval(args):
+    """단계별 정답률(묻는 모델 없이)과, Claude Haiku 5.5가 나눠 묻는 여러 단계 정답률."""
+    import torch
+    from transformers import AutoModelForCausalLM, AutoTokenizer
+    from exp2_sleep import SLM
+    from exp13_factcons import EXEC_SYS as SYS
+    tests = jl(os.path.join(RUN, "tests.jsonl"))
+    if args.limit:
+        random.Random(0).shuffle(tests)
+        tests = tests[:args.limit]
+    tok = AutoTokenizer.from_pretrained(SLM)
+    tok.padding_side = "left"
+    end = tok.convert_tokens_to_ids("<|im_end|>")
+    model = AutoModelForCausalLM.from_pretrained(SLM, dtype=torch.bfloat16, device_map="cuda").eval()
+    if args.model != "base":
+        model.load_state_dict(torch.load(os.path.join(CKPT, f"{args.model}.pt"), map_location="cuda"))
+    store = None
+    if args.read:   # 저장소에서 문장을 찾아 읽고 답한다. 저장소에는 지금 유효한 사실만 있다 (바뀐 사실은 새 값으로 바뀌어 있다)
+        from exp13_factcons import BM25
+        edits = {e["cloze"]: e for e in jl(os.path.join(RUN, "edits.jsonl"))}
+        store = [edits[f["cloze"]]["text"] if f["cloze"] in edits else f["text"] for f in jl(os.path.join(RUN, "facts.jsonl"))]
+        bm = BM25(store)
+
+    @torch.no_grad()
+    def memory(qs):
+        if store is not None:
+            idx = bm.top(qs, args.k).tolist()
+            ps = [prompt_for(tok, q, [store[i] for i in ix]) for q, ix in zip(qs, idx)]
+        else:
+            ps = [prompt_for(tok, q, []) for q in qs]
+        out = [None] * len(ps)
+        order = sorted(range(len(ps)), key=lambda i: len(ps[i]))
+        for s in range(0, len(order), 64):
+            ids = order[s:s + 64]
+            enc = tok([ps[i] for i in ids], return_tensors="pt", padding=True, add_special_tokens=False).to("cuda")
+            y = model.generate(**enc, max_new_tokens=32, do_sample=False, pad_token_id=tok.pad_token_id, eos_token_id=[end, tok.eos_token_id])
+            for j, i in enumerate(ids):
+                out[i] = tok.decode(y[j, enc["input_ids"].shape[1]:], skip_special_tokens=True).strip().split("\n")[0].strip()
+        return out
+
+    name = args.model + ("-read" if args.read else "") + (f"-n{args.limit}" if args.limit else "")
+    res = {"model": args.model, "read": bool(args.read), "n_tests": len(tests)}
+    # 1) 단계별: 정답 사슬의 단계 질문을 그대로 묻는다
+    hq = [(ti, hi, h) for ti, t in enumerate(tests) for hi, h in enumerate(t["hops"])]
+    ans = memory([h["q"] for _, _, h in hq])
+    hop_ok = collections.defaultdict(list)
+    for (ti, hi, h), a in zip(hq, ans):
+        hop_ok[tests[ti]["kind"]].append(hit(a, h["gold"]))
+        tests[ti]["hops"][hi]["pred"] = a
+    for kind, v in hop_ok.items():
+        res[f"hop_{kind}"] = float(np.mean(v))
+    case_hop = collections.defaultdict(list)   # 사슬의 모든 단계를 맞힌 사례
+    for t in tests:
+        case_hop[t["kind"]].append(all(hit(h["pred"], h["gold"]) for h in t["hops"]))
+    for kind, v in case_hop.items():
+        res[f"chain_all_hops_{kind}"] = float(np.mean(v))
+    print("단계별", {k: round(v, 3) for k, v in res.items() if k.startswith(("hop_", "chain_"))}, flush=True)
+    # 2) 여러 단계: Claude Haiku 5.5가 질문을 나눠 기억에 묻는다. 모든 사슬을 한 걸음씩 같이 진행하고, 한 걸음의 물음을 묶음 하나로 보낸다
+    if not args.no_chain:
+        import subprocess, tempfile
+        VPY = "/data/minjun_dev/Introduction_LLM/Correctable-Memory-as-a-Model/venv_memo/bin/python"   # anthropic SDK가 있는 환경
+        chains = [{"t": ti, "qi": qi, "q": q, "msgs": [{"role": "user", "content": f"Question: {q}"}], "hops": [], "final": None}
+                  for ti, t in enumerate(tests) for qi, q in enumerate(t["questions"])]
+        usage = collections.Counter()
+        tmpd = tempfile.mkdtemp(prefix="exp15_", dir=RUN)
+        for step in range(args.max_hops + 1):
+            live = [c for c in chains if c["final"] is None]
+            if not live:
+                break
+            if step == args.max_hops:   # 걸음을 다 쓰면 마지막 기억 답을 최종 답으로 본다 (실험 13과 같다)
+                for c in live:
+                    c["final"] = c["hops"][-1]["a"] if c["hops"] else ""
+                break
+            ids = [n for n, c in enumerate(chains) if c["final"] is None]
+            fin, fout = os.path.join(tmpd, f"req{step}.jsonl"), os.path.join(tmpd, f"res{step}.jsonl")
+            wjl(fin, [{"id": f"c{n}", "params": {"model": "claude-haiku-5-5", "max_tokens": 200, "system": SYS,
+                                                   "thinking": {"type": "disabled"}, "output_config": {"effort": "low"},
+                                                   "messages": chains[n]["msgs"]}} for n in ids])
+            t0 = time.time()
+            subprocess.run([VPY, os.path.join(ROOT, "claude_batch.py"), fin, fout], check=True)
+            out = {}
+            for r in jl(fout):
+                usage["in"] += r.get("in", 0)
+                usage["out"] += r.get("out", 0)
+                usage["failed"] += int(bool(r.get("error")))
+                out[r["id"]] = r["text"].strip()
+            reqs = ids
+            asks = []
+            for n in ids:
+                c = chains[n]
+                o = out.get(f"c{n}", "").strip().split("\n")[0].strip()
+                if not o:
+                    c["final"] = c["hops"][-1]["a"] if c["hops"] else ""
+                    continue
+                if o.upper().startswith("FINAL"):
+                    c["final"] = o.split(":", 1)[1].strip() if ":" in o else o
+                    continue
+                sub = o.split(":", 1)[1].strip() if o.upper().startswith("ASK") and ":" in o else o
+                if any(sub == h["q"] for h in c["hops"]):   # 같은 질문을 되풀이하면 멈춘다
+                    c["final"] = c["hops"][-1]["a"] if c["hops"] else ""
+                    continue
+                asks.append((n, sub))
+            answers = memory([s for _, s in asks]) if asks else []
+            for (n, sub), a in zip(asks, answers):
+                c = chains[n]
+                c["hops"].append({"q": sub, "a": a})
+                c["msgs"] = c["msgs"] + [{"role": "assistant", "content": f"ASK: {sub}"}, {"role": "user", "content": f"Memory: {a}"}]
+            print(f"걸음 {step + 1}: 묻는 모델 요청 {len(reqs)}개 ({time.time() - t0:.0f}초), 기억에 물음 {len(asks)}개", flush=True)
+        case_ok = collections.defaultdict(lambda: False)
+        q_ok = collections.defaultdict(list)
+        for c in chains:
+            t = tests[c["t"]]
+            ok = hit(c["final"], t["gold"])
+            case_ok[c["t"]] = case_ok[c["t"]] or ok
+            q_ok[t["kind"]].append(ok)
+        for kind in ("edited", "unedited"):
+            v = [case_ok[ti] for ti, t in enumerate(tests) if t["kind"] == kind]
+            if v:
+                res[f"multihop_{kind}"] = float(np.mean(v))          # MQuAKE의 multi-hop accuracy: 세 질문 가운데 하나라도 맞으면 맞음
+                res[f"multihop_{kind}_per_question"] = float(np.mean(q_ok[kind]))
+        res["asker_usage"] = dict(usage)
+        res["asker_cost_usd"] = usage["in"] / 1e6 * 0.05 + usage["out"] / 1e6 * 0.25   # 묶어 보낸 값 (절반)
+        wjl(os.path.join(RUN, f"chains_{name}.jsonl"), [{k: v for k, v in c.items() if k != "msgs"} for c in chains])
+    wjl(os.path.join(RUN, f"hops_{name}.jsonl"), tests)
+    os.makedirs(RES, exist_ok=True)
+    json.dump(res, open(os.path.join(RUN, f"eval_{name}.json"), "w"), indent=1)
+    print("eval done", json.dumps(res, ensure_ascii=False), flush=True)
+
+
+def stage_report(args):
+    out = {}
+    for f in sorted(os.listdir(RUN)):
+        m = re.fullmatch(r"eval_(.+)\.json", f)
+        if m:
+            out[m.group(1)] = json.load(open(os.path.join(RUN, f)))
+    for f in sorted(os.listdir(RUN)):
+        m = re.fullmatch(r"train_(.+)\.json", f)
+        if m:
+            out.setdefault("_train", {})[m.group(1)] = json.load(open(os.path.join(RUN, f)))
+    json.dump(out, open(os.path.join(RES, "exp15_mquake.json"), "w"), indent=1, ensure_ascii=False)
+    for k, v in out.items():
+        print(k, {a: (round(b, 3) if isinstance(b, float) else b) for a, b in v.items() if not isinstance(b, dict)})
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("stage", choices=["prep", "genqa", "train", "eval", "report"])
+    ap.add_argument("--edit_num", type=int, default=1000)
+    ap.add_argument("--mode", default="world")
+    ap.add_argument("--model", default="world")
+    ap.add_argument("--read", action="store_true")
+    ap.add_argument("--k", type=int, default=5)
+    ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--no_chain", action="store_true")
+    ap.add_argument("--max_hops", type=int, default=6)
+    ap.add_argument("--epochs", type=int, default=6)
+    ap.add_argument("--epochs_fix", type=int, default=4)
+    ap.add_argument("--bs", type=int, default=16)
+    ap.add_argument("--lr", type=float, default=2e-5)
+    ap.add_argument("--seed", type=int, default=0)
+    args = ap.parse_args()
+    {"prep": stage_prep, "genqa": stage_genqa, "train": stage_train, "eval": stage_eval, "report": stage_report}[args.stage](args)

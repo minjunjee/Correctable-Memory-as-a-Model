@@ -1,4 +1,21 @@
 {
+ "sleep-end-s1_32k": {
+  "size": "32k",
+  "mode": "end",
+  "seed": 1,
+  "sleeps": [
+   {
+    "T": 2310,
+    "n_facts": 1485,
+    "examples": 115146,
+    "sec": 1036.1154944896698
+   }
+  ],
+  "closed_sh": 0.96,
+  "closed_mh": 0.61,
+  "store_sh": 0.96,
+  "store_mh": 0.64
+ },
  "sleep-end-s1_6k": {
   "size": "6k",
   "mode": "end",
@@ -135,6 +152,49 @@
   "store_sh": 0.99,
   "store_mh": 0.84
  },
+ "sleep-inc-s1_32k": {
+  "size": "32k",
+  "mode": "inc",
+  "seed": 1,
+  "sleeps": [
+   {
+    "T": 578,
+    "new": 513,
+    "old": 0,
+    "fixed": 0,
+    "examples": 39882,
+    "sec": 368.3179407119751
+   },
+   {
+    "T": 1155,
+    "new": 521,
+    "old": 402,
+    "fixed": 112,
+    "examples": 38172,
+    "sec": 341.78336215019226
+   },
+   {
+    "T": 1732,
+    "new": 518,
+    "old": 738,
+    "fixed": 186,
+    "examples": 46480,
+    "sec": 407.82791328430176
+   },
+   {
+    "T": 2310,
+    "new": 521,
+    "old": 964,
+    "fixed": 303,
+    "examples": 51988,
+    "sec": 469.1553819179535
+   }
+  ],
+  "closed_sh": 0.97,
+  "closed_mh": 0.61,
+  "store_sh": 0.96,
+  "store_mh": 0.57
+ },
  "sleep-inc-s1_6k": {
   "size": "6k",
   "mode": "inc",
@@ -220,6 +280,49 @@
   "closed_mh": 0.79,
   "store_sh": 0.99,
   "store_mh": 0.85
+ },
+ "sleep-inc-stop_32k": {
+  "size": "32k",
+  "mode": "inc",
+  "seed": 0,
+  "sleeps": [
+   {
+    "T": 578,
+    "new": 513,
+    "old": 0,
+    "fixed": 0,
+    "examples": 39882,
+    "sec": 357.74926948547363
+   },
+   {
+    "T": 1155,
+    "new": 521,
+    "old": 402,
+    "fixed": 112,
+    "examples": 38172,
+    "sec": 333.0961353778839
+   },
+   {
+    "T": 1732,
+    "new": 518,
+    "old": 738,
+    "fixed": 186,
+    "examples": 46480,
+    "sec": 404.3850841522217
+   },
+   {
+    "T": 2310,
+    "new": 521,
+    "old": 964,
+    "fixed": 303,
+    "examples": 51988,
+    "sec": 456.7526204586029
+   }
+  ],
+  "closed_sh": 0.97,
+  "closed_mh": 0.61,
+  "store_sh": 0.97,
+  "store_mh": 0.58
  },
  "sleep-inc_32k": {
   "size": "32k",

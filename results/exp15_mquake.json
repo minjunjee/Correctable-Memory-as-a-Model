@@ -1,0 +1,21 @@
+{
+ "base-read-n8": {
+  "model": "base",
+  "read": true,
+  "n_tests": 8,
+  "hop_edited": 1.0,
+  "hop_unedited": 1.0,
+  "chain_all_hops_edited": 1.0,
+  "chain_all_hops_unedited": 1.0,
+  "multihop_edited": 1.0,
+  "multihop_edited_per_question": 0.5,
+  "multihop_unedited": 1.0,
+  "multihop_unedited_per_question": 1.0,
+  "asker_usage": {
+   "in": 34961,
+   "out": 1515,
+   "failed": 0
+  },
+  "asker_cost_usd": 0.0021268000000000003
+ }
+}
