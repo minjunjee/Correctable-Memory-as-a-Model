@@ -441,7 +441,7 @@ def evaluate(mem, facts, m, split, notes_fn=None):
 
 
 def out_name(args):
-    return args.name or (f"{args.method}" + (f"_rho{args.rho:g}" if args.method == "mixr" else "") + f"_s{args.scale:g}_seed{args.seed}")
+    return args.name or (f"{args.method}" + (f"_rho{args.rho:g}" if args.method in ("mixr", "ftpast") else "") + f"_s{args.scale:g}_seed{args.seed}")
 
 
 def stage_k0(args):
@@ -517,6 +517,16 @@ def stage_stream(args):
                 return (mem.rng.sample(pc, min(len(pc), n_new)) + mem.rng.sample(kc, n_rep) +
                         [mem.read_conflict(t, oldev[t], kept) for t in (mem.rng.choice(packet) for _ in range(hr))] + [mem.read1(packet + kept) for _ in range(n_r - hr)] +
                         [mem.text1(t) for t in mem.rng.sample(packet, min(len(packet), n_t))] + [mem.text1(t) for t in mem.rng.sample(kept, n_t)])
+        elif args.method == "ftpast":   # (ours 후보 H) 복습을 지난 달들에 바뀐 사실에만 쓴다. 규칙 아래에서 바뀌지 않은 사실은 쪽지가 되찾고,
+            # 지난 달에 바뀐 사실은 쪽지에 옛 문장과 새 문장이 섞여 기억이 알아야 하기 때문이다. 질문·답 예시 n_c 가운데 ρ를 지난 변경에
+            past = mem.has([f["ev"] for f in facts if f["kind"] == "update" and f["month"] < m])
+            np_, nc_ = (round(args.rho * n_c), n_c - round(args.rho * n_c)) if past else (0, n_c)
+            def build():
+                pc = mem.closed(packet)
+                pp = mem.closed(past) if past else []
+                return ([pc[i % len(pc)] for i in mem.rng.sample(range(max(nc_, len(pc))), nc_)] +
+                        ([pp[i % len(pp)] for i in mem.rng.sample(range(max(np_, len(pp))), np_)] if np_ else []) +
+                        [mem.read1(packet) for _ in range(n_r)] + [mem.text1(packet[i % len(packet)]) for i in range(2 * n_t)])
         elif args.method == "confh":   # (ours 후보 G) 후보 E와 같되, 보통 읽기 예시의 섞는 문장 하나를 이번 달에 들어온 다른 사실의 새 문장으로
             oldev = {f["ev"]: f["ev_old"] for f in facts if f["kind"] == "update"}
             def build():
@@ -576,7 +586,7 @@ def stage_stream(args):
                 e2, t2, f2 = mem.fit(lambda: match_flops(mem, mixb(wrong, 0.5), tgt / 2 - probe_fl, pw), E)
                 ex, tk, fl = e1 + e2, t1 + t2, f1 + f2
             else:
-                pool = {"mix": pc_all, "ft": pc_all, "nbr": pc_all, "typ": pc_all, "ul": pc_all, "mixr": pc_all, "conf": pc_all, "confh": pc_all, "uniform": lambda: mem.closed1(*(lambda t: (t, mem.rng.choice(mem.qa[t]["qs"])))(mem.rng.choice(allf)))}[args.method]
+                pool = {"mix": pc_all, "ft": pc_all, "nbr": pc_all, "typ": pc_all, "ul": pc_all, "mixr": pc_all, "conf": pc_all, "confh": pc_all, "ftpast": pc_all, "uniform": lambda: mem.closed1(*(lambda t: (t, mem.rng.choice(mem.qa[t]["qs"])))(mem.rng.choice(allf)))}[args.method]
                 ex, tk, fl = mem.fit(lambda: match_flops(mem, build(), tgt, pool), E)
         row = {"month": m, "examples": ex, "tokens": tk, "flops": fl, "probe_flops": probe_fl if build else 0}
         if args.read_eval != "none":   # v3.2: 같은 기억이 저장소에서 찾은 문장 5개를 읽고 답한다
