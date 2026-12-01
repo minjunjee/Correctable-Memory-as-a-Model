@@ -389,7 +389,7 @@ def evaluate(mem, facts, m, split, notes_fn=None):
 
 
 def out_name(args):
-    return args.name or f"{args.method}_s{args.scale:g}_seed{args.seed}"
+    return args.name or (f"{args.method}" + (f"_rho{args.rho:g}" if args.method == "mixr" else "") + f"_s{args.scale:g}_seed{args.seed}")
 
 
 def stage_k0(args):
@@ -449,6 +449,12 @@ def stage_stream(args):
                 return (mem.rng.sample(pc, min(len(pc), n_new)) + [nc[i % len(nc)] for i in mem.rng.sample(range(max(h, len(nc))), h)] + mem.rng.sample(kc, n_rep - h) +
                         [mem.read1(packet + kept) for _ in range(n_r)] + [mem.text1(t) for t in mem.rng.sample(packet, min(len(packet), n_t))] +
                         [mem.text1(t) for t in mem.rng.sample(nbr, min(len(nbr), n_t // 2))] + [mem.text1(t) for t in mem.rng.sample(kept, n_t - min(len(nbr), n_t // 2))])
+        elif args.method == "mixr":   # (paper) Mix-review의 복습 몫 ρ만 바꾼 것: 질문·답 예시 n_c 가운데 ρ를 복습에 (맞바꿈 선을 그린다)
+            nr_, nn_ = round(args.rho * n_c), n_c - round(args.rho * n_c)
+            def build():
+                pc, kc = mem.closed(packet), mem.closed(kept)
+                return ([pc[i % len(pc)] for i in mem.rng.sample(range(max(nn_, len(pc))), nn_)] + mem.rng.sample(kc, nr_) + [mem.read1(packet + kept) for _ in range(n_r)] +
+                        [mem.text1(t) for t in mem.rng.sample(packet, min(len(packet), n_t))] + [mem.text1(t) for t in mem.rng.sample(kept, n_t)])
         elif args.method == "ul":   # (ours 후보 D) 옛 답 누르기: 자료는 Mix-review와 같고, 바뀐 사실의 질문·답에 옛 답이 갈라지는 토큰을 붙인다
             old_of = {f["ev"]: f["a_old"] for f in facts if f["kind"] == "update"}
             def build():
@@ -500,7 +506,7 @@ def stage_stream(args):
                 e2, t2, f2 = mem.fit(lambda: match_flops(mem, mixb(wrong, 0.5), tgt / 2 - probe_fl, pw), E)
                 ex, tk, fl = e1 + e2, t1 + t2, f1 + f2
             else:
-                pool = {"mix": pc_all, "ft": pc_all, "nbr": pc_all, "typ": pc_all, "ul": pc_all, "uniform": lambda: mem.closed1(*(lambda t: (t, mem.rng.choice(mem.qa[t]["qs"])))(mem.rng.choice(allf)))}[args.method]
+                pool = {"mix": pc_all, "ft": pc_all, "nbr": pc_all, "typ": pc_all, "ul": pc_all, "mixr": pc_all, "uniform": lambda: mem.closed1(*(lambda t: (t, mem.rng.choice(mem.qa[t]["qs"])))(mem.rng.choice(allf)))}[args.method]
                 ex, tk, fl = mem.fit(lambda: match_flops(mem, build(), tgt, pool), E)
         row = {"month": m, "examples": ex, "tokens": tk, "flops": fl, "probe_flops": probe_fl if build else 0}
         for sp in ("dev", "test") if args.both_splits else (args.split,):
@@ -571,7 +577,8 @@ if __name__ == "__main__":
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--k", type=int, default=5)
     ap.add_argument("--nbr_k", type=int, default=5)
-    ap.add_argument("--ul_w", type=float, default=1.0)   # ul: 옛 답 누르기 항의 가중치 (결과 전에 1로 정함)   # nbr: 바뀐 문장마다 BM25 이웃 몇 개를 복습 후보로 삼나
+    ap.add_argument("--ul_w", type=float, default=1.0)
+    ap.add_argument("--rho", type=float, default=0.5)   # mixr: 질문·답 예시 가운데 복습 몫   # ul: 옛 답 누르기 항의 가중치 (결과 전에 1로 정함)   # nbr: 바뀐 문장마다 BM25 이웃 몇 개를 복습 후보로 삼나
     ap.add_argument("--small", action="store_true")
     ap.add_argument("--tiny", action="store_true")   # 사실 몇백 개로 코드가 끝까지 도는지만 본다   # 바뀌지 않는 사실을 3,000개로 줄인 처음 기억 (문 열기 조건용)
     args = ap.parse_args()
