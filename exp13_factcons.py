@@ -488,9 +488,10 @@ def stage_sleep(args):
     torch.manual_seed(args.seed)
     rng = random.Random(args.seed)
     tok = AutoTokenizer.from_pretrained(SLM)
-    model = AutoModelForCausalLM.from_pretrained(SLM, dtype=torch.float32, device_map="cuda")
+    model = None if args.count_only else AutoModelForCausalLM.from_pretrained(SLM, dtype=torch.float32, device_map="cuda")
     end = tok.convert_tokens_to_ids("<|im_end|>")
     pad = tok.pad_token_id if tok.pad_token_id is not None else tok.eos_token_id
+    counted = {"examples": 0, "tokens": 0, "flops": 0}
 
     def qa_ex(prompt, ans):
         p = tok(prompt, add_special_tokens=False)["input_ids"]
@@ -517,6 +518,16 @@ def stage_sleep(args):
         return out
 
     def train(build, epochs, tag):
+        if args.count_only:   # 12월 1일 22시: 학습하지 않고 학습 자료를 같은 방식으로 만들어 토큰과 FLOPs만 센다 (실험 15의 ex_flops)
+            from exp15_mquake import ex_flops
+            seen = 0
+            for ep in range(epochs):
+                data = build()
+                seen += len(data)
+                counted["examples"] += len(data)
+                counted["tokens"] += sum(len(x) for x, _ in data)
+                counted["flops"] += sum(ex_flops(len(x)) for x, _ in data)
+            return seen, 0.0
         data0 = build()
         total = math.ceil(len(data0) / args.bs) * epochs
         opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=0.0)
@@ -579,6 +590,12 @@ def stage_sleep(args):
             seen, sec = train(build, args.epochs if k == 0 else args.epochs_fix, f"{args.mode}{k + 1}")
             log["sleeps"].append({"T": T, "new": len(new), "old": len(old), "fixed": fixed, "examples": seen, "sec": sec})
             prev = T
+    name = f"sleep-{args.mode}" + (f"-s{args.seed}" if args.seed else "") + (f"-{args.tag}" if args.tag else "")
+    if args.count_only:
+        out = {**counted, "examples_logged": sum(x["examples"] for x in log["sleeps"]), "size": args.size, "mode": args.mode, "seed": args.seed}
+        json.dump(out, open(os.path.join(RUN, f"count_{name}_{args.size}.json"), "w"), indent=1)
+        print("count done", name, json.dumps(out), flush=True)
+        return
     model.eval()
     live = torch.tensor(live_at(n), device="cuda")[None, :]
     bm = BM25(texts)
@@ -723,6 +740,7 @@ if __name__ == "__main__":
     ap.add_argument("--nsleep", type=int, default=4)
     ap.add_argument("--epochs", type=int, default=6)
     ap.add_argument("--epochs_fix", type=int, default=4)
+    ap.add_argument("--count_only", action="store_true")   # sleep: 학습 없이 학습 자료의 토큰과 FLOPs만 센다
     ap.add_argument("--bs", type=int, default=16)
     ap.add_argument("--lr", type=float, default=2e-5)
     ap.add_argument("--seed", type=int, default=0)

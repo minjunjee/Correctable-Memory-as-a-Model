@@ -346,6 +346,20 @@
    "epochs": 4,
    "seed": 0
   },
+  "samecost_flops": {
+   "mode": "samecost",
+   "name": "samecost_flops",
+   "examples": 106646,
+   "tokens": 5764949,
+   "flops": 26679238327757184,
+   "padded_tokens": 5893320,
+   "sec": 1046,
+   "epochs": 4,
+   "seed": 0,
+   "replay": 2.0,
+   "budget_from": "ours",
+   "match": "flops"
+  },
   "seq_ft-dry": {
    "mode": "seq_ft",
    "name": "seq_ft",
@@ -411,9 +425,10 @@
   "seq_samecost-dry": {
    "mode": "seq_samecost",
    "name": "seq_samecost",
-   "examples": 82,
-   "tokens": 4840,
-   "sec": 11,
+   "examples": 128,
+   "tokens": 4620,
+   "flops": 21335267584512,
+   "sec": 10,
    "steps": 2,
    "epochs_per_step": 1,
    "seed": 0,
@@ -422,9 +437,10 @@
     {
      "step": 1,
      "edits": 679,
-     "examples": 41,
-     "tokens": 2434,
-     "sec": 2,
+     "examples": 64,
+     "tokens": 2311,
+     "flops": 10672288307328,
+     "sec": 3,
      "hop_sofar": 0.2656,
      "hop_first": 0.2656,
      "hop_now": 0.2656
@@ -432,9 +448,10 @@
     {
      "step": 2,
      "edits": 679,
-     "examples": 41,
-     "tokens": 2406,
-     "sec": 1,
+     "examples": 64,
+     "tokens": 2309,
+     "flops": 10662979277184,
+     "sec": 2,
      "hop_sofar": 0.2812,
      "hop_now": 0.2368,
      "hop_first": 0.3462
