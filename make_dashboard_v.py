@@ -895,6 +895,17 @@ def v35_card():
         glance = f"""<div class="card"><h2>한눈에 보기: 옛 문서를 지우지 못한 저장소 위에서 9B가 답할 때, 고친 0.8B 기억이 얼마나 돕나 (시험용, seed 3개)</h2>
       <div class="sub">정식 처음 기억, 여섯 달, 시험용 질문(바뀐 사실 900개, 바뀌지 않은 사실 1,000개). 학습 FLOPs는 0.8B 기억을 여섯 달 동안 고친 양이다(9B는 학습하지 않음). 9B의 질문당 추론 FLOPs는 4.1×10<sup>12</sup>이고, 0.8B 기억에 한 번 더 묻는 비용은 그 2%다. 막대: 들어온 달의 새 답(바뀐 사실에서 새 값을 말함, 높을수록 좋음)과 유지(다른 사실을 계속 맞힘, 높을수록 좋음)</div>
       <div class="tw"><table class="rt"><thead><tr><th>방법</th><th>학습 FLOPs</th><th style="min-width:160px">들어온 달의 새 답</th><th style="min-width:160px">유지</th><th>여섯 달 뒤 바뀐 사실 전체</th></tr></thead><tbody>{rows}</tbody></table></div></div>"""
+    S11 = J(os.path.join(RUN17, "v311_summary.json"))
+    if S11 and S11.get("reader"):
+        rows = ""
+        for rd, D in S11["reader"].items():
+            r = D["rows"]
+            ks = [k for k in r if not k.startswith("(")]
+            cells = "".join(f'<td class="n">{r[k]["new"]}% / {r[k]["ret"]}%</td>' for k in ks)
+            rows += f'<tr><td class="nm2">Qwen3.5-{E(rd)}</td>{cells}<td class="n">{r["(ours) 근거 확인 규칙"]["new"]}% / {r["(ours) 근거 확인 규칙"]["ret"]}%</td><td class="n big2">{r["(ours) 후보 J 체계"]["new"]}% / {r["(ours) 후보 J 체계"]["ret"]}%</td><td class="n">{r["(참고) 깨끗한 저장소"]["new"]}% / {r["(참고) 깨끗한 저장소"]["ret"]}%</td><td>{chip("ok" if D["판정"] == "남음" else "no")}</td></tr>'
+        out += f"""<div class="card"><h2>v3.11 읽는 모델의 크기: 2B, 4B가 쪽지를 읽을 때도 고친 0.8B 기억이 돕나 (시험용, seed 3개)</h2>
+      <div class="sub">값은 들어온 달의 새 답 / 유지. 0.8B 기억은 복습 없이 고친 것(학습 FLOPs 5.88×10<sup>15</sup>, 예시 약 16,600개), 읽는 모델은 학습하지 않는다. 판정 기준(결과 전에 적음): 후보 J 체계의 새 답이 그 모델의 (paper) 행 셋보다 높고 구간이 0을 넘으며, 유지가 그 모델 + 읽기보다 1점 넘게 낮지 않다. 9B는 위의 v3.10과 같다(47.1 / 77.4에서 74.5 / 79.2)</div>
+      <div class="tw"><table class="rt"><thead><tr><th>읽는 모델</th><th>{tag("(paper) + 쪽지 읽기")}</th><th>{tag("(paper) + 날짜 붙은 쪽지")}</th><th>{tag("(paper) ClashEval 보정")}</th><th>{tag("(ours) 근거 확인 규칙")}</th><th>{tag("(ours) 후보 J")}</th><th>{tag("(paper) 깨끗한 저장소 (참고)")}</th><th>판정</th></tr></thead><tbody>{rows}</tbody></table></div></div>"""
     SL = J(os.path.join(RUN17, "v315_summary.json"))
     if SL:
         l_, j_, dJ, dC = SL["L"], SL["J"], SL["vs_J"], SL["vs_clean"]
