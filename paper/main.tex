@@ -54,7 +54,8 @@ On MQuAKE-Remastered, a 0.8B-parameter memory model first memorizes 5,186 facts,
 Giving the outdated memory the retrieved new facts in its prompt does not fix it: it still answers with the memorized old value on 19.6\% of the changed hops, and the LLM answers only 58.0\% of the edited cases, compared with 93.4\% when the pretrained model, before any memorization, reads the same sentences.
 Linearly merging the outdated memory with one trained on the changed facts, as MeMo does to add documents, largely preserves the old values (at most 5.3\% of edited cases at the interpolation weights we tested), whereas fine-tuning on the changed facts alone lowers accuracy on unedited cases to 36.0\%.
 Fine-tuning on the changed facts while replaying question--answer pairs of unchanged facts reaches 97.4\% on edited and 97.4\% on unedited cases, matching retraining from scratch (96.8\% and 98.0\%) at 28.5\% of its training FLOPs.
-\tbd{At matched training FLOPs and data, one sentence on whether this targeted replay beats continued training on the whole updated collection under a small budget, over ten sequential batches of edits, and when only 4\% of the facts change.}
+At matched training FLOPs and data, continued training on a uniform sample of all current facts does as well (96.9\% and 97.3\%), so at this budget what matters is training on changed and unchanged facts together, not singling out the changes.
+\tbd{One sentence on whether singling out the changes helps under a small budget, over ten sequential batches of edits, or when only 4\% of the facts change.}
 In this setting, keeping a memory model correct requires updating its weights, and replay does so at a fraction of the cost of retraining.
 \end{abstract}
 
@@ -113,14 +114,15 @@ Given five retrieved sentences that contain the new fact, it still answers with 
 Second, the two cheap weight updates fail in opposite directions.
 Merging leaves most old values in place (2.4--5.3\% of edited questions at the two interpolation weights we tested), and fine-tuning on the changed facts alone leaves only 36.0\% of unedited questions correct.
 Third, fine-tuning on the changed facts while replaying question--answer pairs of unchanged facts reaches 97.4\% on edited and 97.4\% on unedited questions, as high as retraining from scratch (96.8\% and 98.0\%), at 28.5\% of its training FLOPs.
-\tbd{How this compares with continued training on the whole updated collection at the same FLOPs and data, and under which conditions (small budget, many changes, changes in batches) the two differ.}
+Continued training on a uniform sample of all current facts, with the same FLOPs and the same number of examples of each kind, reaches 96.9\% and 97.3\%: at this budget, rehearsing unchanged facts matters, and choosing to train on exactly the changed ones does not.
+\tbd{Whether the two differ under a small budget, when few facts change, or when changes arrive in batches (\S\ref{sec:budget}--\S\ref{sec:batches}).}
 
 \note{6문단: 기여 목록. 목록은 심사자가 표를 보듯 훑는 자리라 ACL 관례대로 bullet로 쓴다. 기여를 ``방법''이 아니라 ``잰 것과 밝힌 것''으로 적는다. 방법의 새로움을 내세우면 replay와 같은 계열이라는 반박을 바로 받는다.}
 Our contributions are:
 \begin{itemize}
 \item A testbed for correcting a memory model: the memory memorizes a fact collection, part of the collection changes, and an LLM queries the updated memory over several hops; update strategies are compared at matched training FLOPs and data (\S\ref{sec:setting}, \S\ref{sec:setup}).
 \item Evidence that, in this setting, the memorized facts must be corrected in the weights: an outdated memory often answers with its old value even when the retrieved new fact is in its prompt, and linearly merging in a separately trained memory leaves the old values in place (\S\ref{sec:read}, \S\ref{sec:merge}).
-\item A comparison of weight updates in which correction with replay reaches the accuracy of retraining at 28.5\% of its FLOPs, a comparison with continued training on the whole updated collection at matched FLOPs and data, and an analysis of how both change with the training budget, the share of facts that change, and corrections that arrive in batches (\S\ref{sec:main}--\S\ref{sec:batches}).
+\item A comparison of weight updates at matched FLOPs and data, in which training on the changes with replay and uniform continued training both reach the accuracy of retraining at 28.5\% of its FLOPs, with an analysis of how this changes with the training budget, the share of facts that change, and corrections that arrive in batches (\S\ref{sec:main}--\S\ref{sec:batches}).
 \end{itemize}
 
 \section{Setting: A Memory Model Whose Facts Change}
@@ -218,13 +220,14 @@ Starting from $\theta_0$, the memory is trained on the memorization examples of 
 \note{가장 강한 기준선. 다른 기준선들과 달리 우리 방법과 FLOPs, 예시 수, 예시 종류별 개수까지 같다는 것을 분명히 한다. 이 기준선과 우리 방법의 차이가 ``어떤 사실을 학습하나'' 하나뿐이라는 것을 이 문단의 마지막 문장으로 둔다. 독자가 5절의 비교를 이 한 가지 차이로 읽게 하려는 것이다. 처음에 예시 수만 맞춘 행(FLOPs 35\%)은 표에 실제 비용으로 남긴다.}
 \paragraph{Continued training on the updated collection.}
 Starting from $\theta_0$, the memory is trained on examples drawn uniformly from all of $F_1$, the natural way to bring a memory up to date when one does not single out what changed.
-We give it exactly the training data budget of our method: the same number of closed-book, reading and text examples per epoch and the same four epochs, which also matches its training FLOPs to within 0.03\%.
-The only difference from our method is which facts the examples are about.
+We give it exactly the training data budget of correction with replay (\S\ref{sec:ours}): the same number of closed-book, reading and text examples per epoch and the same four epochs, which also matches its training FLOPs to within 0.03\%.
+The only difference between the two is which facts the examples are about.
 
 \subsection{Correction with Replay}
 \label{sec:ours}
 \note{우리 방법. 바뀐 사실의 질문--답과 글, 그리고 바뀌지 않은 사실의 질문--답을 바뀐 질문 하나에 둘씩 섞는다. 같은 비용 MeMo식과의 차이는 하나다. MeMo식은 바뀐 뒤의 전체에서 고르게 뽑고, 우리는 바뀐 것을 전부 넣고 나머지를 복습으로 채운다. 이것이 replay와 같은 계열이라는 것을 숨기지 않고 밝힌다.}
 
+\note{[이름을 고침, 12월 1일 23시쯤] 처음에는 이 방법을 ``ours''로 불렀다. 같은 FLOPs와 데이터로 맞춘 이어서 학습과 차이가 없다는 판정이 나왔고, 실험 쪽에서 이 방법이 continual knowledge learning의 Mix-Review 기준선과 같다고 정리했다. 그래서 표와 본문에서 ``ours''를 떼고 ``correction with replay''로 부른다. 논문의 기여는 방법이 아니라 잰 것이라는 처음의 판단과도 맞는다.}
 \note{1문단: 우리 방법의 학습 자료를 종류별 개수로. 독자가 표 1의 한 줄과 대조할 수 있게, 바뀐 질문의 수 $n$을 기준으로 각 종류가 몇 개인지 적는다. 실제 숫자(이번 설정에서 $n = 7{,}519$)를 한 번 보여 준다.}
 Correction with replay trains $\theta_0$ on the changes and rehearses the rest.
 Let $n$ be the number of closed-book examples of the new facts ($n = 7{,}519$ for the 1,358 changed facts).
@@ -232,7 +235,8 @@ Each epoch contains those $n$ closed-book examples and one text example per new 
 We train for four epochs, which costs 28.5\% of retraining in FLOPs (Table~\ref{tab:methods}).
 
 \note{2문단: 이 방법이 새롭지 않다는 것을 우리가 먼저 말한다. experience replay와 같은 계열임을 밝히고, 이 논문이 묻는 것은 방법이 아니라 ``기억 모델의 정정에 무엇이 필요한가''라는 것을 다시 묶는다. 이렇게 먼저 밝혀야 심사자가 새로움을 방법에서 찾다가 실망하지 않는다.}
-This is experience replay \citep{rolnick2019replay} applied to a memory model, and we do not claim it as a new learning algorithm.
+This is experience replay \citep{rolnick2019replay} applied to a memory model; in continual knowledge learning the same recipe, training on new data mixed with old data, is known as Mix-Review \citep{he2021mixreview} and serves as a baseline \citep{jang2022ckl,jang2022temporalwiki}.
+We do not claim it as a new learning algorithm.
 What we study is whether it suffices for correcting memorized facts, and how it compares with the alternatives above at the same cost.
 
 \begin{table*}[t]
@@ -246,12 +250,12 @@ Strategy & Starts from & Trains on (per epoch) & Epochs & FLOPs & Examples \\
 Reading, no retraining & pretrained or $\theta_0$ & -- & 0 & 0\% & 0 \\
 Fine-tuning on the changes & $\theta_0$ & changed facts: $n$ closed-book, $n$ reading, $|E|$ text & 4 & 17.5\% & 65,584 \\
 Merging (MeMo) & pretrained; merged into $\theta_0$ & same as above & 6 & 26.3\% & 98,376 \\
-Continued training & $\theta_0$ & same counts as ours, facts drawn uniformly from $F_1$ & 4 & 28.5\% & 131,168 \\
-Correction with replay (ours) & $\theta_0$ & changed facts: $n$ closed-book, $|E|$ text; unchanged facts ($K$): $2n$ closed-book, $|E|$ text; $n$ reading over $F_1$ & 4 & 28.5\% & 131,168 \\
+Continued training & $\theta_0$ & same counts as the next row, facts drawn uniformly from $F_1$ & 4 & 28.5\% & 131,168 \\
+Correction with replay & $\theta_0$ & changed facts: $n$ closed-book, $|E|$ text; unchanged facts ($K$): $2n$ closed-book, $|E|$ text; $n$ reading over $F_1$ & 4 & 28.5\% & 131,168 \\
 Retraining from scratch & pretrained & all of $F_1$: every closed-book example, as many reading, one text per fact & 6 & 100\% & 374,922 \\
 \bottomrule
 \end{tabular}
-\caption{What each update strategy trains on, for the 1,000-edit setting ($|E| = 1{,}358$ changed facts, $n = 7{,}519$ closed-book examples of them). FLOPs are relative to retraining from scratch. Merging with a fine-tuned copy (\citealp{wikibigedit}) costs the same as fine-tuning on the changes.}
+\caption{What each update strategy trains on, for the 1,000-edit setting ($|E| = 1{,}358$ changed facts, $n = 7{,}519$ closed-book examples of them). FLOPs are relative to retraining from scratch. Merging with a fine-tuned copy (\citealp{wikibigedit}) costs the same as fine-tuning on the changes. Correction with replay is the Mix-Review recipe \citep{he2021mixreview}.}
 \label{tab:methods}
 \end{table*}
 
@@ -285,7 +289,7 @@ Hop accuracy measures the memory alone; the gap between the two shows what the e
 \note{4문단: 학습 설정과 통계. seed가 하나라는 것을 숨기지 않는다. 구간을 어떻게 구했는지 적는다. 구간이 0을 걸치는 비교를 5절에서 ``차이 없음''으로 읽을 근거가 이 문단이다.}
 \paragraph{Training and statistics.}
 All training uses full fine-tuning with AdamW (learning rate $2\times10^{-5}$, no weight decay), batch size 16, a cosine schedule with 30 warm-up steps, and batches of examples of similar length.
-Every row uses seed 0; \tbd{seed 1 for ours, continued training and fine-tuning on the changes}.
+Every row uses seed 0; \tbd{seed 1 for correction with replay, continued training and fine-tuning on the changes}.
 For differences between two rows we report 95\% confidence intervals (CI) from a paired bootstrap over test cases with 2,000 resamples.
 
 \section{Results}
@@ -310,11 +314,11 @@ Merging, $\alpha=0.5$ & 5.3 & 95.7 & 24.4 & 97.4 & 26.3\% & 98,376 \\
 Merging with fine-tuned copy, $\alpha=0.25$ & 2.9 & 97.7 & 18.3 & 98.8 & 17.5\% & 65,584 \\
 Merging with fine-tuned copy, $\alpha=0.5$ & 24.3 & 95.7 & 49.3 & 97.5 & 17.5\% & 65,584 \\
 Fine-tuning on the changes & 78.0 & 36.0 & 90.8 & 54.3 & 17.5\% & 65,584 \\
-Continued training, matched & \tbdc & \tbdc & \tbdc & \tbdc & 28.5\% & 131,168 \\
-Correction with replay (ours) & 97.4 & 97.4 & 99.7 & 98.8 & 28.5\% & 131,168 \\
+Continued training, matched & 96.9 & 97.3 & 99.7 & 98.5 & 28.5\% & 131,168 \\
+Correction with replay & 97.4 & 97.4 & 99.7 & 98.8 & 28.5\% & 131,168 \\
 Retraining from scratch & 96.8 & 98.0 & 99.8 & 99.2 & 100\% & 374,922 \\
 \midrule
-Ours, reading & 97.6 & 98.0 & 99.6 & 98.2 & 28.5\% & 131,168 \\
+Correction with replay, reading & 97.6 & 98.0 & 99.6 & 98.2 & 28.5\% & 131,168 \\
 Retraining, reading & 97.8 & 99.1 & 99.5 & 99.4 & 100\% & 374,922 \\
 \bottomrule
 \end{tabular}
@@ -337,8 +341,12 @@ Retraining from scratch reaches 96.8\% and 98.0\%; the difference on edited case
 The correction costs 28.5\% of retraining in FLOPs and took 19 minutes against 52 minutes on one GPU.
 Without replay, fine-tuning on the changes learns them (78.0\% edited, 90.8\% of edited hops) but the memory loses most of what did not change (36.0\% unedited).
 
-\note{3문단: 가장 강한 기준선과의 비교. 결과에 따라 문장이 둘 중 하나가 된다. (가) 차이가 없으면: ``바뀐 것을 고르는 것보다 이어서 학습하는 것 자체가 중요하다''고 쓰고, 그 경우 우리 방법의 장점은 5.4--5.6에서 찾는다. (나) 차이가 있으면: 크기와 구간. 지금 있는 근거는 예시 수만 맞춘(FLOPs 35\%) 행의 96.4\%다. 이 행은 FLOPs가 다르므로 같은 비용 비교에 쓰지 않고, 이 문단에서 참고로만 언급할지 정한다.}
-\tbd{Continued training on the updated collection with matched FLOPs and data: edited/unedited accuracy and the paired difference to ours. An earlier run that matched only the number of examples, and therefore used 35.0\% of retraining FLOPs, reached 96.4\% and 97.4\%, 1.0 point below ours on edited cases (95\% CI of the difference $[-0.2, +2.1]$).}
+\note{3문단: 가장 강한 기준선과의 비교. [결과가 나와 채움, 12월 1일 22:43 KST의 실험 판정] 미리 적어 둔 두 갈래 가운데 (가) ``차이가 없다''가 됐다. 그래서 문장을 ``바뀐 것을 골라 학습하는 것보다, 바뀐 것과 안 바뀐 것을 함께 이어서 학습하는 것 자체가 중요하다''로 쓴다. 이 결과로 abstract와 1절의 주장이 바뀌었다(우리 방법이 낫다는 말을 하지 않는다). 두 기억 모두 바뀐 단계를 99.7\% 맞혀서 이 예산에서는 가를 수 없다는 이유를 같이 적는다. FLOPs나 예시 수 하나만 맞춘 앞선 두 행은 각주로 남긴다. 그 행들이 나온 순서(예시 수 → FLOPs → 둘 다)를 숨기면 독자가 ``맞추는 방식을 바꿔 가며 유리한 쪽을 골랐다''고 의심할 수 있다.}
+The strongest baseline is continued training on a uniform sample of all current facts with the same FLOPs and the same number of closed-book, reading and text examples.
+It reaches 96.9\% on edited and 97.3\% on unedited cases.
+Correction with replay is ahead by $+0.5$ points on edited cases (95\% CI $[-0.5, +1.5]$) and $+0.1$ on unedited cases ($[-0.3, +0.6]$), so the two cannot be told apart.\footnote{Two earlier runs matched only one quantity: as many examples as correction with replay but 23\% more FLOPs (96.4\% and 97.4\%), and the same FLOPs with 19\% fewer examples (96.9\% and 97.6\%). The example-matched run came first; we designated the run matched in both FLOPs and data as the primary comparison before the results of it and of the FLOPs-matched run were available.}
+Both memories answer 99.7\% of the changed hops.
+At this budget, then, what corrects the memory is training on changed and unchanged facts together; singling out the changed facts, rather than sampling all current facts uniformly, makes no measurable difference.
 
 \note{5.1 끝의 길잡이 문장(비평 2 반영). 5.1은 표 전체를 먼저 보이므로 abstract와 1절의 순서(안 되는 것 둘 → 되는 것 하나)와 반대다. 다음 두 절이 왜 실패만 따로 다루는지를 한 문장으로 잇는다.}
 The next two subsections examine why the two cheapest updates fail, reading (\S\ref{sec:read}) and merging (\S\ref{sec:merge}); \S\ref{sec:budget}--\S\ref{sec:batches} then test how far the comparison between weight updates holds as the budget, the share of changed facts and the arrival of edits vary.
@@ -387,7 +395,7 @@ Correction with replay keeps both at 97.4\% and uses 11 percentage points more o
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{figures/fig_merge.pdf}
-\caption{Multi-hop accuracy on edited (x) and unedited (y) cases. Interpolating the outdated memory with a copy fine-tuned on the changes moves it between not learning the edits ($\alpha=0$) and forgetting the rest ($\alpha=1$); MeMo-style merging stays near $\alpha=0$. Correction with replay and retraining overlap at the top right. Dashed lines connect measured interpolation weights; points between them were not measured. \tbd{add continued training (matched).}}
+\caption{Multi-hop accuracy on edited (x) and unedited (y) cases. Interpolating the outdated memory with a copy fine-tuned on the changes moves it between not learning the edits ($\alpha=0$) and forgetting the rest ($\alpha=1$); MeMo-style merging stays near $\alpha=0$. Correction with replay and retraining overlap at the top right. Matched continued training (96.9, 97.3) also lies there. Dashed lines connect measured interpolation weights; points between them were not measured.}
 \label{fig:merge}
 \end{figure}
 
@@ -398,7 +406,7 @@ Correction with replay keeps both at 97.4\% and uses 11 percentage points more o
 \note{1문단: 설계. 왜 비용을 낮추는가(28.5\%에서 두 방법 모두 바뀐 단계를 99.5\% 넘게 맞혀 천장에 붙었으므로, 차이가 있다면 학습이 모자랄 때 보일 것). 네 수준을 무엇으로 바꿨는지(복습 배수와 epoch). 결과는 TBD.}
 At 28.5\% of retraining FLOPs both correction with replay and continued training answer over 99.5\% of the changed hops, so their multi-hop accuracies sit near the ceiling that the executive allows (\S\ref{sec:executive}).
 If targeting the changes matters, it should show when training is scarce.
-We vary the budget by the replay ratio and the number of epochs, giving 5.8\%, 11.6\%, 28.5\% and 32.8\% of retraining FLOPs, and pair each point of our method with continued training at the same FLOPs and data.
+We vary the budget by the replay ratio and the number of epochs, giving 5.8\%, 11.6\%, 28.5\% and 32.8\% of retraining FLOPs, and pair each point of correction with replay with continued training at the same FLOPs and data.
 \tbd{Figure: accuracy vs.\ FLOPs for both methods; one paragraph on where they differ.}
 
 \subsection{When More of the Memory Changes}
@@ -410,7 +418,7 @@ Correction is attractive when a small share of the memory changes; when most of 
 We repeat the comparison on the benchmark's other official splits with 100, 3,000 and 6,334 edits, in which 4\%, 49\% and 62\% of the memorized facts change (Table~\ref{tab:share}).
 Each split has its own cases and facts, so each starts from its own memorized $\theta_0$.
 Without correction, these memories again answer about 2\% of the edited cases (2.1\% and 2.0\% for 3,000 and 6,334 edits) and about 98\% of the unedited ones.
-\tbd{Results for ours, continued training and retraining in each split; where retraining becomes the better use of compute.}
+\tbd{Results for correction with replay, continued training and retraining in each split; where retraining becomes the better use of compute.}
 
 \begin{table}[t]
 \centering
@@ -459,11 +467,10 @@ With the corrected memory, such turns occur in 13.6\% of the edited questions an
 They appear in 240 of the 370 edited questions that the executive missed although the memory answered every gold sub-question of the case.
 On counterfactual edits, then, the executive's own knowledge limits multi-hop accuracy whatever the memory does.
 
-\note{3문단: 두 기억을 견줄 때의 실제 예. 예시 수만 맞춘 이어서 학습과 우리 방법이 1.0점 차이였을 때, 한쪽만 맞힌 36개 가운데 30개는 두 기억 모두 단계를 다 맞혔다. 같은 FLOPs로 맞춘 행이 나오면 그 행으로 다시 센다(TBD). 결론: 이 정도로 고쳐진 기억끼리는 여러 단계 정답률 1--2점 차이를 기억의 차이로 읽지 않고, 단계별 정답률을 함께 본다.}
+\note{3문단: 두 기억을 견줄 때의 실제 예. FLOPs와 데이터를 맞춘 이어서 학습으로 다시 셌다(앞서 예시 수만 맞춘 행으로 센 36개 가운데 30개와 같은 모양). 결론: 이 정도로 고쳐진 기억끼리는 여러 단계 정답률 1--2점 차이를 기억의 차이로 읽지 않고, 단계별 정답률을 함께 본다.}
 This matters when comparing two good memories.
-Between our method and the example-matched continued training run of \S\ref{sec:main}, 36 edited cases were answered by only one of the two; in 30 of them both memories answered every gold sub-question correctly, so the executive, not the memory, made the difference.
+Between correction with replay and matched continued training, 27 edited cases were answered by only one of the two (16 and 11); in 23 of them both memories answered every gold sub-question correctly, so the executive, not the memory, made the difference.
 We therefore read multi-hop differences of one or two points between corrected memories as noise and report hop accuracy alongside.
-\tbd{Redo this count with the FLOPs-and-data-matched continued training run.}
 
 \section{Related Work}
 \note{관련 연구를 1절 바로 뒤가 아니라 여기 둔 이유. 1절이 최소한의 위치 잡기(MeMo, 지식 편집, 찾아 읽기)를 이미 하고, 나머지 연구(지식 충돌, model merging, replay)는 5절의 결과를 본 뒤에야 왜 관련되는지가 보인다. 예를 들어 지식 충돌 연구는 5.2의 결과를 본 독자에게 바로 읽힌다. 심사에서 앞으로 옮기라는 말이 나오면 옮긴다. 묶음: 기억을 weight에 두는 연구, 지식 편집, 이어서 학습과 replay, 문맥과 weight의 지식 충돌, model merging, 기억 벤치마크.}
@@ -507,7 +514,7 @@ Contract Memory Compiler \citep{cmc2026} derives a streaming benchmark, MQuAKE-M
 \note{1문단: 세 문장으로 결과를 다시 묶는다(읽기로는 안 된다, 합치기로는 안 된다, replay로 고치면 다시 외우기만큼 싸게 된다). 2문단: 다음 일. TBD 결과에 따라 문장을 고른다.}
 In a Memory-as-a-Model system on MQuAKE-Remastered, keeping memorized facts correct after they changed required updating the memory's weights.
 Giving the outdated memory the new facts to read did not suffice, because it often answered with its memorized values, and linearly merging in a separately trained memory left the old answers dominant.
-Fine-tuning on the changed facts while replaying the unchanged ones brought both edited and unedited accuracy to the level of retraining from scratch at about a quarter of its training FLOPs.
+Fine-tuning on the changed facts while replaying the unchanged ones brought both edited and unedited accuracy to the level of retraining from scratch at about a quarter of its training FLOPs, and so did uniform continued training on all current facts with the same FLOPs and data.
 \tbd{Next steps, chosen from the results of \S\ref{sec:budget}--\S\ref{sec:batches}: e.g., corrections that keep arriving, detecting changes without being told (Appendix~\ref{app:earlier}), larger memories, and real document changes.}
 
 \section*{Limitations}
@@ -558,11 +565,11 @@ Strategy & Closed-book & Reading & Text & Epochs \\
 \midrule
 Retraining & 28,673 & 28,673 & 5,141 & 6 \\
 Changes only & 7,519 & 7,519 & 1,358 & 4 \\
-Ours & 22,557 & 7,519 & 2,716 & 4 \\
+Replay & 22,557 & 7,519 & 2,716 & 4 \\
 Continued & 22,557 & 7,519 & 2,716 & 4 \\
 \bottomrule
 \end{tabular}
-\caption{Training examples per epoch, 1,000-edit setting. Ours: 7,519 closed-book examples of changed facts plus 15,038 of unchanged facts; text of the 1,358 changed facts plus 1,358 unchanged facts. Continued training draws the same counts uniformly from $F_1$. Retraining has 5,141 text examples: the 5,186 facts minus the 45 with no question (\S\ref{sec:memorize}).}
+\caption{Training examples per epoch, 1,000-edit setting. Correction with replay: 7,519 closed-book examples of changed facts plus 15,038 of unchanged facts; text of the 1,358 changed facts plus 1,358 unchanged facts. Continued training draws the same counts uniformly from $F_1$. Retraining has 5,141 text examples: the 5,186 facts minus the 45 with no question (\S\ref{sec:memorize}).}
 \label{tab:counts}
 \end{table}
 
@@ -597,7 +604,7 @@ C(T) = {}& 6NT + 3\cdot 6\cdot 2\cdot 2048\,T^2 \\
 where $N = 752{,}393{,}024$ is the number of weights used in matrix multiplications (the input embedding is tied to the output layer and counted once).
 The second term covers the 6 full-attention layers (8 query heads of dimension 256, causal, so an average context of $T/2$ for $QK^\top$ and $AV$); the third covers the 18 gated delta rule layers (16 heads, key and value dimension 128, chunks of 64 tokens).
 The last two terms add 2.2\% to the first for a 30-token example and 3.0\% for a 300-token example.
-Matching strategies by the number of examples would have been misleading: an earlier continued-training run with as many examples as ours drew more of the long reading examples and used 23\% more FLOPs.
+Matching strategies by the number of examples would have been misleading: an earlier continued-training run with as many examples as correction with replay drew more of the long reading examples and used 23\% more FLOPs.
 
 \section{Is a 0.8B Memory Model a Reasonable Testbed?}
 \label{app:musique}
