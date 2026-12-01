@@ -776,6 +776,43 @@ def agree_point(name):
             a_[3], a_[4], (a_[5] or 0) + (r_[5] or 0))
 
 
+def v34_rule_chart():
+    """같은 기억으로 (1) 혼자 답하기, (2) 쪽지와 함께 답하기, (3) 규칙. 기억마다 세 점을 잇는다."""
+    mems = [("ρ=0.75", "mixr_rho0.75_s0.5_readappend"), ("ρ=0.5", "mix_s0.5_readappend"), ("ρ=0.25", "mixr_rho0.25_s0.5_readappend"),
+            ("ρ=0", "mixr_rho0_s0.5_readappend"), ("복습 없이", "ft_s0.5_readappend"), ("MeMo식", "uniform_s0.5_readappend")]
+    items = []
+    for lab, n in mems:
+        d = s17(n)
+        r3 = agree_point(n)
+        if not d or not r3:
+            continue
+        a_, r_ = v3x_point(d, "dev"), v3x_point(d, "dev_read_append")
+        items.append((lab, (a_[0], a_[1]), (r_[0], r_[1]), (r3[0], r3[1])))
+    if not items:
+        return ""
+    W, H, L, R, T, B = 640, 320, 46, 24, 26, 42
+    xr, yr = (0, 90), (55, 90)
+    X = lambda x: L + (W - L - R) * (x - xr[0]) / (xr[1] - xr[0])
+    Y = lambda y: T + (H - T - B) * (1 - (y - yr[0]) / (yr[1] - yr[0]))
+    g = ""
+    for v in range(55, 91, 5):
+        g += f'<line x1="{L}" x2="{W - R}" y1="{Y(v):.1f}" y2="{Y(v):.1f}" class="gl"/><text x="{L - 6}" y="{Y(v) + 4:.1f}" class="ax" text-anchor="end">{v}</text>'
+    for v in range(0, 91, 10):
+        g += f'<text x="{X(v):.1f}" y="{H - B + 16}" class="ax" text-anchor="middle">{v}</text>'
+    g += f'<text x="{(L + W - R) / 2:.0f}" y="{H - 4}" class="ax" text-anchor="middle">들어온 달의 새 답 (%, 두 달 평균, 오른쪽이 좋음)</text><text x="{L}" y="12" class="ax">다른 사실의 유지 (%, 2달 뒤, 위가 좋음)</text>'
+    for lab, a, r, u in items:
+        g += f'<polyline points="{X(a[0]):.1f},{Y(a[1]):.1f} {X(r[0]):.1f},{Y(r[1]):.1f} {X(u[0]):.1f},{Y(u[1]):.1f}" fill="none" stroke="var(--ink2)" stroke-width="1" stroke-dasharray="3 3" opacity="0.6"/>'
+        g += f'<circle class="pt s1" cx="{X(a[0]):.1f}" cy="{Y(a[1]):.1f}" r="4.5" fill-opacity="0.35"><title>(paper) {E(lab)} 기억 혼자: 새 답 {a[0]}%, 유지 {a[1]}%</title></circle>'
+        g += f'<rect class="pt s1" x="{X(r[0]) - 4.5:.1f}" y="{Y(r[1]) - 4.5:.1f}" width="9" height="9"><title>(paper) {E(lab)} 기억 + 읽기: 새 답 {r[0]}%, 유지 {r[1]}%</title></rect>'
+        g += f'<circle class="pt s2" cx="{X(u[0]):.1f}" cy="{Y(u[1]):.1f}" r="5"><title>(ours) {E(lab)} 기억 + 규칙: 새 답 {u[0]}%, 유지 {u[1]}%</title></circle>'
+        g += f'<text x="{X(a[0]):.1f}" y="{Y(a[1]) + 17:.1f}" class="dl" text-anchor="middle">{E(lab)}</text>'
+    leg = ('<span class="lgi"><i class="sw s1" style="opacity:.4"></i>(paper) 기억 혼자 (속이 빈 원, 아래에 기억 이름)</span><span class="lgi"><i class="sw s1"></i>(paper) 같은 기억 + 쪽지 읽기 (네모)</span>'
+           '<span class="lgi"><i class="sw s2"></i>(ours) 같은 기억 + 규칙 (주황 원)</span>')
+    return f"""<div class="card"><h2>같은 기억을 세 가지로 쓸 때: 혼자 답하기, 쪽지를 읽고 답하기, 규칙 (작은 처음 기억, 배수 0.5, 두 달, 개발용)</h2>
+      <div class="sub">점선은 같은 기억의 세 점을 잇는다. 기억은 Mix-review의 복습 몫 ρ, 복습 없이 고치기, 고르게 다시 학습(MeMo식)이고, 모두 학습 FLOPs 1.94 ~ 1.95×10<sup>15</sup>(0.7% 안), 학습 예시 5,476 ~ 5,503개다. 쪽지는 옛 문장이 남은 저장소에서 BM25로 찾은 5개다. 질문당 추론 FLOPs는 혼자 8.6×10<sup>10</sup>, 읽기 3.45×10<sup>11</sup>, 규칙 4.3×10<sup>11</sup>(두 번 묻기). 쪽지를 읽으면 어느 기억이든 유지가 82 ~ 85%로 오르고, 규칙은 거기서 새 답을 기억 혼자보다도 높인다. 복습이 적은 기억일수록 규칙의 점이 오른쪽에 있다. 개발용 결과를 보고 만든 규칙이라 판정은 v3.5(시험용)로 한다</div>
+      <div class="legend">{leg}</div><div class="chart"><svg viewBox="0 0 {W} {H}" role="img" aria-label="기억 혼자, 기억 + 읽기, 규칙의 새 답과 유지">{g}</svg></div></div>"""
+
+
 def v3x_reading():
     """v3.2 ~ v3.3: 고친 기억이 옛 문장이 남은 저장소에서 찾은 문장 5개를 읽고 답한다."""
     def rd(name):
@@ -910,7 +947,7 @@ def v30_tab():
     v31_html = f"""<div class="card"><h2>v3.1 우리 방법의 후보 (작은 처음 기억, 예산 배수 0.5, 처음 두 달, 개발용 질문)</h2>
       <div class="sub">모든 행의 학습 예시 수가 같고 FLOPs는 0.5% 안에서 같다(후보 B는 물어보는 추론 FLOPs까지 넣어 맞춘다). 후보가 남으려면 들어온 달의 새 답이 Mix-review보다 높고 두 유지가 1점 넘게 낮지 않거나, 유지가 높고 새 답이 1점 넘게 낮지 않아야 한다(결과 전에 정함). 남은 후보만 정식 처음 기억, 여섯 달, 시험용 질문, seed 3개로 판정한다</div>
       <div class="tw"><table class="rt"><thead><tr><th>방법</th><th>학습 FLOPs<br><span class="sm">두 달 합</span></th><th>학습 데이터<br><span class="sm">예시 수</span></th><th>들어온 달의 새 답<br><span class="sm">두 달 평균</span></th><th>아직 안 바뀐 사실의 옛 값<br><span class="sm">2달 뒤</span></th><th>바뀌지 않은 사실<br><span class="sm">2달 뒤</span></th><th>상태</th></tr></thead><tbody>{v31}</tbody></table></div></div>"""
-    v31_html += v3x_frontier() + v3x_reading()
+    v31_html += v3x_frontier() + v3x_reading() + v34_rule_chart()
     html_ = f"""<section id="t-v3.0" class="tab" hidden>
     <div class="card"><div class="vh"><span class="vbadge">v3.0</span> {chip(st)}</div><h2>실제 Wikipedia 변경이 달마다 들어올 때 (HoH-QA)</h2>
       <p class="lead"><b>보고 싶은 것.</b> 먼저 이 무대에 방법을 가를 여지가 있는지 본다(문 열기 조건). 있으면 기준선끼리 견줘 우리 방법이 넘을 기준선을 정하고, 그다음 우리 방법의 후보를 하나씩 더한다.</p>
