@@ -341,6 +341,7 @@ def evaluate(mem, facts, m, split, notes_fn=None):
     for f, a in zip(ev, ans):
         if f["kind"] == "filler":
             r["filler"].append(whole(a, f["a"]))
+            r["filler_num" if f["num"] else "filler_text"].append(whole(a, f["a"]))
             continue
         new, old = whole(a, f["a"]), whole(a, f["a_old"])
         if f["month"] <= m:
@@ -422,6 +423,14 @@ def stage_stream(args):
                 return (mem.rng.sample(pc, min(len(pc), n_new)) + [nc[i % len(nc)] for i in mem.rng.sample(range(max(h, len(nc))), h)] + mem.rng.sample(kc, n_rep - h) +
                         [mem.read1(packet + kept) for _ in range(n_r)] + [mem.text1(t) for t in mem.rng.sample(packet, min(len(packet), n_t))] +
                         [mem.text1(t) for t in mem.rng.sample(nbr, min(len(nbr), n_t // 2))] + [mem.text1(t) for t in mem.rng.sample(kept, n_t - min(len(nbr), n_t // 2))])
+        elif args.method == "typ":   # (ours 후보 C) 잘 잊히는 종류(숫자 답)를 먼저 복습: 복습 몫의 절반을 숫자 답인 사실에 쓴다
+            numk = [t for t in kept if is_num(mem.qa[t]["a"])]
+            def build():
+                pc, kc, nc = mem.closed(packet), mem.closed(kept), mem.closed(numk)
+                h = n_rep // 2
+                return (mem.rng.sample(pc, min(len(pc), n_new)) + mem.rng.sample(nc, h) + mem.rng.sample(kc, n_rep - h) +
+                        [mem.read1(packet + kept) for _ in range(n_r)] + [mem.text1(t) for t in mem.rng.sample(packet, min(len(packet), n_t))] +
+                        [mem.text1(t) for t in mem.rng.sample(numk, n_t // 2)] + [mem.text1(t) for t in mem.rng.sample(kept, n_t - n_t // 2)])
         elif args.method == "adapt":   # (ours 후보 B) 예산을 둘로 나눠, 앞 절반 뒤에 물어보고 아직 틀리는 사실에 뒤 절반을 쓴다
             build = "adapt"
         else:
@@ -458,7 +467,7 @@ def stage_stream(args):
                 e2, t2, f2 = mem.fit(lambda: match_flops(mem, mixb(wrong, 0.5), tgt / 2 - probe_fl, pw), E)
                 ex, tk, fl = e1 + e2, t1 + t2, f1 + f2
             else:
-                pool = {"mix": pc_all, "ft": pc_all, "nbr": pc_all, "uniform": lambda: mem.closed1(*(lambda t: (t, mem.rng.choice(mem.qa[t]["qs"])))(mem.rng.choice(allf)))}[args.method]
+                pool = {"mix": pc_all, "ft": pc_all, "nbr": pc_all, "typ": pc_all, "uniform": lambda: mem.closed1(*(lambda t: (t, mem.rng.choice(mem.qa[t]["qs"])))(mem.rng.choice(allf)))}[args.method]
                 ex, tk, fl = mem.fit(lambda: match_flops(mem, build(), tgt, pool), E)
         row = {"month": m, "examples": ex, "tokens": tk, "flops": fl, "probe_flops": probe_fl if build else 0}
         for sp in ("dev", "test") if args.both_splits else (args.split,):
