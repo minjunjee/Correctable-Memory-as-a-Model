@@ -53,6 +53,14 @@ In this setting, keeping a memory model correct requires updating its weights, a
 \section{Introduction}
 \note{1절의 일은 독자를 ``외운 기억은 고쳐야 한다''는 문제 앞에 세우는 것이다. 문단 순서: 구도가 왜 매력적인가 → 사실이 바뀌면 무엇이 깨지는가(구체적인 예 하나) → 떠오르는 해법 셋과 각각이 왜 의심스러운가, 그리고 그 빈틈을 잰 연구가 없다 → 우리가 한 일 → 나온 것 → 기여 목록. 예는 MQuAKE의 실제 사례 하나(The French Lieutenant's Woman의 저자가 바뀌어 ``저자의 국적'' 질문의 답이 바뀌는 것)를 끝까지 쓴다. 같은 예를 그림 1과 3절에서도 다시 쓰면 독자가 새 예를 익힐 필요가 없다.}
 
+\begin{figure*}[t]
+\centering
+\fbox{\parbox{0.95\textwidth}{\centering\small\color{orange}[TBD Figure 1, overview. Left: the memory memorizes $F_0$ (``The author of The French Lieutenant's Woman is John Fowles.''). Middle: an edit arrives (John Fowles $\rightarrow$ William Gibson) and an update strategy produces $\theta_1$; strategies shown as arrows labeled with their FLOPs. Right: the executive asks ``Who is the author ...?'' then ``What is the country of citizenship of William Gibson?'' and answers United States of America; the outdated memory answers John Fowles and the chain ends in United Kingdom.]\vspace{5em}}}
+\caption{Correcting a memory model. \tbd{caption after the drawing.}}
+\label{fig:overview}
+\end{figure*}
+
+\note{그림 1을 1절 맨 앞에 두는 이유: 첫 쪽 위에 오는 그림이 독자가 가장 먼저 보는 것이라, 구도(외우기 → 편집 → 고치기 → 한 단계씩 묻기)와 실행 예를 한 장에 보여 준다. 1절 2문단의 예와 같은 예를 쓴다.}
 \note{1문단: 구도 소개. 독자가 MeMo를 모른다고 보고, 세 부품(묻는 큰 모델, 외운 작은 모델, 둘 사이의 짧은 질문과 답)을 한 문단에 다 보인다. 이 구도가 왜 매력적인지는 한 문장만 쓴다. 매력을 길게 쓰면 ``그래서 무엇이 문제인가''가 늦게 나온다. MeMo의 성능 숫자는 논문 표와 대조하기 전이라 넣지 않는다.}
 Language models answer many questions from knowledge stored in their weights, but that knowledge is fixed at training time.
 Memory-as-a-Model \citep[MeMo;][]{memo} gives this knowledge its own model.
@@ -217,13 +225,14 @@ What we study is whether it suffices for correcting memorized facts, and how it 
 \begin{table*}[t]
 \centering
 \small
-\begin{tabular}{llllrr}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{l p{2.3cm} p{4.9cm} rrr}
 \toprule
 Strategy & Starts from & Trains on (per epoch) & Epochs & FLOPs & Examples \\
 \midrule
 Reading, no retraining & pretrained or $\theta_0$ & -- & 0 & 0\% & 0 \\
 Fine-tuning on the changes & $\theta_0$ & $E$: closed-book $n$, reading $n$, text $|E|$ & 4 & 17.5\% & 65,584 \\
-Merging (MeMo) & pretrained, then averaged with $\theta_0$ & same as above & 6 & 26.3\% & 98,376 \\
+Merging (MeMo) & pretrained; merged into $\theta_0$ & same as above & 6 & 26.3\% & 98,376 \\
 Continued training & $\theta_0$ & same counts as ours, facts drawn uniformly from $F_1$ & 4 & 28.5\% & 131,168 \\
 Correction with replay (ours) & $\theta_0$ & $E$: closed-book $n$, text $|E|$; $K$: closed-book $2n$, text $|E|$; reading $n$ over $F_1$ & 4 & 28.5\% & 131,168 \\
 Retraining from scratch & pretrained & $F_1$: all closed-book, as many reading, one text per fact & 6 & 100\% & 374,922 \\
@@ -557,9 +566,10 @@ Qwen3.5-9B receives \texttt{Sentence: <fact>} followed by: ``This sentence state
 \note{행렬 곱, full attention 6층, gated delta rule 18층을 각각 어떻게 셌는지. 예시 수로 맞췄을 때 토큰이 23\% 달랐던 일.}
 \note{식 하나와 각 항의 뜻. 그다음 예시 수로 맞추면 왜 틀리는지를 실제로 일어난 숫자(23\%)로.}
 For an example of $T$ tokens we count training FLOPs as three times the forward FLOPs:
-\begin{equation*}
-C(T) = 6NT + 3\cdot 6 \cdot 2\,T^2 \cdot 2048 + 3\cdot 18\cdot 16\, T\,(6\cdot128^2 + 4\min(T,64)\cdot 128),
-\end{equation*}
+\begin{align*}
+C(T) &= 6NT + 3\cdot 6\cdot 2\cdot 2048\,T^2 \\
+&\quad + 3\cdot 18\cdot 16\,T\,\bigl(6\cdot 128^2 + 4\cdot 128\min(T,64)\bigr),
+\end{align*}
 where $N = 752{,}393{,}024$ is the number of weights used in matrix multiplications (the input embedding is tied to the output layer and counted once).
 The second term covers the 6 full-attention layers (8 query heads of dimension 256, causal, so an average context of $T/2$ for $QK^\top$ and $AV$); the third covers the 18 gated delta rule layers (16 heads, key and value dimension 128, chunks of 64 tokens).
 The last two terms add 2.2\% to the first for a 30-token example and 3.0\% for a 300-token example.
