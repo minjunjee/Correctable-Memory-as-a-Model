@@ -880,6 +880,16 @@ def v35_card():
       <tr><td class="nm2">{tag("(ours) v3.7: 근거 확인 규칙 + 9B 읽기 + 복습 없이 고친 0.8B 기억")}</td><td class="n">{o["new"]}%</td><td class="n">{o["old"]}%</td><td class="n">{o["ret"]}%</td><td class="n">{o["new_all_last"]}%</td></tr>
       <tr class="hl"><td class="nm2">{tag("(ours) 후보 J: 위와 같되 기억이 답하지 못한 질문만 날짜 붙은 쪽지로")}</td><td class="n big2">{j["new"]}%</td><td class="n">{j["old"]}%</td><td class="n">{j["ret"]}%</td><td class="n big2">{j["new_all_last"]}%</td></tr>
       </tbody></table></div><p class="note">{chip("ok" if SJ["판정"] == "남음" else "no")} 판정: {E(SJ["판정"])}. v3.7 (ours) 대비 여섯 달 뒤 전체 {dO["new_all_last"][0]:+} ({dO["new_all_last"][1]:+} ~ {dO["new_all_last"][2]:+}), 들어온 달 {dO["new"][0]:+} ({dO["new"][1]:+} ~ {dO["new"][2]:+}), 유지 {dO["ret"][0]:+}. 9B + 깨끗한 저장소(지울 문장을 안다고 가정, 75.3%)와 들어온 달의 새 답이 구별되지 않는다(-0.9, 구간 -3.1 ~ +1.4).</p></div>"""
+    SL = J(os.path.join(RUN17, "v315_summary.json"))
+    if SL:
+        l_, j_, dJ, dC = SL["L"], SL["J"], SL["vs_J"], SL["vs_clean"]
+        out += f"""<div class="card"><h2>v3.15 정식 판정: 후보 J에 날짜로 낡은 뒷받침 거르기를 더함 (후보 L)</h2>
+      <div class="sub">기억의 답을 담은 쪽지 문장보다 더 새 날짜이고 거의 같은(낱말 겹침 0.5 이상) 문장이 쪽지에 있으면, 그 뒷받침을 무시하고 9B의 날짜 붙은 읽기를 쓴다. 학습 없이 추론에서만 한다. 조건과 기억은 v3.7과 같다(학습 FLOPs 5.88×10<sup>15</sup>, 예시 약 16,600개, seed 3개). 기준(결과 전에 적음): 새 답이 (paper) 행 모두보다 높고, J보다 들어온 달이나 여섯 달 뒤 전체가 높으며(구간 0 위), 나머지와 유지가 1점 넘게 낮지 않다</div>
+      <div class="tw"><table class="rt"><thead><tr><th>방법</th><th>들어온 달의 새 답</th><th>옛 답만</th><th>유지</th><th>여섯 달 뒤 바뀐 사실 전체</th></tr></thead><tbody>
+      <tr><td class="nm2">{tag("(ours) 후보 J")}</td><td class="n">{j_["new"]}%</td><td class="n">{j_["old"]}%</td><td class="n">{j_["ret"]}%</td><td class="n">{j_["new_all_last"]}%</td></tr>
+      <tr class="hl"><td class="nm2">{tag("(ours) 후보 L: J + 날짜로 낡은 뒷받침 거르기")}</td><td class="n big2">{l_["new"]}%</td><td class="n">{l_["old"]}%</td><td class="n">{l_["ret"]}%</td><td class="n big2">{l_["new_all_last"]}%</td></tr>
+      <tr><td class="nm2">{tag("(paper) 9B + 깨끗한 저장소 읽기 (지울 문장을 안다고 가정한 참고값)")}</td><td class="n">75.3%</td><td class="n">0.7%</td><td class="n">77.7%</td><td class="n">75.1%</td></tr>
+      </tbody></table></div><p class="note">{chip("ok" if SL["판정"] == "남음" else "no")} 판정: {E(SL["판정"])}. L 대 J: 들어온 달 {dJ["new"][0]:+} ({dJ["new"][1]:+} ~ {dJ["new"][2]:+}), 여섯 달 뒤 전체 {dJ["new_all_last"][0]:+} ({dJ["new_all_last"][1]:+} ~ {dJ["new_all_last"][2]:+}). L 대 깨끗한 저장소: 들어온 달 {dC["new"][0]:+} ({dC["new"][1]:+} ~ {dC["new"][2]:+}), 유지 {dC["ret"][0]:+}, 여섯 달 뒤 전체 {dC["new_all_last"][0]:+} ({dC["new_all_last"][1]:+} ~ {dC["new_all_last"][2]:+}).</p></div>"""
     rt = J(os.path.join(RUN17, "train_retrain.json"))
     if rt:
         t = rt["eval"]["test"]
