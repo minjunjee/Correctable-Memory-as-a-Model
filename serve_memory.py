@@ -51,7 +51,7 @@ class Engine:
         self.pad = self.tok.pad_token_id if self.tok.pad_token_id is not None else self.tok.eos_token_id
         self.end = self.tok.convert_tokens_to_ids("<|im_end|>")
         self.model = None
-        if args.mode != "store":
+        if args.mode not in ("store", "idk"):
             self.model = AutoModelForCausalLM.from_pretrained(SLM, dtype=torch.bfloat16, device_map="cuda").eval()
             if args.ckpt != "base":
                 self.model.load_state_dict(torch.load(args.ckpt, map_location="cuda"))
@@ -92,6 +92,8 @@ class Engine:
     def answer(self, contents, temperature, max_new):
         a = self.args
         max_new = min(max_new, a.max_new)
+        if a.mode == "idk":   # 기억이 없는 경우의 기준선: 무엇을 물어도 모른다고 답한다. 묻는 모델이 혼자 아는 것만으로 답하게 된다
+            return ["I don't know."] * len(contents)
         if a.mode == "wrapper":
             return self.gen(self.model, [self.chat(c) for c in contents], temperature, max_new)[0]
         qs = [extract_question(c) for c in contents]
@@ -207,7 +209,7 @@ class Handler(BaseHTTPRequestHandler):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--ckpt", default="base")
-    ap.add_argument("--mode", default="wrapper", choices=["wrapper", "bare", "hybrid", "store", "read", "readfb"])
+    ap.add_argument("--mode", default="wrapper", choices=["wrapper", "bare", "hybrid", "store", "read", "readfb", "idk"])
     ap.add_argument("--mem_ckpt", default="")   # readfb에서 읽는 모델이 모른다고 할 때 답할, 외운 모델
     ap.add_argument("--port", type=int, default=4224)
     ap.add_argument("--k", type=int, default=3)

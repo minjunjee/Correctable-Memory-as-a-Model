@@ -118,6 +118,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("traces", nargs="+")
     ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--same_dir", action="store_true")   # 요약을 답 기록과 같은 폴더에 쓴다 (Claude가 물은 행: runs/exp14/hk/)
     args = ap.parse_args()
     du.HedgingVLLMJudge = ClaudeJudge   # MeMo의 채점 함수가 만드는 채점 모델을 Claude용으로 바꿔 끼운다
     for path in args.traces:
@@ -140,7 +141,7 @@ def main():
             for r in out["logged_output"][:3]:
                 print("RESULT   예:", r["score"], "|", str(r["actual_output"])[:70], "| 정답:", str(r["expected_output"])[:50], "| 이유:", str(r["reason"])[:110], flush=True)
             continue
-        dst = os.path.join(D, "runs", "exp14", "repro_claude", name)
+        dst = os.path.dirname(path) if args.same_dir else os.path.join(D, "runs", "exp14", "repro_claude", name)
         os.makedirs(dst, exist_ok=True)
         if d["errors"] or out["summary"]["total_evaluated"] != n:
             print("RESULT 실패한 요청이 있어 요약을 남기지 않는다:", line, flush=True)
