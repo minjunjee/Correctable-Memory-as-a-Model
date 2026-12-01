@@ -209,8 +209,10 @@ def stage_report(args):
     json.dump(res, open(os.path.join(ROOT, "results", "exp14_memo_musique.json"), "w"), indent=1)
     # 논문과 같은 조건의 실행이 남긴 채점 요약을 모은다. repro는 논문과 같은 채점(Gemini), repro_local은 채점 모델만 32B로 바꾼 임시 채점이다.
     # 12월 1일 10:40 KST부터 OpenRouter의 잔액이 없어 Gemini 채점이 막혔고, 그 뒤의 행은 임시 채점만 있다.
+    # repro_claude는 같은 답 기록을 Claude Haiku 5.5로 채점한 것이다 (judge_claude.py). 이것도 논문의 채점이 아니다.
     for sub, ref_key, out_name, label in [("repro", "memo15_q1000", "exp14_repro.json", "Gemini 채점"),
-                                          ("repro_local", "memo15_q500", "exp14_repro_local.json", "32B 임시 채점")]:
+                                          ("repro_local", "memo15_q500", "exp14_repro_local.json", "32B 임시 채점"),
+                                          ("repro_claude", "memo15_q500", "exp14_repro_claude.json", "Claude Haiku 5.5 채점")]:
         rep, base = {}, os.path.join(RUN, sub)
         for name in sorted(os.listdir(base)) if os.path.isdir(base) else []:
             for f in sorted(os.listdir(os.path.join(base, name))):

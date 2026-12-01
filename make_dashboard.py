@@ -239,6 +239,7 @@ def data():
         F.append({"chip": "부분", "state": "part", "t": "공개 벤치마크에서는 원 논문보다 위, 최고 기록보다 아래다", "b": txt})
     if E("exp14_repro_local.json"):
         L14 = J("exp14_repro_local.json")
+        C14 = J("exp14_repro_claude.json") if E("exp14_repro_claude.json") else {}
         g = lambda k: L14.get(k + "_q500")
         if g("memo15") and g("memo08_all_store") and g("ours_readfb"):
             ms, of = g("memo08_all_store"), g("ours_readfb")
@@ -250,11 +251,13 @@ def data():
                    f"MeMo가 공개한 1.5B 기억 모델은 {100 * g('memo15')['mean']:.1f}%다. MeMo와 같은 학습 자료를 0.8B에 외우게 하고, 문단을 찾아 읽는 0.8B를 그 앞에 두면 "
                    f"{' / '.join(str(x) + '%' for x in runs)}다" + (f" (평균 {100 * c['ours']:.1f}%)" if len(runs) > 1 else " (한 번 돌린 값)")
                    + f". MeMo와의 차이는 {sg(c['diff'])}점이고 95% 구간은 {sg(c['lo'])}에서 {sg(c['hi'])}다. "
-                   + (f"채점 모델 없이 최종 답에 정답이 글자로 들어 있는지만 세면 차이가 {sg(ms['vs_memo15_em']['diff'])}점이고 구간은 {sg(ms['vs_memo15_em']['lo'])}에서 {sg(ms['vs_memo15_em']['hi'])}다. "
-                      "두 방법을 함께 보면 MeMo의 1.5B와 적어도 같은 수준이고, 넘는지는 아직 말할 수 없다. " if ms.get("vs_memo15_em") else "")
+                   + (f"같은 답을 Claude Haiku 5.5로 채점하면 차이가 {sg(C14['memo08_all_store_q500']['vs_memo15']['diff'])}점(구간 {sg(C14['memo08_all_store_q500']['vs_memo15']['lo'])}에서 {sg(C14['memo08_all_store_q500']['vs_memo15']['hi'])})이고, "
+                      if C14.get("memo08_all_store_q500", {}).get("vs_memo15") else "")
+                   + (f"채점 모델 없이 최종 답에 정답이 글자로 들어 있는지만 세면 {sg(ms['vs_memo15_em']['diff'])}점(구간 {sg(ms['vs_memo15_em']['lo'])}에서 {sg(ms['vs_memo15_em']['hi'])})이다. "
+                      "셋을 함께 보면 MeMo의 1.5B와 적어도 같은 수준이고, 넘는다고는 말할 수 없다. " if ms.get("vs_memo15_em") else "")
                    + "다만 그 학습 자료의 80%는 시험 문항마다의 근거 문단끼리 묶어서 만든 것이라 실제로는 쓸 수 없다. "
                    f"그것 없이 만든 우리 쪽은 {100 * c2['ours']:.1f}%로 MeMo보다 {abs(100 * c2['diff']):.1f}점 낮다. "
-                   "채점 계정의 잔액이 떨어져 이 값들은 채점 모델만 Qwen2.5-32B로 바꾼 임시 채점이다. 원래의 채점(Gemini)보다 3점쯤 높게 나오고 행 사이의 차이는 같았다.")
+                   "논문의 채점(Gemini)은 채점 계정의 잔액이 떨어져 아직 하지 못했다. 위의 정답률은 채점 모델만 Qwen2.5-32B로 바꾼 임시 채점의 값이고, Gemini보다 3점쯤 높게 나온다.")
             F.append({"chip": "부분", "state": "part", "t": "MuSiQue에서 MeMo와 같은 조건으로: 같은 자료를 쓰면 MeMo 1.5B와 같거나 조금 높고, 시험 문항 정보 없이는 낮다", "b": txt})
     F.append({"chip": "안 됨", "state": "no", "t": "다 외운 문장을 저장소에서 지우는 일은 못 한다",
               "b": "정말 외웠는지 확인할 믿을 만한 시험이 없다. 우리가 만든 시험 문제에는 91%를 맞히지만 남이 쓴 질문에는 47%만 맞힌다."})
@@ -314,6 +317,7 @@ def data():
                     gem["memo15"] = p1(v["vs_memo15"]["memo15"])
                 continue
             mu["repro"].append({"name": labels.get(v["name"], v["name"]), "nq": v["n_questions"], "runs": runs, "mean": round(sum(runs) / len(runs), 1)})
+        cla = J("exp14_repro_claude.json") if E("exp14_repro_claude.json") else {}
         if E("exp14_repro_local.json"):
             loc = J("exp14_repro_local.json")
             for k, v in loc.items():
@@ -322,6 +326,10 @@ def data():
                 mu["pairs"].append({"name": labels.get(v["name"], v["name"]), "runs": runs, "ours": round(sum(runs) / len(runs), 1), "ref": v["name"] == "memo15",
                                     "diff": p1(c["diff"]) if c else None, "lo": p1(c["lo"]) if c else None, "hi": p1(c["hi"]) if c else None,
                                     "gem": gem.get(v["name"]),
+                                    "cl": round(100 * cla[k]["mean"], 1) if k in cla else None,
+                                    "cl_diff": p1(cla[k]["vs_memo15"]["diff"]) if k in cla and cla[k].get("vs_memo15") else None,
+                                    "cl_lo": p1(cla[k]["vs_memo15"]["lo"]) if k in cla and cla[k].get("vs_memo15") else None,
+                                    "cl_hi": p1(cla[k]["vs_memo15"]["hi"]) if k in cla and cla[k].get("vs_memo15") else None,
                                     "em": round(100 * sum(sum(r["em"].values()) / len(r["em"]) for r in v["runs"].values() if "em" in r) / max(1, sum("em" in r for r in v["runs"].values())), 1),
                                     "em_diff": p1(v["vs_memo15_em"]["diff"]) if v.get("vs_memo15_em") else None,
                                     "em_lo": p1(v["vs_memo15_em"]["lo"]) if v.get("vs_memo15_em") else None,
@@ -364,7 +372,7 @@ def data():
                       "여러 사실을 이어야 하는 질문을 그대로 물으면 MeMo 36.6%, 우리 15% 안팎으로 MeMo가 크게 앞선다. "
                       "논문 조건의 같은 500문항에서 우리(읽는 0.8B + 13만 쌍을 외운 0.8B)는 34.4%, MeMo는 41.2%다. 차이 −6.8점 [−11.0, −2.7]로 MeMo가 높다. "
                       "10시 40분부터 채점 계정의 잔액이 없어 그 뒤의 행은 32B로 임시 채점한다(Gemini보다 3점쯤 높게 나온다). 임시 채점으로 MeMo 1.5B 44.1%, "
-                      "MeMo와 같은 66만 쌍을 외운 0.8B 40.2%, 거기에 읽는 0.8B를 붙이면 48.9%다. 두 번 돌려 48.6%와 49.2%이고, MeMo와의 차이는 +4.8점 [+0.9, +8.5]다. 채점 모델 없이 글자 맞춤으로 세면 +2.1점 [−1.5, +5.7]. MeMo의 1.5B와 적어도 같은 수준이고, 넘는지는 원래 채점(Gemini)을 본 뒤에 말할 수 있다", "exp14-memo-musique.md"])
+                      "MeMo와 같은 66만 쌍을 외운 0.8B 40.2%, 거기에 읽는 0.8B를 붙이면 48.9%다. 두 번 돌려 48.6%와 49.2%이고, MeMo와의 차이는 +4.8점 [+0.9, +8.5]다. 같은 답을 Claude Haiku 5.5로 채점하면 +2.2점 [−1.7, +6.1], 채점 모델 없이 글자 맞춤으로 세면 +2.1점 [−1.5, +5.7]. MeMo의 1.5B와 적어도 같은 수준이고, 넘는다고는 말할 수 없다", "exp14-memo-musique.md"])
     D["musique"] = mu
     D["next"] = ["많이 바뀔 때 결과가 seed마다 갈리는 까닭을 찾는다. 전체의 몇 %가 바뀌면 처음부터 다시 학습하는 쪽이 나은지 잰다",
                  "MuSiQue의 행들을 원래의 채점(Gemini)으로 다시 채점한다. 채점 계정의 잔액이 떨어져 지금 값은 임시 채점이다. 답 기록은 저장돼 있다",
@@ -672,9 +680,9 @@ function compare() {
     </tbody></table></div>
     <h2 style="margin-top:20px">같은 500문항에서 MeMo 1.5B와</h2>
     <div class="sub">위와 같은 평가 코드로, 1,000문항 가운데 짝수 번째 500문항만 돌렸다. 높을수록 좋다. "차이"는 MeMo 1.5B(두 반복의 평균)에서 뺀 값이고, 구간은 문항을 다시 뽑아 구한 95% 구간이다. 구간이 0을 걸치면 어느 쪽이 높다고 말할 수 없다. 같은 것을 두 번 돌려도 4.5점이 달랐으므로 한 번만 돌린 행은 그만큼 흔들린다</div>
-    <p style="font-size:13px;color:var(--ink2);margin:8px 0 10px;max-width:96ch"><span class="chip part">임시 채점</span> 10시 40분부터 채점에 쓰는 OpenRouter 계정의 잔액이 떨어져 Gemini로 채점할 수 없게 됐다. 그래서 이 표는 채점 모델만 Qwen2.5-32B로 바꿔 다시 채점한 값이다. 채점 지시문과 절차는 그대로다. Gemini 채점이 있는 세 실행으로 견주면 두 채점은 문항의 90~96%에서 같고, 32B 채점이 2.8~3.0점씩 높게 나온다. 마지막 칸이 Gemini로 채점한 값이다. 답 기록은 모두 저장해 두었으므로 잔액이 생기면 Gemini로 다시 채점한다. "글자 맞춤" 칸은 채점 모델 없이, 최종 답에 정답이 글자로 들어 있는 문항의 비율만 센 것이다. 채점 모델이 한쪽에 후한지 확인하려고 같이 적는다</p>
-    ${(M.pairs || []).length ? `<div class="tw"><table><thead><tr><th>기억 노릇을 하는 것</th><th>반복마다의 정답률 (32B 채점)</th><th>평균</th><th>MeMo 1.5B와의 차이</th><th>95% 구간</th><th>글자 맞춤으로 본 정답률</th><th>그 차이와 구간</th><th>Gemini 채점</th></tr></thead><tbody>
-    ${M.pairs.map((r) => `<tr${r.ref ? ' style="background:var(--accent-bg)"' : ""}><td style="font-weight:600">${esc(r.name)}</td><td class="n">${r.runs.map((x) => x + "%").join(", ")}</td><td class="n">${r.ours}%</td><td class="n">${r.diff == null ? "기준" : (r.diff > 0 ? "+" : "") + r.diff}</td><td class="n">${r.diff == null ? "" : (r.lo > 0 ? "+" : "") + r.lo + " ~ " + (r.hi > 0 ? "+" : "") + r.hi}</td><td class="n">${r.em}%</td><td class="n">${r.em_diff == null ? "" : (r.em_diff > 0 ? "+" : "") + r.em_diff + " (" + (r.em_lo > 0 ? "+" : "") + r.em_lo + " ~ " + (r.em_hi > 0 ? "+" : "") + r.em_hi + ")"}</td><td class="n">${r.gem == null ? "아직 없음" : r.gem + "%"}</td></tr>`).join("")}
+    <p style="font-size:13px;color:var(--ink2);margin:8px 0 10px;max-width:96ch"><span class="chip part">임시 채점</span> 10시 40분부터 채점에 쓰는 OpenRouter 계정의 잔액이 떨어져 Gemini로 채점할 수 없게 됐다. 그래서 이 표는 채점 모델만 Qwen2.5-32B로 바꿔 다시 채점한 값이다. 채점 지시문과 절차는 그대로다. Gemini 채점이 있는 세 실행으로 견주면 두 채점은 문항의 90~96%에서 같고, 32B 채점이 2.8~3.0점씩 높게 나온다. 마지막 칸이 Gemini로 채점한 값이다. 답 기록은 모두 저장해 두었으므로 잔액이 생기면 Gemini로 다시 채점한다. "Claude Haiku 5.5 채점" 칸은 같은 답 기록을 같은 지시문으로, 채점 모델만 Claude Haiku 5.5로 바꿔 채점한 값이다. 세 채점 가운데 가장 후하다. "글자 맞춤" 칸은 채점 모델 없이, 최종 답에 정답이 글자로 들어 있는 문항의 비율만 센 것이다. 채점 모델이 한쪽에 후한지 확인하려고 같이 적는다. 맨 윗줄(우리 쪽이 MeMo보다 높게 나온 행)의 차이는 32B 채점에서만 구간이 0을 넘고, Claude 채점과 글자 맞춤에서는 0을 걸친다</p>
+    ${(M.pairs || []).length ? `<div class="tw"><table><thead><tr><th>기억 노릇을 하는 것</th><th>반복마다의 정답률 (32B 채점)</th><th>평균</th><th>MeMo 1.5B와의 차이</th><th>95% 구간</th><th>Claude Haiku 5.5 채점</th><th>그 차이와 구간</th><th>글자 맞춤으로 본 정답률</th><th>그 차이와 구간</th><th>Gemini 채점</th></tr></thead><tbody>
+    ${M.pairs.map((r) => `<tr${r.ref ? ' style="background:var(--accent-bg)"' : ""}><td style="font-weight:600">${esc(r.name)}</td><td class="n">${r.runs.map((x) => x + "%").join(", ")}</td><td class="n">${r.ours}%</td><td class="n">${r.diff == null ? "기준" : (r.diff > 0 ? "+" : "") + r.diff}</td><td class="n">${r.diff == null ? "" : (r.lo > 0 ? "+" : "") + r.lo + " ~ " + (r.hi > 0 ? "+" : "") + r.hi}</td><td class="n">${r.cl == null ? "없음" : r.cl + "%"}</td><td class="n">${r.cl_diff == null ? "" : (r.cl_diff > 0 ? "+" : "") + r.cl_diff + " (" + (r.cl_lo > 0 ? "+" : "") + r.cl_lo + " ~ " + (r.cl_hi > 0 ? "+" : "") + r.cl_hi + ")"}</td><td class="n">${r.em}%</td><td class="n">${r.em_diff == null ? "" : (r.em_diff > 0 ? "+" : "") + r.em_diff + " (" + (r.em_lo > 0 ? "+" : "") + r.em_lo + " ~ " + (r.em_hi > 0 ? "+" : "") + r.em_hi + ")"}</td><td class="n">${r.gem == null ? "아직 없음" : r.gem + "%"}</td></tr>`).join("")}
     </tbody></table></div>` : `<p style="font-size:13px;color:var(--ink2);margin:10px 0 0"><span class="chip part">도는 중</span> 우리 쪽 첫 행이 돌고 있다.</p>`}
     <p style="font-size:13px;color:var(--ink2);margin:10px 0 0;max-width:96ch">우리 쪽 행은 시험 문항의 근거 묶음으로 만든 자료를 쓰지 않는다. 논문은 그 자료(문서를 엮은 53만 쌍)를 뺀 MeMo 1.5B가 24.17%라고 적었다. 같은 문항으로 잰 값은 아니다. 행은 한 줄씩 차례로 돌고 있어서 표가 늘어난다.</p>
     ${trc}` : `<p style="font-size:13px;color:var(--ink2);margin:14px 0 0"><span class="chip part">도는 중</span> 논문과 같은 조건(Qwen2.5-32B가 묻고 Gemini가 채점)으로 MeMo의 값을 다시 얻는 실행이 돌고 있다. 끝나면 여기에 표가 생긴다.</p>`;
