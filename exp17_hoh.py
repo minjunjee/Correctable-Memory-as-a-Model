@@ -171,11 +171,13 @@ class Mem:
         self.args, self.torch = args, torch
         torch.manual_seed(args.seed)
         self.rng = random.Random(args.seed)
-        self.tok = AutoTokenizer.from_pretrained(SLM)
+        mid = getattr(args, "reader", None) or SLM   # v3.6: 읽기만 하는 다른 모델(예: Qwen/Qwen3.5-9B). 학습하지 않으므로 bf16
+        self.tok = AutoTokenizer.from_pretrained(mid)
         self.tok.padding_side = "left"
         self.end = self.tok.convert_tokens_to_ids("<|im_end|>")
         self.pad = self.tok.pad_token_id if self.tok.pad_token_id is not None else self.tok.eos_token_id
-        self.model = AutoModelForCausalLM.from_pretrained(SLM, dtype=torch.float32, device_map="cuda")
+        self.model = AutoModelForCausalLM.from_pretrained(mid, dtype=torch.bfloat16 if mid != SLM else torch.float32, device_map="cuda")
+        self.nparam = sum(p.numel() for p in self.model.parameters()) if mid != SLM else None   # 다른 모델의 추론 FLOPs는 2 × 매개변수 수 × 토큰으로 센다
         if init:
             self.model.load_state_dict({k: v.float() for k, v in torch.load(init, map_location="cuda").items()})
         qp = os.path.join(RUN, "qa.jsonl")
@@ -318,6 +320,8 @@ class Mem:
         torch = self.torch
         self.model.eval()
         ps = [prompt_for(self.tok, q, notes[i] if notes else []) for i, q in enumerate(qs)]
+        if self.nparam is not None:   # 9B의 대화 형식은 생각 단계를 켜 둔다. 0.8B처럼 빈 생각 단계로 바로 답하게 한다
+            ps = [p[:-len("<think>\n")] + "<think>\n\n</think>\n\n" if p.endswith("<think>\n") else p for p in ps]
         out, fl = [None] * len(ps), 0
         self.last_p = [None] * len(ps)   # v3.5: 답 토큰의 평균 확률 (ClashEval의 확률 비교 규칙에 쓴다)
         stop = {self.end, self.tok.eos_token_id, self.pad}
@@ -338,7 +342,8 @@ class Mem:
             for j, i in enumerate(ids):
                 g = y[j, enc["input_ids"].shape[1]:]
                 out[i] = self.tok.decode(g, skip_special_tokens=True).strip().split("\n")[0].strip()
-                fl += ex_flops(int(enc["attention_mask"][j].sum()) + len(g)) / 3
+                ntok = int(enc["attention_mask"][j].sum()) + len(g)
+                fl += ex_flops(ntok) / 3 if self.nparam is None else 2 * self.nparam * ntok
                 if lp is not None:
                     gl = g.tolist()
                     n = next((k for k, t in enumerate(gl) if t in stop), len(gl))
@@ -386,6 +391,12 @@ def run_dir(args):
 
 
 K0_DATE = "2024-06"
+
+
+def rtag(args):
+    """읽는 모델이 기본(0.8B)이 아니면 파일 이름에 붙이는 꼬리. 예: Qwen/Qwen3.5-9B -> _r9B"""
+    r = getattr(args, "reader", None)
+    return f"_r{r.split('-')[-1]}" if r else ""
 
 
 def date_map(facts):
@@ -611,10 +622,10 @@ def stage_read(args):
         for sp in ("dev", "test"):
             res, preds = evaluate(mem, facts, m, sp, notes)
             row[sp] = res
-            wjl(os.path.join(run_dir(args), f"preds_read_{args.store}{'_dated' if args.dated else ''}_{sp}_m{m}.jsonl"), preds)
+            wjl(os.path.join(run_dir(args), f"preds_read_{args.store}{'_dated' if args.dated else ''}{rtag(args)}_{sp}_m{m}.jsonl"), preds)
         log.append(row)
         print("read", args.store, m, json.dumps({sp: {k: row[sp].get(k) for k in ("sofar_new", "sofar_outdated", "pending_old", "filler")} for sp in ("dev", "test")}), flush=True)
-    json.dump({"name": f"read_{args.store}", "k": args.k, "per_month": log}, open(os.path.join(run_dir(args), f"stream_read_{args.store}{'_dated' if args.dated else ''}.json"), "w"), indent=1)
+    json.dump({"name": f"read_{args.store}", "k": args.k, "per_month": log}, open(os.path.join(run_dir(args), f"stream_read_{args.store}{'_dated' if args.dated else ''}{rtag(args)}.json"), "w"), indent=1)
 
 
 def stage_retrain(args):
@@ -650,7 +661,8 @@ if __name__ == "__main__":
     ap.add_argument("--ul_w", type=float, default=1.0)
     ap.add_argument("--rho", type=float, default=0.5)
     ap.add_argument("--read_eval", default="none", choices=["none", "current", "append"])
-    ap.add_argument("--dated", action="store_true")   # v3.3: 쪽지의 문장마다 날짜를 붙인다 (처음 기억 2024-06, 새 문장은 그 달)   # v3.2: 달마다 기억이 찾아 읽고도 답하게 한다   # mixr: 질문·답 예시 가운데 복습 몫   # ul: 옛 답 누르기 항의 가중치 (결과 전에 1로 정함)   # nbr: 바뀐 문장마다 BM25 이웃 몇 개를 복습 후보로 삼나
+    ap.add_argument("--dated", action="store_true")
+    ap.add_argument("--reader", default=None)   # v3.6: read 단계에서 읽는 모델 (예: Qwen/Qwen3.5-9B)   # v3.3: 쪽지의 문장마다 날짜를 붙인다 (처음 기억 2024-06, 새 문장은 그 달)   # v3.2: 달마다 기억이 찾아 읽고도 답하게 한다   # mixr: 질문·답 예시 가운데 복습 몫   # ul: 옛 답 누르기 항의 가중치 (결과 전에 1로 정함)   # nbr: 바뀐 문장마다 BM25 이웃 몇 개를 복습 후보로 삼나
     ap.add_argument("--small", action="store_true")
     ap.add_argument("--tiny", action="store_true")   # 사실 몇백 개로 코드가 끝까지 도는지만 본다   # 바뀌지 않는 사실을 3,000개로 줄인 처음 기억 (문 열기 조건용)
     args = ap.parse_args()

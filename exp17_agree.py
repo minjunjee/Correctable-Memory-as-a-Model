@@ -23,7 +23,9 @@ ap.add_argument("--months", type=int, default=2)
 ap.add_argument("--split", default="dev")
 ap.add_argument("--k", type=int, default=5)
 ap.add_argument("--rule", default="agree", choices=["agree", "clash", "clashcal"])
-ap.add_argument("--full", action="store_true")   # 정식 처음 기억(runs/exp17). 없으면 작은 처음 기억(runs/exp17/small)
+ap.add_argument("--full", action="store_true")
+ap.add_argument("--read_pfx", default=None)   # v3.6: 다른 모델이 읽은 답 (예: read_append_r9B_dev). 없으면 같은 기억 + 읽기
+ap.add_argument("--out_tag", default="")      # 결과 파일 이름 꼬리 (예: _r9B)   # 정식 처음 기억(runs/exp17). 없으면 작은 처음 기억(runs/exp17/small)
 args = ap.parse_args()
 args.small = not args.full
 
@@ -48,7 +50,7 @@ for m in range(1, args.months + 1):
         bm = BM25(store)
         notes = {f["id"]: " ".join(store[i] for i in ix) for f, ix in zip(ev, bm.top([f["q"] for f in ev], args.k).tolist())}
     alone = rd(os.path.join(D, f"preds_{args.name}_{args.split}_m{m}.jsonl"))
-    read = rd(os.path.join(D, f"preds_{args.name}_{args.split}_read_append_m{m}.jsonl"))
+    read = rd(os.path.join(D, f"preds_{args.read_pfx or f'{args.name}_{args.split}_read_append'}_m{m}.jsonl"))
     if args.rule == "clashcal":
         ids_ = [f["id"] for f in ev]
         ra = dict(zip(ids_, pct_rank([alone[i]["p"] for i in ids_])))
@@ -65,5 +67,5 @@ for m in range(1, args.months + 1):
             take = ra[i] > rr[i]
         used += take
         out.append({"id": i, "kind": f["kind"], "month": f["month"], "pred": a if take else r})
-    wjl(os.path.join(D, f"preds_{args.name}_{args.split}_{args.rule}_m{m}.jsonl"), out)
+    wjl(os.path.join(D, f"preds_{args.name}_{args.split}_{args.rule}{args.out_tag}_m{m}.jsonl"), out)
     print(f"m{m}: 기억 혼자의 답을 쓴 질문 {used} / {len(ev)}")
