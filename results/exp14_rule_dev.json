@@ -1,0 +1,212 @@
+{
+ "all1_bare | \uc678\uc6b4 \ub2f5\ub9cc": {
+  "hop": 0.5766666666666667,
+  "direct": 0.292,
+  "mean": 0.43433333333333335
+ },
+ "all1_bare | rdr_read \uba3c\uc800": {
+  "hop": 0.6566666666666666,
+  "direct": 0.278,
+  "mean": 0.4673333333333333
+ },
+ "all1_bare | \uc678\uc6b4 \ub2f5 \uba3c\uc800(\ubb38\ud131 -0.02), \uc544\ub2c8\uba74 rdr_read": {
+  "hop": 0.6566666666666666,
+  "direct": 0.278,
+  "mean": 0.4673333333333333
+ },
+ "all1_bare | \uc678\uc6b4 \ub2f5 \uba3c\uc800(\ubb38\ud131 -0.05), \uc544\ub2c8\uba74 rdr_read": {
+  "hop": 0.655,
+  "direct": 0.278,
+  "mean": 0.4665
+ },
+ "all1_bare | \uc678\uc6b4 \ub2f5 \uba3c\uc800(\ubb38\ud131 -0.1), \uc544\ub2c8\uba74 rdr_read": {
+  "hop": 0.6583333333333333,
+  "direct": 0.28,
+  "mean": 0.4691666666666667
+ },
+ "all1_bare | \uc678\uc6b4 \ub2f5 \uba3c\uc800(\ubb38\ud131 -0.15), \uc544\ub2c8\uba74 rdr_read": {
+  "hop": 0.6416666666666667,
+  "direct": 0.284,
+  "mean": 0.4628333333333333
+ },
+ "all1_bare | \uc678\uc6b4 \ub2f5 \uba3c\uc800(\ubb38\ud131 -0.22), \uc544\ub2c8\uba74 rdr_read": {
+  "hop": 0.6416666666666667,
+  "direct": 0.288,
+  "mean": 0.4648333333333333
+ },
+ "all1_bare | \uc678\uc6b4 \ub2f5 \uba3c\uc800(\ubb38\ud131 -0.3), \uc544\ub2c8\uba74 rdr_read": {
+  "hop": 0.63,
+  "direct": 0.288,
+  "mean": 0.45899999999999996
+ },
+ "all1_bare | \uc678\uc6b4 \ub2f5 \uba3c\uc800(\ubb38\ud131 -0.4), \uc544\ub2c8\uba74 rdr_read": {
+  "hop": 0.6133333333333333,
+  "direct": 0.292,
+  "mean": 0.45266666666666666
+ },
+ "all1_bare | \uc678\uc6b4 \ub2f5 \uba3c\uc800(\ubb38\ud131 -0.5), \uc544\ub2c8\uba74 rdr_read": {
+  "hop": 0.595,
+  "direct": 0.292,
+  "mean": 0.4435
+ },
+ "all1_bare | \uc678\uc6b4 \ub2f5 \uba3c\uc800(\ubb38\ud131 -0.7), \uc544\ub2c8\uba74 rdr_read": {
+  "hop": 0.585,
+  "direct": 0.292,
+  "mean": 0.4385
+ },
+ "all1_bare | rdrb_read \uba3c\uc800": {
+  "hop": 0.6466666666666666,
+  "direct": 0.266,
+  "mean": 0.4563333333333333
+ },
+ "all1_bare | \uc678\uc6b4 \ub2f5 \uba3c\uc800(\ubb38\ud131 -0.02), \uc544\ub2c8\uba74 rdrb_read": {
+  "hop": 0.6466666666666666,
+  "direct": 0.266,
+  "mean": 0.4563333333333333
+ },
+ "all1_bare | \uc678\uc6b4 \ub2f5 \uba3c\uc800(\ubb38\ud131 -0.05), \uc544\ub2c8\uba74 rdrb_read": {
+  "hop": 0.6466666666666666,
+  "direct": 0.266,
+  "mean": 0.4563333333333333
+ },
+ "all1_bare | \uc678\uc6b4 \ub2f5 \uba3c\uc800(\ubb38\ud131 -0.1), \uc544\ub2c8\uba74 rdrb_read": {
+  "hop": 0.6566666666666666,
+  "direct": 0.268,
+  "mean": 0.4623333333333333
+ },
+ "all1_bare | \uc678\uc6b4 \ub2f5 \uba3c\uc800(\ubb38\ud131 -0.15), \uc544\ub2c8\uba74 rdrb_read": {
+  "hop": 0.6483333333333333,
+  "direct": 0.268,
+  "mean": 0.45816666666666667
+ },
+ "all1_bare | \uc678\uc6b4 \ub2f5 \uba3c\uc800(\ubb38\ud131 -0.22), \uc544\ub2c8\uba74 rdrb_read": {
+  "hop": 0.6483333333333333,
+  "direct": 0.28,
+  "mean": 0.46416666666666667
+ },
+ "all1_bare | \uc678\uc6b4 \ub2f5 \uba3c\uc800(\ubb38\ud131 -0.3), \uc544\ub2c8\uba74 rdrb_read": {
+  "hop": 0.6333333333333333,
+  "direct": 0.286,
+  "mean": 0.45966666666666667
+ },
+ "all1_bare | \uc678\uc6b4 \ub2f5 \uba3c\uc800(\ubb38\ud131 -0.4), \uc544\ub2c8\uba74 rdrb_read": {
+  "hop": 0.61,
+  "direct": 0.296,
+  "mean": 0.45299999999999996
+ },
+ "all1_bare | \uc678\uc6b4 \ub2f5 \uba3c\uc800(\ubb38\ud131 -0.5), \uc544\ub2c8\uba74 rdrb_read": {
+  "hop": 0.5983333333333334,
+  "direct": 0.292,
+  "mean": 0.4451666666666667
+ },
+ "all1_bare | \uc678\uc6b4 \ub2f5 \uba3c\uc800(\ubb38\ud131 -0.7), \uc544\ub2c8\uba74 rdrb_read": {
+  "hop": 0.5866666666666667,
+  "direct": 0.292,
+  "mean": 0.43933333333333335
+ },
+ "all1_wrapper | \uc678\uc6b4 \ub2f5\ub9cc": {
+  "hop": 0.575,
+  "direct": 0.278,
+  "mean": 0.4265
+ },
+ "all1_wrapper | rdr_read \uba3c\uc800": {
+  "hop": 0.6616666666666666,
+  "direct": 0.262,
+  "mean": 0.4618333333333333
+ },
+ "all1_wrapper | \uc678\uc6b4 \ub2f5 \uba3c\uc800(\ubb38\ud131 -0.02), \uc544\ub2c8\uba74 rdr_read": {
+  "hop": 0.6616666666666666,
+  "direct": 0.262,
+  "mean": 0.4618333333333333
+ },
+ "all1_wrapper | \uc678\uc6b4 \ub2f5 \uba3c\uc800(\ubb38\ud131 -0.05), \uc544\ub2c8\uba74 rdr_read": {
+  "hop": 0.6583333333333333,
+  "direct": 0.262,
+  "mean": 0.46016666666666667
+ },
+ "all1_wrapper | \uc678\uc6b4 \ub2f5 \uba3c\uc800(\ubb38\ud131 -0.1), \uc544\ub2c8\uba74 rdr_read": {
+  "hop": 0.66,
+  "direct": 0.264,
+  "mean": 0.462
+ },
+ "all1_wrapper | \uc678\uc6b4 \ub2f5 \uba3c\uc800(\ubb38\ud131 -0.15), \uc544\ub2c8\uba74 rdr_read": {
+  "hop": 0.65,
+  "direct": 0.264,
+  "mean": 0.457
+ },
+ "all1_wrapper | \uc678\uc6b4 \ub2f5 \uba3c\uc800(\ubb38\ud131 -0.22), \uc544\ub2c8\uba74 rdr_read": {
+  "hop": 0.6466666666666666,
+  "direct": 0.268,
+  "mean": 0.4573333333333333
+ },
+ "all1_wrapper | \uc678\uc6b4 \ub2f5 \uba3c\uc800(\ubb38\ud131 -0.3), \uc544\ub2c8\uba74 rdr_read": {
+  "hop": 0.6416666666666667,
+  "direct": 0.282,
+  "mean": 0.4618333333333333
+ },
+ "all1_wrapper | \uc678\uc6b4 \ub2f5 \uba3c\uc800(\ubb38\ud131 -0.4), \uc544\ub2c8\uba74 rdr_read": {
+  "hop": 0.6283333333333333,
+  "direct": 0.28,
+  "mean": 0.45416666666666666
+ },
+ "all1_wrapper | \uc678\uc6b4 \ub2f5 \uba3c\uc800(\ubb38\ud131 -0.5), \uc544\ub2c8\uba74 rdr_read": {
+  "hop": 0.5966666666666667,
+  "direct": 0.278,
+  "mean": 0.43733333333333335
+ },
+ "all1_wrapper | \uc678\uc6b4 \ub2f5 \uba3c\uc800(\ubb38\ud131 -0.7), \uc544\ub2c8\uba74 rdr_read": {
+  "hop": 0.5833333333333334,
+  "direct": 0.278,
+  "mean": 0.4306666666666667
+ },
+ "all1_wrapper | rdrb_read \uba3c\uc800": {
+  "hop": 0.6516666666666666,
+  "direct": 0.252,
+  "mean": 0.4518333333333333
+ },
+ "all1_wrapper | \uc678\uc6b4 \ub2f5 \uba3c\uc800(\ubb38\ud131 -0.02), \uc544\ub2c8\uba74 rdrb_read": {
+  "hop": 0.6516666666666666,
+  "direct": 0.252,
+  "mean": 0.4518333333333333
+ },
+ "all1_wrapper | \uc678\uc6b4 \ub2f5 \uba3c\uc800(\ubb38\ud131 -0.05), \uc544\ub2c8\uba74 rdrb_read": {
+  "hop": 0.6516666666666666,
+  "direct": 0.252,
+  "mean": 0.4518333333333333
+ },
+ "all1_wrapper | \uc678\uc6b4 \ub2f5 \uba3c\uc800(\ubb38\ud131 -0.1), \uc544\ub2c8\uba74 rdrb_read": {
+  "hop": 0.65,
+  "direct": 0.252,
+  "mean": 0.451
+ },
+ "all1_wrapper | \uc678\uc6b4 \ub2f5 \uba3c\uc800(\ubb38\ud131 -0.15), \uc544\ub2c8\uba74 rdrb_read": {
+  "hop": 0.655,
+  "direct": 0.252,
+  "mean": 0.4535
+ },
+ "all1_wrapper | \uc678\uc6b4 \ub2f5 \uba3c\uc800(\ubb38\ud131 -0.22), \uc544\ub2c8\uba74 rdrb_read": {
+  "hop": 0.6566666666666666,
+  "direct": 0.264,
+  "mean": 0.4603333333333333
+ },
+ "all1_wrapper | \uc678\uc6b4 \ub2f5 \uba3c\uc800(\ubb38\ud131 -0.3), \uc544\ub2c8\uba74 rdrb_read": {
+  "hop": 0.6416666666666667,
+  "direct": 0.284,
+  "mean": 0.4628333333333333
+ },
+ "all1_wrapper | \uc678\uc6b4 \ub2f5 \uba3c\uc800(\ubb38\ud131 -0.4), \uc544\ub2c8\uba74 rdrb_read": {
+  "hop": 0.63,
+  "direct": 0.282,
+  "mean": 0.45599999999999996
+ },
+ "all1_wrapper | \uc678\uc6b4 \ub2f5 \uba3c\uc800(\ubb38\ud131 -0.5), \uc544\ub2c8\uba74 rdrb_read": {
+  "hop": 0.6,
+  "direct": 0.278,
+  "mean": 0.439
+ },
+ "all1_wrapper | \uc678\uc6b4 \ub2f5 \uba3c\uc800(\ubb38\ud131 -0.7), \uc544\ub2c8\uba74 rdrb_read": {
+  "hop": 0.585,
+  "direct": 0.278,
+  "mean": 0.4315
+ }
+}

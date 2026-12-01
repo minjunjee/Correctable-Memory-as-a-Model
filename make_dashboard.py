@@ -298,7 +298,7 @@ def data():
     if E("exp14_direct_dev.json"):
         dd = J("exp14_direct_dev.json")
         dn = [("memo15", "MeMo가 공개한 기억 모델 (1.5B, 66만 쌍으로 학습)", True),
-              ("all_wrapper", "우리 0.8B를 같은 66만 쌍으로 학습", False),
+              ("all1_bare", "우리 0.8B를 같은 66만 쌍으로 학습 (세 epoch 가운데 첫 epoch)", False),
               ("single_bare", "우리 0.8B를 문서 하나에서 만든 13만 쌍으로만 학습", False),
               ("rdrb_read", "읽도록 학습한 0.8B가 문단 3개를 찾아 읽음 (두 번째 모델)", False),
               ("rdr_read", "읽도록 학습한 0.8B가 문단 3개를 찾아 읽음 (첫 모델)", False)]
@@ -307,7 +307,9 @@ def data():
     if E("exp14_hops_dev.json"):
         h = J("exp14_hops_dev.json")
         hn = [("memo15", "MeMo가 공개한 기억 모델 (1.5B, 66만 쌍으로 학습)", True),
-              ("rdr_read+single_bare", "우리: 읽도록 학습한 0.8B가 3문단을 찾아 읽고, 모른다고 하면 외운 0.8B가 답함", False),
+              ("rdr_read+all1_bare", "읽도록 학습한 0.8B가 3문단을 찾아 읽고, 모른다고 하면 66만 쌍을 외운 0.8B(첫 epoch)가 답함", False),
+              ("rdr_read+single_bare", "우리: 읽도록 학습한 0.8B가 3문단을 찾아 읽고, 모른다고 하면 13만 쌍을 외운 0.8B가 답함", False),
+              ("all1_bare", "우리 0.8B를 MeMo와 같은 66만 쌍으로 학습 (첫 epoch, 문단 없이 답함)", False),
               ("store", "저장만: 3문단을 찾아 학습 전의 0.8B가 읽음", False),
               ("ours_read", "실패한 첫 시도: 이미 외운 질문으로 읽기를 가르친 0.8B", False),
               ("single_bare", "13만 쌍으로 외우게만 한 0.8B (문단 없이 답함)", False)]
@@ -316,7 +318,9 @@ def data():
     D["exps"].append(["14", "MuSiQue에서 MeMo와 같은 문항으로 견주면", "진행 중",
                       "MeMo가 공개한 1.5B 모델과 같은 문항에서 잰다. 논문과 같은 조건으로 MeMo를 다시 재면 39.0%와 43.5%(논문 42.90). "
                       "사실 하나를 묻는 질문에서는 MeMo 62.5%, 우리(읽는 0.8B + 외운 0.8B) 61.0%로 같은 수준이다. "
-                      "여러 사실을 이어야 하는 질문을 그대로 물으면 MeMo 36.6%, 우리 15% 안팎으로 MeMo가 크게 앞선다. 우리 쪽 행은 논문 조건으로 돌리는 중", "exp14-memo-musique.md"])
+                      "여러 사실을 이어야 하는 질문을 그대로 물으면 MeMo 36.6%, 우리 15% 안팎으로 MeMo가 크게 앞선다. "
+                      "논문 조건의 같은 500문항에서 우리(읽는 0.8B + 13만 쌍을 외운 0.8B)는 34.4%, MeMo는 41.2%다. 차이 −6.8점 [−11.0, −2.7]로 MeMo가 높다. "
+                      "MeMo와 같은 66만 쌍을 0.8B에 외우게 한 행을 만드는 중", "exp14-memo-musique.md"])
     D["musique"] = mu
     D["next"] = ["많이 바뀔 때 결과가 seed마다 갈리는 까닭을 찾는다. 전체의 몇 %가 바뀌면 처음부터 다시 학습하는 쪽이 나은지 잰다",
                  "MuSiQue에서 MeMo와 같은 조건으로 견준다. 재현은 됐고(두 번 평균 41.25%, 논문 42.90), 우리 쪽 행을 같은 절차로 돌리는 중이다. 여러 사실을 잇는 질문을 시험 문항의 정보 없이 만들어 외우게 하는 방법이 다음 과제다",
@@ -619,7 +623,8 @@ function compare() {
     <div class="sub">위와 같은 평가 코드로, 1,000문항 가운데 짝수 번째 500문항만 돌렸다. "MeMo 1.5B" 칸은 위의 두 반복에서 같은 문항만 뽑아 평균한 값이다. 차이가 0보다 크면 우리 쪽이 높다. 구간은 문항을 다시 뽑아 구한 95% 구간이고, 0을 걸치면 어느 쪽이 높다고 말할 수 없다. 같은 것을 두 번 돌려도 4.5점이 달랐으므로 한 번만 돌린 행은 그만큼 흔들린다</div>
     ${(M.pairs || []).length ? `<div class="tw"><table><thead><tr><th>기억 노릇을 하는 것</th><th>반복마다의 정답률</th><th>평균</th><th>MeMo 1.5B</th><th>차이</th><th>95% 구간</th></tr></thead><tbody>
     ${M.pairs.map((r) => `<tr><td style="font-weight:600">${esc(r.name)}</td><td class="n">${r.runs.map((x) => x + "%").join(", ")}</td><td class="n">${r.ours}%</td><td class="n">${r.memo}%</td><td class="n">${r.diff > 0 ? "+" : ""}${r.diff}</td><td class="n">${r.lo > 0 ? "+" : ""}${r.lo} ~ ${r.hi > 0 ? "+" : ""}${r.hi}</td></tr>`).join("")}
-    </tbody></table></div>` : `<p style="font-size:13px;color:var(--ink2);margin:10px 0 0"><span class="chip part">도는 중</span> 우리 쪽 첫 행이 돌고 있다. 한 행에 50분쯤 걸린다. 첫 실행은 기억 서버가 중간에 멈춰서 버리고 다시 돌렸다.</p>`}` : `<p style="font-size:13px;color:var(--ink2);margin:14px 0 0"><span class="chip part">도는 중</span> 논문과 같은 조건(Qwen2.5-32B가 묻고 Gemini가 채점)으로 MeMo의 값을 다시 얻는 실행이 돌고 있다. 끝나면 여기에 표가 생긴다.</p>`;
+    </tbody></table></div>` : `<p style="font-size:13px;color:var(--ink2);margin:10px 0 0"><span class="chip part">도는 중</span> 우리 쪽 첫 행이 돌고 있다. 한 행에 50분쯤 걸린다. 첫 실행은 기억 서버가 중간에 멈춰서 버리고 다시 돌렸다.</p>`}
+    <p style="font-size:13px;color:var(--ink2);margin:10px 0 0;max-width:96ch">우리 쪽 행은 시험 문항의 근거 묶음으로 만든 자료를 쓰지 않는다. 논문은 그 자료(문서를 엮은 53만 쌍)를 뺀 MeMo 1.5B가 24.17%라고 적었다. 같은 문항으로 잰 값은 아니다. 행은 한 줄씩 차례로 돌고 있어서 표가 늘어난다.</p>` : `<p style="font-size:13px;color:var(--ink2);margin:14px 0 0"><span class="chip part">도는 중</span> 논문과 같은 조건(Qwen2.5-32B가 묻고 Gemini가 채점)으로 MeMo의 값을 다시 얻는 실행이 돌고 있다. 끝나면 여기에 표가 생긴다.</p>`;
   const dr = M.direct ? `<h2 style="margin-top:20px">여러 사실을 이어야 하는 질문을 그대로 물었을 때</h2>
     <div class="sub">이번에는 나누지 않은 원래 질문을 기억에 한 번에 물었다. 예: "When was the person who Messi's goals in Copa del Rey compared to get signed by Barcelona?" 답 안에 최종 정답이 글자로 들어 있으면 맞다. 설계용 ${M.direct_n}문항이다. 높을수록 좋다</div>
     <div class="bars" style="grid-template-columns:minmax(0,330px) minmax(0,1fr) 56px">${M.direct.map((r) => `<div class="nm">${esc(r.name)}</div>${bar(r.acc, r.memo ? "g" : "")}<div class="v">${r.acc}%</div>`).join("")}</div>
