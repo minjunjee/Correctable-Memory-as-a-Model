@@ -204,4 +204,4 @@ MeMo식 합치기는 학습 전 모델에서 바뀐 사실만 따로 외운 모�
 
 v1.0의 주 질문이 미달이라, 차이가 날 만한 곳을 먼저 잰다. 가장 싼 짝(`ours_r1e1`, `samecost_r1e1`)과 v1.6을 앞에 두고, 편집 100개(바뀌는 몫 4%)를 v1.2에 다시 넣었다. 편집 100개는 19:17에 시간 때문에 뺐던 설정이다. 순서: `ours_r1e1`, `seq_ours`, `seq_samecost`, `samecost_r1e1`, `seq_ft`, `ours_r1e2`, `samecost_r1e2`, 편집 100개의 world·ours·samecost, 편집 100개의 retrain, seed 1의 ours·samecost·ft, `ours_r4e4`, `samecost_r4e4`.
 
-속도 메모 (20:40 KST 확인). 로그에 `causal_conv1d`가 없어 PyTorch 구현으로 돈다는 경고가 나온다. 확인해 보니 기억 모델 Qwen3.5-0.8B의 gated delta rule 층은 이미 flash-linear-attention 0.6.0의 Triton kernel로 돈다. PyTorch로 도는 것은 그 층 앞의 길이 4짜리 conv뿐이고, 이것은 계산량이 작아 학습 속도를 크게 늦추지 않는다고 본다. 그래서 고치지 않는다.
+속도 메모 (20:33 KST 확인). 로그에 `causal_conv1d`가 없어 PyTorch 구현으로 돈다는 경고가 나온다. 확인해 보니 기억 모델 Qwen3.5-0.8B의 gated delta rule 층은 이미 flash-linear-attention 0.6.0의 Triton kernel로 돈다. PyTorch로 도는 것은 그 층 앞의 길이 4짜리 conv뿐이고, 이것은 계산량이 작아 학습 속도를 크게 늦추지 않는다고 본다. 그래서 고치지 않는다.
