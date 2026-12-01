@@ -182,6 +182,12 @@ class Mem:
         self.qa = {r["text"]: r for r in jl(qp)} if os.path.exists(qp) else {}
         self.cache = {}
         self.flops = self.examples = self.tokens = 0
+        self.dates = None   # v3.3: {문장: "2024-07"}. None이면 날짜를 붙이지 않는다
+
+    def render(self, t):
+        if self.dates is None:
+            return t
+        return f"[{self.dates.get(t, K0_DATE)}] {t}"
 
     def has(self, ts):
         return [t for t in ts if t in self.qa and self.qa[t]["qs"]]
@@ -225,14 +231,14 @@ class Mem:
         t = rng.choice(pool)
         ls = [t] + rng.sample(pool, min(len(pool), rng.choice([0, 2, 4])))
         rng.shuffle(ls)
-        return self.qa_ex(prompt_for(self.tok, rng.choice(self.qa[t]["qs"]), ls), self.qa[t]["a"])
+        return self.qa_ex(prompt_for(self.tok, rng.choice(self.qa[t]["qs"]), [self.render(x) for x in ls]), self.qa[t]["a"])
 
     def read_conflict(self, t, old_ev, pool):
         """후보 E: 새 근거 문장과 옛 근거 문장이 함께 든 쪽지를 주고 새 값으로 답하게 하는 읽기 예시."""
         rng = self.rng
         ls = [t, old_ev] + rng.sample(pool, rng.choice([0, 2]))
         rng.shuffle(ls)
-        return self.qa_ex(prompt_for(self.tok, rng.choice(self.qa[t]["qs"]), ls), self.qa[t]["a"])
+        return self.qa_ex(prompt_for(self.tok, rng.choice(self.qa[t]["qs"]), [self.render(x) for x in ls]), self.qa[t]["a"])
 
     def full(self, ts):
         ts = self.has(ts)
@@ -359,6 +365,13 @@ def run_dir(args):
     return d
 
 
+K0_DATE = "2024-06"
+
+
+def date_map(facts):
+    return {f["ev"]: MONTHS[f["month"] - 1] for f in facts if f["kind"] == "update"}
+
+
 # ---------------------------------------------------------------- 세상의 상태와 재기
 def world_at(facts, m):
     """m달까지의 변경이 들어간 뒤 지금 유효한 근거 문장."""
@@ -417,6 +430,8 @@ def stage_stream(args):
     from exp15_mquake import ex_flops
     facts = load_facts(args)
     mem = Mem(args, os.path.join(ck_dir(args), "k0.pt"))
+    if args.dated:
+        mem.dates = date_map(facts)
     name = out_name(args)
     log, t0 = [], time.time()
     R, E, s = 1.0, 1, args.scale   # 예산: Mix-review가 변경 질문을 1 epoch, 복습 1배로 학습하는 양에 s를 곱한다
@@ -528,7 +543,7 @@ def stage_stream(args):
             from exp13_factcons import BM25
             store = cur if args.read_eval == "current" else sorted(set(cur) | {f["ev_old"] for f in facts if f["kind"] == "update"})
             bm_ = BM25(store)
-            notes_fn = lambda qs: [[store[i] for i in ix] for ix in bm_.top(qs, args.k).tolist()]
+            notes_fn = lambda qs: [[mem.render(store[i]) for i in ix] for ix in bm_.top(qs, args.k).tolist()]
         for sp in ("dev", "test") if args.both_splits else (args.split,):
             res, preds = evaluate(mem, facts, m, sp)
             row[sp] = res
@@ -551,6 +566,8 @@ def stage_read(args):
     from exp13_factcons import BM25
     facts = load_facts(args)
     mem = Mem(args)
+    if args.dated:
+        mem.dates = date_map(facts)
     log = []
     for m in range(0, args.months + 1):
         cur = world_at(facts, m)
@@ -560,15 +577,15 @@ def stage_read(args):
         else:
             store = cur if args.store == "current" else sorted(set(cur) | {f["ev_old"] for f in facts if f["kind"] == "update"})
             bm = BM25(store)
-            notes = lambda qs: [[store[i] for i in ix] for ix in bm.top(qs, args.k).tolist()]
+            notes = lambda qs: [[mem.render(store[i]) for i in ix] for ix in bm.top(qs, args.k).tolist()]
         row = {"month": m}
         for sp in ("dev", "test"):
             res, preds = evaluate(mem, facts, m, sp, notes)
             row[sp] = res
-            wjl(os.path.join(run_dir(args), f"preds_read_{args.store}_{sp}_m{m}.jsonl"), preds)
+            wjl(os.path.join(run_dir(args), f"preds_read_{args.store}{'_dated' if args.dated else ''}_{sp}_m{m}.jsonl"), preds)
         log.append(row)
         print("read", args.store, m, json.dumps({sp: {k: row[sp].get(k) for k in ("sofar_new", "sofar_outdated", "pending_old", "filler")} for sp in ("dev", "test")}), flush=True)
-    json.dump({"name": f"read_{args.store}", "k": args.k, "per_month": log}, open(os.path.join(run_dir(args), f"stream_read_{args.store}.json"), "w"), indent=1)
+    json.dump({"name": f"read_{args.store}", "k": args.k, "per_month": log}, open(os.path.join(run_dir(args), f"stream_read_{args.store}{'_dated' if args.dated else ''}.json"), "w"), indent=1)
 
 
 def stage_retrain(args):
@@ -603,7 +620,8 @@ if __name__ == "__main__":
     ap.add_argument("--nbr_k", type=int, default=5)
     ap.add_argument("--ul_w", type=float, default=1.0)
     ap.add_argument("--rho", type=float, default=0.5)
-    ap.add_argument("--read_eval", default="none", choices=["none", "current", "append"])   # v3.2: 달마다 기억이 찾아 읽고도 답하게 한다   # mixr: 질문·답 예시 가운데 복습 몫   # ul: 옛 답 누르기 항의 가중치 (결과 전에 1로 정함)   # nbr: 바뀐 문장마다 BM25 이웃 몇 개를 복습 후보로 삼나
+    ap.add_argument("--read_eval", default="none", choices=["none", "current", "append"])
+    ap.add_argument("--dated", action="store_true")   # v3.3: 쪽지의 문장마다 날짜를 붙인다 (처음 기억 2024-06, 새 문장은 그 달)   # v3.2: 달마다 기억이 찾아 읽고도 답하게 한다   # mixr: 질문·답 예시 가운데 복습 몫   # ul: 옛 답 누르기 항의 가중치 (결과 전에 1로 정함)   # nbr: 바뀐 문장마다 BM25 이웃 몇 개를 복습 후보로 삼나
     ap.add_argument("--small", action="store_true")
     ap.add_argument("--tiny", action="store_true")   # 사실 몇백 개로 코드가 끝까지 도는지만 본다   # 바뀌지 않는 사실을 3,000개로 줄인 처음 기억 (문 열기 조건용)
     args = ap.parse_args()
