@@ -517,6 +517,113 @@ def v13_note(rows):
     return f"""<div class="interp"><b>읽는 법.</b> 고친 모델은 읽지 않고 외운 것만으로도 97.4%라서, 읽기를 붙여도 {R['ours-read']['ed']}%로 차이가 {p[0]:+}점(구간 {p[1]:+} ~ {p[2]:+})이다. 외우기만으로 찾아 읽기(93.4%)보다 높다. 반대로 고치지 않은 모델은 새 값이 적힌 문장을 읽고도 {R['world-read']['ed']}%만 맞혔다. 외운 옛 값이 읽은 새 값을 이기는 일이 잦다. 외워 두는 기억을 쓰려면 고치는 단계가 꼭 필요하다는 근거다.</div>"""
 
 
+# ------------------------------------------------------------------ v2.0: EvolvingQA, 달마다 들어오는 실제 변경 (실험 16)
+RUN16 = os.path.join(ROOT, "runs", "exp16")
+V20_METHODS = [("mix", "(paper) Mix-review: 이번 달 변경 + 다른 사실을 고르게 복습", 1), ("uniform", "(paper) 고르게 다시 학습 (MeMo식)", 2), ("ft", "(paper) 복습 없이 고치기", 3)]
+
+
+def v20_stat(name, key="edited_new"):
+    """매달 잰 값의 여섯 달 평균과, 마지막 달 값."""
+    d = J(os.path.join(RUN16, f"stream_{name}.json"))
+    if not d:
+        return None
+    ms = [r for r in d["per_month"] if key in r]
+    return (round(100 * sum(r[key] for r in ms) / len(ms), 1), round(100 * ms[-1][key], 1), d) if ms else None
+
+
+def v20_paired(a, b, B=2000):
+    """두 흐름의 '새 답 정답률의 여섯 달 평균' 차이. edited 질문을 다시 뽑는 bootstrap 95% 구간."""
+    import random
+    facts = {f["id"]: f for f in (json.loads(l) for l in open(os.path.join(RUN16, "facts.jsonl"), encoding="utf-8"))}
+    from exp1_wake_write import norm
+    h = lambda pred, ans: bool(norm(ans)) and norm(ans) in norm(pred or "")
+
+    def load(name):
+        out = {}
+        for m in range(1, 7):
+            p = os.path.join(RUN16, f"preds_{name}_m{m}.jsonl")
+            if not os.path.exists(p):
+                return None
+            for l in open(p, encoding="utf-8"):
+                r = json.loads(l)
+                if r["kind"] == "edited":
+                    out[(r["id"], m)] = h(r["pred"], facts[r["id"]]["a"])
+        return out
+    A, Bm = load(a), load(b)
+    if not A or not Bm:
+        return None
+    qids = sorted({q for q, _ in A})
+    month = {q: facts[q]["month"] for q in qids}
+    rng = random.Random(0)
+
+    def stat(qs):
+        accs = []
+        for m in range(1, 7):
+            cur = [q for q in qs if month[q] <= m]
+            if cur:
+                accs.append(sum(A[(q, m)] - Bm[(q, m)] for q in cur) / len(cur))
+        return 100 * sum(accs) / len(accs)
+    base = stat(qids)
+    bs = sorted(stat([rng.choice(qids) for _ in qids]) for _ in range(B))
+    return round(base, 1), round(bs[int(0.025 * B)], 1), round(bs[int(0.975 * B)], 1)
+
+
+def v20_tab():
+    rt = J(os.path.join(RUN16, "train_retrain.json")) or {}
+    k0 = J(os.path.join(RUN16, "train_k0.json")) or {}
+    base_fl = rt.get("flops")
+    rows, any_run = "", False
+    for budget, blab in [("tight", "빠듯한 예산"), ("normal", "넉넉한 예산")]:
+        rows += f'<tr class="grp"><td colspan="8">{blab}</td></tr>'
+        for m, nm, _ in V20_METHODS:
+            name = f"{m}_{budget}"
+            st = v20_stat(name)
+            log = os.path.exists(os.path.join(LOG15.replace("exp15", "exp16"), f"stream_{name}.log"))
+            any_run |= bool(st) or log
+            if not st:
+                rows += f'<tr><td class="nm2">{tag(nm)}</td><td colspan="6" class="sm">–</td><td>{chip("run" if log else "wait")}</td></tr>'
+                continue
+            d = st[2]
+            od, nw, un = v20_stat(name, "edited_outdated"), v20_stat(name, "new"), v20_stat(name, "unchanged")
+            fpc = f"{100 * d['flops'] / base_fl:.1f}%" if base_fl else "–"
+            rows += (f'<tr><td class="nm2">{tag(nm)}</td><td class="n"><b>{fpc}</b><div class="sm">{fl(d["flops"])}</div></td><td class="n">{d["examples"]:,}</td>'
+                     f'<td class="n big2">{st[0]}%<div class="sm">마지막 달 {st[1]}%</div></td><td class="n">{od[0]}%</td><td class="n">{nw[0]}%</td><td class="n">{un[1]}%</td><td>{chip("done")}</td></tr>')
+    rag = J(os.path.join(RUN16, "stream_rag.json"))
+    if rag:
+        ms = [r for r in rag["per_month"] if r["month"] >= 1]
+        mean = lambda k: round(100 * sum(r[k] for r in ms) / len(ms), 1)
+        rows += f'<tr class="grp"><td colspan="8">학습하지 않음</td></tr><tr><td class="nm2">{tag("(paper) 찾아 읽기: 학습 전 0.8B가 지금 유효한 사실 문장 5개를 읽음")}</td><td class="n"><span class="sm">학습 없음</span></td><td class="n">0</td><td class="n big2">{mean("edited_new")}%</td><td class="n">{mean("edited_outdated")}%</td><td class="n">{mean("new")}%</td><td class="n">{round(100 * ms[-1]["unchanged"], 1)}%</td><td>{chip("done")}</td></tr>'
+    if rt.get("eval"):
+        e = rt["eval"]
+        rows += f'<tr class="grp"><td colspan="8">참고</td></tr><tr><td class="nm2">{tag("(paper) 여섯 달 뒤 처음부터 다시 외우기 (한 번)")}</td><td class="n"><b>100%</b><div class="sm">{fl(rt["flops"])}</div></td><td class="n">{rt["examples"]:,}</td><td class="n big2">{round(100 * e["edited_new"], 1)}%<div class="sm">여섯 달 뒤 한 번</div></td><td class="n">{round(100 * e["edited_outdated"], 1)}%</td><td class="n">{round(100 * e["new"], 1)}%</td><td class="n">{round(100 * e["unchanged"], 1)}%</td><td>{chip("done")}</td></tr>'
+    # 그림: 빠듯한 예산에서 달마다 새 답 정답률, 옛 답이 남은 비율
+    ser = lambda key: [(nm, c, [(r["month"], round(100 * r[key], 1)) for r in (J(os.path.join(RUN16, f"stream_{m}_tight.json")) or {}).get("per_month", [])]) for m, nm, c in V20_METHODS]
+    charts = (f'<h3>바뀐 사실: 새 답을 맞힌 비율 (빠듯한 예산, 높을수록 좋다)</h3>{svg_lines(ser("edited_new"), [1, 2, 3, 4, 5, 6], "몇 달째 (3월 ~ 8월)", "정답률 %", ymin=0)}'
+              f'<h3>바뀐 사실: 옛 답이 남은 비율 (낮을수록 좋다)</h3>{svg_lines(ser("edited_outdated"), [1, 2, 3, 4, 5, 6], "몇 달째 (3월 ~ 8월)", "비율 %", ymin=0, ymax=60)}')
+    p = v20_paired("mix_tight", "uniform_tight") if v20_stat("mix_tight") and v20_stat("uniform_tight") else None
+    mt, ut = v20_stat("mix_tight"), v20_stat("uniform_tight")
+    crit = [("빠듯한 예산에서 Mix-review가 고르게 다시 학습보다 바뀐 사실을 더 잘 고치나 (기준선끼리)",
+             f"새 답 정답률의 여섯 달 평균 Mix-review {mt[0]}% 대 고르게 다시 학습 {ut[0]}%, 차이 {p[0]:+} (95% 구간 {p[1]:+} ~ {p[2]:+})" if p else "두 흐름이 다 끝나면 채워진다",
+             ("ok" if p[1] > 0 else "no") if p else "na", "Mix-review가 높고 구간이 0을 넘으면 그렇다고 본다")]
+    cr = "".join(f'<div class="crit"><div class="ct">{chip(s_)} <b>{E(t)}</b></div><div class="cv">{E(v)}</div><div class="cb">기준: {E(b)}</div></div>' for t, v, s_, b in crit)
+    st_all = "done" if all(v20_stat(f"{m}_{b}") for m, _, _ in V20_METHODS for b in ("tight", "normal")) else ("run" if any_run or k0 else "plan")
+    k0line = (f'처음 기억(사실 {k0.get("facts", 0):,}개)을 외우는 데 학습 FLOPs {fl(k0["flops"])}, 예시 {k0["examples"]:,}개를 썼다. 외운 뒤 edited의 옛 답을 맞힌 비율은 {round(100 * k0["eval"].get("edited_old_known", 0), 1)}%, 바뀌지 않은 사실은 {round(100 * k0["eval"].get("unchanged", 0), 1)}%다.'
+              if k0.get("flops") else "처음 기억을 외우는 중이거나 기다리는 중이다.")
+    html_ = f"""<section id="t-v2.0" class="tab" hidden>
+    <div class="card"><div class="vh"><span class="vbadge">v2.0</span> {chip(st_all)}</div><h2>실제 세상의 변경이 달마다 들어올 때 (EvolvingQA)</h2>
+      <p class="lead"><b>보고 싶은 것.</b> 실제 쓰임처럼 큰 기억에서 작은 몫이 달마다 바뀌고, 한 번 고치는 데 쓸 FLOPs가 작게 정해져 있을 때 기준선들이 어디서 틀리는가. 다음 버전에서 우리 방법이 넘어야 할 기준선을 정한다. 실험 15의 "(ours) 복습과 함께 고치기"는 이 분야의 Mix-review와 같은 방법이라, 여기서부터는 (paper)로 부른다.</p>
+      <div class="ex"><div class="exk">예시 (EvolvingQA의 답이 바뀐 질문)</div><p>기억은 처음에 "How many parties are there in the Antarctic Treaty System?"의 답을 <b>55</b>로 외운다. 몇 달 뒤 이 값이 <b>56</b>으로 바뀐다는 변경이 들어온다. 고친 뒤 같은 질문에 56이라고 답하면 맞고, 55라고 답하면 "옛 답이 남음"이다.</p></div>
+      <p class="cond"><b>같은 조건.</b> 기억 모델 Qwen3.5-0.8B. 처음 기억은 사실 11,800개(바뀌지 않는 사실 10,000개와 앞으로 바뀔 사실 1,800개의 옛 값)이고 모든 방법이 이것을 외운 같은 모델에서 시작한다. 3월부터 8월까지 달마다 답이 바뀐 사실 300개와 새 사실 700개가 사실 문장으로 들어온다. 달마다 모든 방법의 학습 FLOPs와 학습 예시 수(종류별 개수까지)가 같다. 시험 질문은 학습에 쓰지 않고, 매달 고친 뒤 기억에 바로 묻는다(묻는 모델 없음). {k0line}</p></div>
+    <div class="card"><h2>결과</h2><div class="sub">바뀐 사실의 새 답 정답률은 매달 잰 값의 여섯 달 평균이고 작은 글씨는 마지막 달 값이다. 옛 답이 남은 비율과 새 사실 정답률도 여섯 달 평균, 바뀌지 않은 사실은 마지막 달 값이다. 학습 FLOPs와 예시 수는 여섯 달을 모두 더한 값이고, 여섯 달 뒤 처음부터 다시 외우기를 100%로 놓는다</div>
+      <div class="tw"><table class="rt"><thead><tr><th>방법</th><th>학습 FLOPs<br><span class="sm">다시 외우기 = 100%</span></th><th>학습 데이터<br><span class="sm">예시 수</span></th><th>바뀐 사실<br><span class="sm">새 답 정답률</span></th><th>옛 답이 남음<br><span class="sm">낮을수록 좋다</span></th><th>새 사실</th><th>바뀌지 않은 사실</th><th>상태</th></tr></thead><tbody>{rows}</tbody></table></div>
+      {charts}</div>
+    <div class="card"><h2>판정 (결과를 보기 전에 정한 기준)</h2>{cr}</div></section>"""
+    line = ("여섯 달 흐름을 도는 중" if st_all == "run" else ("끝" if st_all == "done" else "학습 자료를 만드는 중"))
+    if p:
+        line = f"빠듯한 예산에서 Mix-review {mt[0]}% 대 고르게 다시 학습 {ut[0]}% (바뀐 사실의 새 답, 여섯 달 평균)"
+    return html_, st_all, line
+
+
 # ------------------------------------------------------------------ v0 (지난 실험에서 쓸 만한 것)
 def v0_numbers():
     """FactConsolidation 32K 행: 정답률과 학습 FLOPs, 학습 예시 수. FLOPs는 학습 자료를 다시 만들어 센 값(runs/exp13/count_*.json)."""
@@ -569,6 +676,7 @@ def page():
     v12, st12, line12 = v12_tab()
     v15, st15, line15 = v15_tab()
     v16, st16, line16 = v16_tab()
+    v20, st20, line20 = v20_tab()
     VERS = [
         ("v1.0", "바뀐 사실을 어떻게 고치는 것이 나은가", "같은 FLOPs, 같은 데이터에서 (ours) 복습과 함께 고치기 대 (paper) MeMo식으로 전체를 다시 학습", v10_state_all, v10_line),
         ("v1.1", "MeMo가 실제로 쓰는 갱신 방식과", "(ours) 대 (paper) 바뀐 사실로 따로 학습한 모델을 원래 모델과 합치기 (MeMo, WikiBigEdit의 LoRA-Merge)", st11, line11),
@@ -576,6 +684,7 @@ def page():
         ("v1.3", "외운 모델이 저장소도 읽으면", "(ours) 외운 답만 대 (ours) 외운 모델이 문장 5개를 읽고 답함 대 (paper) 찾아 읽기만", st13, line13),
         ("v1.5", "학습 비용을 바꿔도 같은가", "FLOPs 네 수준(다시 외우기의 5.8%, 11.6%, 28.5%, 32.8%)에서 (ours) 대 (paper) FLOPs와 데이터를 맞춘 MeMo식. 같은 조건에서 seed만 바꾼 반복도 함께", st15, line15),
         ("v1.6", "바뀐 사실이 여러 번에 나눠 들어오면", "바뀐 사실을 10번에 나눠 넣으며 (ours) 대 (paper) FLOPs와 데이터를 맞춘 MeMo식 대 (paper) 복습 없이 고치기", st16, line16),
+        ("v2.0", "실제 세상의 변경이 달마다 들어올 때 (EvolvingQA)", "같은 FLOPs, 같은 데이터에서 (paper) Mix-review 대 (paper) 고르게 다시 학습 대 (paper) 복습 없이 고치기, 그리고 (paper) 찾아 읽기. 우리 방법이 넘을 기준선을 정한다", st20, line20),
         ("v1.4", "실제 세상의 변경을 시점 순서대로", "WikiBigEdit의 2024년 Wikidata 변경을 시점 순서대로 넣으며 (ours) 대 (paper) 이어서 학습, 합치기, 찾아 읽기", "hold", "보류. 받아 보니 한 시점의 사실이 다음 시점에 다시 바뀌는 경우가 2만 7천 개 가운데 71개뿐이고, 바뀌기 전 값이 들어 있지 않다. 외운 값을 고치기보다 새 사실을 더하기를 재는 벤치마크라서, 정정이 조금씩 들어오는 경우는 v1.6이 MQuAKE-Remastered 안에서 잰다"),
     ]
     VERS.sort(key=lambda x: [int(t) for t in x[0][1:].split(".")])
@@ -610,8 +719,8 @@ def page():
     v13 = version_tab("v1.3", st13, "외운 모델이 저장소도 읽으면",
                       "학습 전 0.8B가 지금 유효한 사실 저장소를 찾아 읽기만 해도 높게 나왔다. 외운 모델이 같은 저장소를 읽으면 더 맞히는가. 고치지 않은 옛 기억은 읽기를 방해하는가.",
                       rows13, v13_criteria(rows13), note=v13_note(rows13))
-    plans = v11 + v12 + v13 + v15 + v16
-    for v, q, c, s, r in [x for x in VERS[2:] if x[0] not in ("v1.2", "v1.3", "v1.5", "v1.6")]:
+    plans = v11 + v12 + v13 + v15 + v16 + v20
+    for v, q, c, s, r in [x for x in VERS[2:] if x[0] not in ("v1.2", "v1.3", "v1.5", "v1.6", "v2.0")]:
         plans += f"""<section id="t-{v}" class="tab" hidden><div class="card"><div class="vh"><span class="vbadge">{v}</span> {chip(s)}</div><h2>{E(q)}</h2>
           <p class="lead"><b>견줄 것.</b> {re.sub(r"\((ours|paper|mixed)\)", lambda m: f"<b class=\"tg tg-{m.group(1)}\">({m.group(1)})</b>", E(c))}</p><p><b>상태.</b> {E(r)}.</p></div></section>"""
     # ---- v0

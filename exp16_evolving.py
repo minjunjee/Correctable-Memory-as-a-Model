@@ -280,6 +280,27 @@ class Mem:
         return out, fl
 
 
+def load_facts(args):
+    """--smoke이면 사실을 몇백 개로 줄여 코드가 끝까지 도는지만 본다 (결과는 runs/exp16/smoke에 따로 둔다)."""
+    facts = jl(os.path.join(RUN, "facts.jsonl"))
+    if not getattr(args, "smoke", False):
+        return facts
+    keep, cnt = [], collections.Counter()
+    for f in facts:
+        k = (f["kind"], f["month"])
+        lim = 300 if f["kind"] == "unchanged" else (15 if f["month"] <= 2 else 0)
+        if cnt[k] < lim:
+            keep.append(f)
+            cnt[k] += 1
+    return keep
+
+
+def out_dir(args):
+    d = os.path.join(RUN, "smoke") if getattr(args, "smoke", False) else RUN
+    os.makedirs(d, exist_ok=True)
+    return d
+
+
 def world_at(facts, m):
     """m달까지의 변경이 들어간 뒤 지금 유효한 사실 문장 (edited는 m달 이하면 새 값, 아니면 옛 값)."""
     cur = []
@@ -323,20 +344,22 @@ def evaluate(mem, facts, m, unch_test, notes_fn=None):
 def unch_test_set(facts):
     un = [f for f in facts if f["kind"] == "unchanged"]
     random.Random(1).shuffle(un)
-    return un[:N_UNCH_TEST]
+    return un[:min(N_UNCH_TEST, len(un) // 3 if len(un) < 3 * N_UNCH_TEST else N_UNCH_TEST)]
 
 
 def stage_k0(args):
-    facts = jl(os.path.join(RUN, "facts.jsonl"))
+    facts = load_facts(args)
+    od = out_dir(args)
+    ck = os.path.join(CKPT, "smoke") if args.smoke else CKPT
     mem = Mem(args)
     k0 = world_at(facts, 0)
     t0 = time.time()
     ex, tk, fl = mem.fit(lambda: mem.full(k0), args.epochs)
-    os.makedirs(CKPT, exist_ok=True)
-    mem.torch.save({k: v.to(mem.torch.bfloat16) for k, v in mem.model.state_dict().items()}, os.path.join(CKPT, "k0.pt"))
+    os.makedirs(ck, exist_ok=True)
+    mem.torch.save({k: v.to(mem.torch.bfloat16) for k, v in mem.model.state_dict().items()}, os.path.join(ck, "k0.pt"))
     res, _ = evaluate(mem, facts, 0, unch_test_set(facts))
     log = {"name": "k0", "facts": len(k0), "examples": ex, "tokens": tk, "flops": fl, "sec": round(time.time() - t0), "epochs": args.epochs, "eval": res}
-    json.dump(log, open(os.path.join(RUN, "train_k0.json"), "w"), indent=1)
+    json.dump(log, open(os.path.join(od, "train_k0.json"), "w"), indent=1)
     print("k0 done", json.dumps(log), flush=True)
 
 
@@ -344,13 +367,14 @@ BUDGET = {"normal": (2, 2.0), "tight": (1, 1.0)}   # (epoch, 복습 배수): Mix
 
 
 def stage_stream(args):
-    facts = jl(os.path.join(RUN, "facts.jsonl"))
+    facts = load_facts(args)
+    od = out_dir(args)
     unch = unch_test_set(facts)
-    mem = Mem(args, os.path.join(CKPT, "k0.pt"))
+    mem = Mem(args, os.path.join(CKPT, "smoke", "k0.pt") if args.smoke else os.path.join(CKPT, "k0.pt"))
     E, R = BUDGET[args.budget]
     name = args.name or f"{args.method}_{args.budget}" + (f"_s{args.seed}" if args.seed else "")
     log, t0 = [], time.time()
-    for m in range(1, len(MONTHS) + 1):
+    for m in range(1, (2 if args.smoke else len(MONTHS)) + 1):
         cur = world_at(facts, m)
         packet = mem.has([f["stmt"] for f in facts if f["kind"] in ("edited", "new") and f["month"] == m])
         pset = set(packet)
@@ -379,40 +403,42 @@ def stage_stream(args):
         res, preds = evaluate(mem, facts, m, unch)
         row = {"month": m, "examples": ex, "tokens": tk, "flops": fl, "sec": round(time.time() - ts), **res}
         log.append(row)
-        wjl(os.path.join(RUN, f"preds_{name}_m{m}.jsonl"), preds)
+        wjl(os.path.join(od, f"preds_{name}_m{m}.jsonl"), preds)
         print("month", json.dumps({k: v for k, v in row.items() if not k.startswith("edited_new_m")}), flush=True)
     out = {"name": name, "method": args.method, "budget": args.budget, "seed": args.seed, "examples": mem.examples, "tokens": mem.tokens,
            "flops": mem.flops, "sec": round(time.time() - t0), "per_month": log}
-    json.dump(out, open(os.path.join(RUN, f"stream_{name}.json"), "w"), indent=1)
+    json.dump(out, open(os.path.join(od, f"stream_{name}.json"), "w"), indent=1)
     print("stream done", name, json.dumps({k: v for k, v in out.items() if k != "per_month"}), flush=True)
 
 
 def stage_rag(args):
     from exp13_factcons import BM25
-    facts = jl(os.path.join(RUN, "facts.jsonl"))
+    facts = load_facts(args)
+    od = out_dir(args)
     unch = unch_test_set(facts)
     mem = Mem(args)
     log = []
-    for m in range(0, len(MONTHS) + 1):
+    for m in range(0, (2 if args.smoke else len(MONTHS)) + 1):
         cur = world_at(facts, m)
         bm = BM25(cur)
         notes = lambda qs: [[cur[i] for i in ix] for ix in bm.top(qs, args.k).tolist()]
         res, preds = evaluate(mem, facts, m, unch, notes)
         log.append({"month": m, **res})
         print("rag month", m, json.dumps({k: v for k, v in res.items() if not k.startswith("edited_new_m")}), flush=True)
-    json.dump({"name": "rag", "k": args.k, "per_month": log}, open(os.path.join(RUN, "stream_rag.json"), "w"), indent=1)
+    json.dump({"name": "rag", "k": args.k, "per_month": log}, open(os.path.join(od, "stream_rag.json"), "w"), indent=1)
 
 
 def stage_retrain(args):
-    facts = jl(os.path.join(RUN, "facts.jsonl"))
+    facts = load_facts(args)
+    od = out_dir(args)
     mem = Mem(args)
-    final = world_at(facts, len(MONTHS))
+    final = world_at(facts, 2 if args.smoke else len(MONTHS))
     t0 = time.time()
     ex, tk, fl = mem.fit(lambda: mem.full(final), args.epochs)
-    res, preds = evaluate(mem, facts, len(MONTHS), unch_test_set(facts))
-    wjl(os.path.join(RUN, "preds_retrain_m6.jsonl"), preds)
+    res, preds = evaluate(mem, facts, 2 if args.smoke else len(MONTHS), unch_test_set(facts))
+    wjl(os.path.join(od, "preds_retrain_m6.jsonl"), preds)
     out = {"name": "retrain", "facts": len(final), "examples": ex, "tokens": tk, "flops": fl, "sec": round(time.time() - t0), "eval": res}
-    json.dump(out, open(os.path.join(RUN, "train_retrain.json"), "w"), indent=1)
+    json.dump(out, open(os.path.join(od, "train_retrain.json"), "w"), indent=1)
     print("retrain done", json.dumps(out), flush=True)
 
 
@@ -427,5 +453,6 @@ if __name__ == "__main__":
     ap.add_argument("--lr", type=float, default=2e-5)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--k", type=int, default=5)
+    ap.add_argument("--smoke", action="store_true")   # 사실 몇백 개로 코드가 끝까지 도는지만 본다
     args = ap.parse_args()
     {"prep": stage_prep, "stmt": stage_stmt, "genqa": stage_genqa, "k0": stage_k0, "stream": stage_stream, "rag": stage_rag, "retrain": stage_retrain}[args.stage](args)
