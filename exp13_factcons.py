@@ -585,6 +585,9 @@ def stage_sleep(args):
     tok9, m9 = load(GEN)
     m9.eval()
     name = f"sleep-{args.mode}" + (f"-s{args.seed}" if args.seed else "") + (f"-{args.tag}" if args.tag else "")
+    if args.save:   # 학습을 마친 모델을 남긴다 (bf16, 1.6GB). 답하는 방식만 바꿔 다시 잴 때 학습을 되풀이하지 않으려고
+        os.makedirs(os.path.join(ROOT, "ckpt", "exp13"), exist_ok=True)
+        torch.save({k: v.to(torch.bfloat16) for k, v in model.state_dict().items()}, os.path.join(ROOT, "ckpt", "exp13", f"{name}_{args.size}.pt"))
 
     def closed_answer(q):
         with torch.autocast("cuda", dtype=torch.bfloat16):
@@ -608,6 +611,65 @@ def stage_sleep(args):
             log[f"{how}_{task}"] = float(np.mean([r["hit"] for r in rows]))
             print("done", name, how, task, args.size, log[f"{how}_{task}"], flush=True)
     json.dump(log, open(os.path.join(RUN, f"sleep_{name}_{args.size}.json"), "w"), indent=1)
+
+
+def stage_eval_ckpt(args):
+    """sleep --save로 남긴 모델을 불러, 답하는 방식만 바꿔 다시 잰다. 학습은 하지 않는다.
+    store10 : 저장소에서 꺼내는 문장을 5개에서 10개로 늘린다
+    route   : 외운 답(문장 없이)과 읽은 답(문장 5개)을 둘 다 만든다. 읽은 답이 나온 문장이 질문의 이름을 하나도 담지 않으면
+              (찾기가 엉뚱한 문장을 가져온 것으로 보고) 외운 답을 쓴다. 그 밖에는 읽은 답을 쓴다
+    결과는 preds_<ckpt 이름>-<방식>_<sh|mh>_<길이>.jsonl에 쓴다."""
+    from transformers import AutoModelForCausalLM, AutoTokenizer
+    from exp13_reach import names, word_in
+    facts = jl(os.path.join(RUN, f"facts_{args.size}.jsonl"))
+    texts = [f["text"] for f in facts]
+    name = os.path.basename(args.ckpt).rsplit(f"_{args.size}.pt", 1)[0]
+    killer = np.full(len(facts), len(facts) + 1)
+    for r in jl(os.path.join(RUN, f"gate_pairs_{args.size}.jsonl")):
+        if r["d"] > args.tau:
+            killer[r["old"]] = min(killer[r["old"]], r["new"])
+    live = torch.tensor(np.array([killer[i] >= len(facts) for i in range(len(facts))]), device="cuda")[None, :]
+    tok = AutoTokenizer.from_pretrained(SLM)
+    model = AutoModelForCausalLM.from_pretrained(SLM, dtype=torch.bfloat16, device_map="cuda").eval()
+    model.load_state_dict(torch.load(args.ckpt, map_location="cuda"))
+    bm = BM25(texts)
+    tok9, m9 = load(GEN)
+    m9.eval()
+    stats = collections.Counter()
+
+    def read(q, k):
+        idx = bm.top([q], k, live)[0].tolist()
+        return gen1(model, tok, prompt_for(tok, q, [texts[i] for i in idx])), idx
+
+    def store10(q):
+        return read(q, 10)[0]
+
+    def route(q):
+        r, idx = read(q, args.k)
+        src = [texts[i] for i in idx if norm(r) and norm(r) in norm(texts[i])]
+        qn = [norm(n) for n in names(q)]
+        supported = any(any(word_in(n, norm(t)) for n in qn) for t in src) if qn else True
+        if supported:
+            stats["읽은 답"] += 1
+            return r
+        stats["외운 답으로 바꿈"] += 1
+        return gen1(model, tok, prompt_for(tok, q, []))
+
+    log = {"ckpt": args.ckpt}
+    for how in args.hows.split(","):
+        fn = {"store10": store10, "route": route}[how]
+        for task in ["sh", "mh"]:
+            rows = []
+            for it in jl(os.path.join(RUN, f"q_{task}_{args.size}.jsonl")):
+                if task == "sh":
+                    pred, hops = fn(it["q"]), None
+                else:
+                    pred, hops = run_chain(m9, tok9, it["q"], fn)
+                rows.append({"q": it["q"], "answers": it["answers"], "pred": pred, "hit": hit(pred, it["answers"]), "hops": hops})
+            wjl(os.path.join(RUN, f"preds_{name}-{how}_{task}_{args.size}.jsonl"), rows)
+            log[f"{how}_{task}"] = float(np.mean([r["hit"] for r in rows]))
+            print("done", name, how, task, args.size, log[f"{how}_{task}"], dict(stats), flush=True)
+    json.dump(log, open(os.path.join(RUN, f"evalckpt_{name}_{args.size}.json"), "w"), indent=1)
 
 
 def stage_report(args):
@@ -654,7 +716,9 @@ def stage_report(args):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("stage", choices=["prep", "gate", "genqa", "answer", "sleep", "report"])
+    ap.add_argument("stage", choices=["prep", "gate", "genqa", "answer", "sleep", "eval_ckpt", "report"])
+    ap.add_argument("--ckpt", default="")    # eval_ckpt: sleep --save로 남긴 모델
+    ap.add_argument("--hows", default="store10,route")   # eval_ckpt: 답하는 방식
     ap.add_argument("--mode", default="end", choices=["end", "end_all", "inc", "inc_noreplay"])
     ap.add_argument("--nsleep", type=int, default=4)
     ap.add_argument("--epochs", type=int, default=6)
@@ -662,6 +726,7 @@ if __name__ == "__main__":
     ap.add_argument("--bs", type=int, default=16)
     ap.add_argument("--lr", type=float, default=2e-5)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--save", action="store_true")   # sleep: 학습을 마친 모델을 ckpt/exp13/에 남긴다
     ap.add_argument("--tag", default="")   # sleep 행의 이름 뒤에 붙인다. 같은 seed를 고친 코드로 다시 돌릴 때 앞 결과를 덮지 않으려고 쓴다
     ap.add_argument("--size", default="6k")
     ap.add_argument("--task", default="sh")
@@ -672,5 +737,5 @@ if __name__ == "__main__":
     ap.add_argument("--judge", default="9b")           # 대체 여부를 판정하는 모델: 9b 또는 08b
     ap.add_argument("--shots", type=int, default=8)
     args = ap.parse_args()
-    {"prep": stage_prep, "gate": stage_gate, "genqa": stage_genqa, "answer": stage_answer, "sleep": stage_sleep,
+    {"prep": stage_prep, "gate": stage_gate, "genqa": stage_genqa, "answer": stage_answer, "sleep": stage_sleep, "eval_ckpt": stage_eval_ckpt,
      "report": stage_report}[args.stage](args)

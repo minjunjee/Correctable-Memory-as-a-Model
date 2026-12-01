@@ -19,7 +19,7 @@
 | `docs/exp13-factconsolidation.md` | 공개 벤치마크(MemoryAgentBench의 FactConsolidation)에서 기존 방식과 견준 것 |
 | `docs/exp14-memo-musique.md` | MeMo가 쓴 MuSiQue 문항에서 MeMo를 재현하고 같은 절차로 우리 쪽을 잰 것 |
 | `docs/prior-numbers.md` | 선행 연구의 논문에서 읽은 숫자와 출처 |
-| `dashboard/index.html` | 결과를 한 화면에 모은 대시보드. 실험 결과가 나올 때마다 다시 만든다 |
+| `dashboard/index.html` | 결과를 한 화면에 모은 대시보드. 실험 결과가 나올 때마다 다시 만들어 https://minjunjee.com/dashboard/cMeMo/ 에 올린다(`publish_dashboard.sh`) |
 | `results/` | 실험별 숫자(json)와 그림(`figures/`) |
 
 ## 코드
@@ -42,7 +42,7 @@
 | `exp14_link.py` | 시험 문항 정보 없이 문단을 이어, 두 문단을 엮은 질문을 만들기 |
 | `serve_memory.py` | 우리 0.8B 모델을 MeMo의 평가 코드가 부를 수 있는 주소 형식으로 띄우는 서버 |
 | `run_memo_repro.sh`, `run_exp14_rows2.sh` | MeMo의 평가 코드로 재현을 돌리기, 같은 절차에 우리 쪽 행을 올리기(기억 서버가 멈추면 다시 돌린다) |
-| `publish_dashboard.sh` | 표와 대시보드를 다시 만들고 커밋해서 올리기 |
+| `publish_dashboard.sh` | 표와 대시보드를 다시 만들고 커밋해서 올리고, 사이트(github.com/minjunjee/profile-site의 `dashboard/cMeMo/`)에도 올리기 |
 | `make_figures.py`, `make_summary.py`, `make_dashboard.py` | 요약 그림, 요약 문서(`docs/poc-summary.template.md`에 실험 11의 숫자를 채운다), 대시보드(`dashboard/index.html`) |
 
 ## 돌리는 법
