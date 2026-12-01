@@ -412,6 +412,18 @@ def stage_stream(args):
             def build():
                 ac = mem.closed(allf)
                 return mem.rng.sample(ac, n_c) + [mem.read1(allf) for _ in range(n_r)] + [mem.text1(t) for t in mem.rng.sample(allf, 2 * n_t)]
+        elif args.method == "nbr":   # (ours 후보 A) 간섭받을 사실을 먼저 복습: 복습 몫의 절반을 이번 달 문장과 BM25로 가장 비슷한 사실에 쓴다
+            from exp13_factcons import BM25
+            bmk = BM25(kept)
+            nbr = sorted({kept[i] for ix in bmk.top(packet, args.nbr_k).tolist() for i in ix})
+            def build():
+                pc, kc, nc = mem.closed(packet), mem.closed(kept), mem.closed(nbr)
+                h = n_rep // 2
+                return (mem.rng.sample(pc, min(len(pc), n_new)) + [nc[i % len(nc)] for i in mem.rng.sample(range(max(h, len(nc))), h)] + mem.rng.sample(kc, n_rep - h) +
+                        [mem.read1(packet + kept) for _ in range(n_r)] + [mem.text1(t) for t in mem.rng.sample(packet, min(len(packet), n_t))] +
+                        [mem.text1(t) for t in mem.rng.sample(nbr, min(len(nbr), n_t // 2))] + [mem.text1(t) for t in mem.rng.sample(kept, n_t - min(len(nbr), n_t // 2))])
+        elif args.method == "adapt":   # (ours 후보 B) 예산을 둘로 나눠, 앞 절반 뒤에 물어보고 아직 틀리는 사실에 뒤 절반을 쓴다
+            build = "adapt"
         else:
             raise SystemExit(args.method)
         ex = tk = fl = 0
@@ -430,9 +442,25 @@ def stage_stream(args):
                 mem.rng.setstate(st)
                 stage_stream._tgt[m] = float(np.mean(ts))
             tgt = stage_stream._tgt[m]
-            pool = {"mix": pc_all, "ft": pc_all, "uniform": lambda: mem.closed1(*(lambda t: (t, mem.rng.choice(mem.qa[t]["qs"])))(mem.rng.choice(allf)))}[args.method]
-            ex, tk, fl = mem.fit(lambda: match_flops(mem, build(), tgt, pool), E)
-        row = {"month": m, "examples": ex, "tokens": tk, "flops": fl}
+            probe_fl = 0
+            if build == "adapt":
+                def mixb(ts, frac):   # Mix-review 구성을 frac만큼, 변경 쪽은 ts에서만
+                    pc, kc = mem.closed(ts), mem.closed(kept)
+                    a_, b_, c_, d_ = round(frac * n_new), round(frac * n_rep), round(frac * n_r), max(1, round(frac * n_t))
+                    return ([pc[i % len(pc)] for i in mem.rng.sample(range(max(a_, len(pc))), a_)] + mem.rng.sample(kc, b_) + [mem.read1(ts + kept) for _ in range(c_)] +
+                            [mem.text1(ts[i % len(ts)]) for i in range(d_)] + [mem.text1(t) for t in mem.rng.sample(kept, d_)])
+                e1, t1, f1 = mem.fit(lambda: match_flops(mem, mixb(packet, 0.5), tgt / 2, pc_all), E)
+                pq = [mem.qa[t]["qs"][0] for t in packet]
+                ans, probe_fl = mem.ask(pq)
+                wrong = [t for t, a in zip(packet, ans) if not whole(a, mem.qa[t]["a"])] or packet
+                print("adapt: 앞 절반 뒤 학습 질문으로 물으니 틀린 변경", len(wrong), "/", len(packet), flush=True)
+                pw = lambda: mem.closed1(*(lambda t: (t, mem.rng.choice(mem.qa[t]["qs"])))(mem.rng.choice(wrong)))
+                e2, t2, f2 = mem.fit(lambda: match_flops(mem, mixb(wrong, 0.5), tgt / 2 - probe_fl, pw), E)
+                ex, tk, fl = e1 + e2, t1 + t2, f1 + f2
+            else:
+                pool = {"mix": pc_all, "ft": pc_all, "nbr": pc_all, "uniform": lambda: mem.closed1(*(lambda t: (t, mem.rng.choice(mem.qa[t]["qs"])))(mem.rng.choice(allf)))}[args.method]
+                ex, tk, fl = mem.fit(lambda: match_flops(mem, build(), tgt, pool), E)
+        row = {"month": m, "examples": ex, "tokens": tk, "flops": fl, "probe_flops": probe_fl if build else 0}
         for sp in ("dev", "test") if args.both_splits else (args.split,):
             res, preds = evaluate(mem, facts, m, sp)
             row[sp] = res
@@ -500,6 +528,7 @@ if __name__ == "__main__":
     ap.add_argument("--lr", type=float, default=2e-5)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--k", type=int, default=5)
+    ap.add_argument("--nbr_k", type=int, default=5)   # nbr: 바뀐 문장마다 BM25 이웃 몇 개를 복습 후보로 삼나
     ap.add_argument("--small", action="store_true")
     ap.add_argument("--tiny", action="store_true")   # 사실 몇백 개로 코드가 끝까지 도는지만 본다   # 바뀌지 않는 사실을 3,000개로 줄인 처음 기억 (문 열기 조건용)
     args = ap.parse_args()
