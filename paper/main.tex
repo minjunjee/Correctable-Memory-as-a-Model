@@ -352,8 +352,8 @@ No point on this line keeps both above 95\%, whereas correction with replay keep
 
 \begin{figure}[t]
 \centering
-\fbox{\parbox{0.9\columnwidth}{\centering\small\color{orange} [Figure: edited (x) vs.\ unedited (y) multi-hop accuracy. Line through $\alpha = 0, 0.25, 0.5, 1$ for merging with a fine-tuned copy; two points for merging (MeMo); one point each for ours, retraining, and continued training.]\vspace{6em}}}
-\caption{Merging moves the memory between not learning the edits (top left) and forgetting the rest (bottom right); correction with replay reaches the top right corner.}
+\includegraphics[width=\columnwidth]{figures/fig_merge.pdf}
+\caption{Multi-hop accuracy on edited (x) and unedited (y) cases. Interpolating the outdated memory with a copy fine-tuned on the changes moves it between not learning the edits ($\alpha=0$) and forgetting the rest ($\alpha=1$); MeMo-style merging stays near $\alpha=0$. Correction with replay and retraining overlap at the top right. \tbd{add continued training (matched).}}
 \label{fig:merge}
 \end{figure}
 
