@@ -242,7 +242,15 @@ def stage_train(args):
         src = json.load(open(os.path.join(RUN, f"train_{args.budget_from}.json")))
         if args.match in ("tokens", "flops"):   # 12월 1일 21시부터. 예전 행은 토큰과 FLOPs를 적지 않았으므로 count_only로 센 값을 쓴다
             key = args.match
-            tb = src.get(key) or json.load(open(os.path.join(RUN, f"tokens_{args.budget_from}.json")))[key]
+            cf = os.path.join(RUN, f"tokens_{args.budget_from}.json")
+            tb = src.get(key) or (json.load(open(cf)).get(key) if os.path.exists(cf) else None)
+            if not tb:   # 맞출 행이 FLOPs를 적기 전 코드로 돌았으면, 그 행의 학습 자료를 다시 만들어 센다
+                import subprocess, sys
+                cmd = [sys.executable, os.path.abspath(__file__), "train", "--count_only", "--edit_num", str(args.edit_num), "--name", args.budget_from] + \
+                      [x for k, v in [("--mode", src["mode"]), ("--replay", src.get("replay")), ("--epochs_fix", src.get("epochs")), ("--seed", src.get("seed"))] if v is not None for x in (k, str(v))]
+                print("맞출 행의 FLOPs가 없어 다시 센다:", " ".join(cmd), flush=True)
+                subprocess.run(cmd, check=True, env={**os.environ, "CUDA_VISIBLE_DEVICES": ""})
+                tb = json.load(open(cf))[key]
             per = tb / args.epochs_fix
             cost = (lambda e: len(e[0])) if key == "tokens" else (lambda e: ex_flops(len(e[0])))
             def build():
