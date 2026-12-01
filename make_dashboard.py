@@ -295,6 +295,15 @@ def data():
                 continue
             mu["repro"].append({"name": labels.get(v["name"], v["name"]), "nq": v["n_questions"], "runs": runs, "mean": round(sum(runs) / len(runs), 1)})
         mu["pairs"].sort(key=lambda r: -r["ours"])
+    if E("exp14_trace.json"):
+        tl = {"memo15": "MeMo가 공개한 기억 모델 (1.5B)", "ours_readfb": "우리: 읽는 0.8B + 13만 쌍을 외운 0.8B", "store08": "우리, 저장만: 문단을 찾아 학습 전의 0.8B가 읽음",
+              "memo08_all": "우리 0.8B를 MeMo와 같은 66만 쌍으로 학습", "memo08_all_store": "66만 쌍을 외운 0.8B + 읽는 0.8B",
+              "memo08_single": "우리 0.8B를 13만 쌍으로만 학습", "ours_read": "우리: 읽는 0.8B, 모르면 모른다고 함"}
+        mu["trace"] = []
+        for tag, v in J("exp14_trace.json").items():
+            nm, run = tag.rsplit("_q", 1)[0], tag.rsplit("_run", 1)[1]
+            mu["trace"].append({"name": tl.get(nm, nm) + f", 반복 {run}", "acc": p1(v["acc"] / 100), "first": p1(v["gold_in_first"] / 100), "any": p1(v["gold_in_any"] / 100),
+                                "if_any": p1(v["acc_if_any"] / 100), "if_none": p1(v["acc_if_none"] / 100), "asks": round(v["asks"], 1)})
     if E("exp14_direct_dev.json"):
         dd = J("exp14_direct_dev.json")
         dn = [("memo15", "MeMo가 공개한 기억 모델 (1.5B, 66만 쌍으로 학습)", True),
@@ -614,6 +623,12 @@ function compare() {
     </tbody></table></div>
     <p style="color:var(--ink2);font-size:13px;margin:14px 0 0;max-width:96ch">"상관없는 질문" 칸의 뜻이 다르다. WISE, MEMOIR, HoReN의 값은 상관없는 질문에 고치기 전과 같은 답을 내는 비율이라, 틀린 답이 그대로 틀려도 1이다. 우리 값은 바꾸지 않은 사실의 정답률이다. 또 위 논문들은 정답을 입력에 넣어 주고 다음 token을 맞히는지로 재고, 우리는 모델이 스스로 만든 답으로 잰다. 스스로 만든 답으로 재면 Llama-3-8B에 1,000개를 고친 뒤 AlphaEdit 0.19, WISE 0.04, GRACE 0.06이라는 보고가 있다(arXiv 2512.04753 Table 1).</p></div>`;
   const M = D.musique || {ours: [], repro: []};
+  const trc = (M.trace || []).length ? `<h2 style="margin-top:20px">차이가 어디서 나는가: 기억이 답을 내놓았는가</h2>
+    <div class="sub">위 실행들의 기록에서, 기억이 한 답 어디에든 최종 정답이 글자로 나온 문항을 셌다. 같은 500문항이다. "나왔을 때 정답률"은 그런 문항 가운데 묻는 모델이 끝까지 맞힌 비율이다</div>
+    <div class="tw"><table><thead><tr><th>기억 노릇을 하는 것</th><th>정답률</th><th>기억의 답에 정답이 나온 문항: 첫 물음에서</th><th>어느 물음에서든</th><th>나왔을 때 정답률</th><th>안 나왔을 때 정답률</th><th>문항당 물은 횟수</th></tr></thead><tbody>
+    ${M.trace.map((r) => `<tr><td style="font-weight:600">${esc(r.name)}</td><td class="n">${r.acc}%</td><td class="n">${r.first}%</td><td class="n">${r.any}%</td><td class="n">${r.if_any}%</td><td class="n">${r.if_none}%</td><td class="n">${r.asks}</td></tr>`).join("")}
+    </tbody></table></div>
+    <p style="font-size:13px;color:var(--ink2);margin:10px 0 0;max-width:96ch">정답이 기억의 답에 나오기만 하면 묻는 모델이 끝까지 맞히는 비율은 우리 쪽이 MeMo보다 낮지 않다. 차이는 기억이 답을 한 번도 내놓지 못한 문항의 수에서 난다. 그런 문항에서 우리 쪽의 외운 모델은 모른다고 하지 않고 없는 이름을 지어내서 답하고, 묻는 모델은 그 이름을 따라가다 물음을 다 쓴다.</p>` : "";
   const rp = M.repro.length ? `<h2 style="margin-top:20px">논문과 같은 조건으로 다시 잰 것</h2>
     <div class="sub">MeMo의 공개 평가 코드를 그대로 썼다. Qwen2.5-32B가 묻고, Gemini-2.5-Flash-Lite가 채점한다. 논문의 값은 기억 모델 1.5B에서 42.90 ± 1.39, 14B에서 48.30 ± 1.25다. 반복마다의 정답률과 평균이다</div>
     <div class="tw"><table><thead><tr><th>기억 노릇을 하는 것</th><th>문항 수</th><th>반복마다의 정답률</th><th>평균</th></tr></thead><tbody>
@@ -624,7 +639,8 @@ function compare() {
     ${(M.pairs || []).length ? `<div class="tw"><table><thead><tr><th>기억 노릇을 하는 것</th><th>반복마다의 정답률</th><th>평균</th><th>MeMo 1.5B</th><th>차이</th><th>95% 구간</th></tr></thead><tbody>
     ${M.pairs.map((r) => `<tr><td style="font-weight:600">${esc(r.name)}</td><td class="n">${r.runs.map((x) => x + "%").join(", ")}</td><td class="n">${r.ours}%</td><td class="n">${r.memo}%</td><td class="n">${r.diff > 0 ? "+" : ""}${r.diff}</td><td class="n">${r.lo > 0 ? "+" : ""}${r.lo} ~ ${r.hi > 0 ? "+" : ""}${r.hi}</td></tr>`).join("")}
     </tbody></table></div>` : `<p style="font-size:13px;color:var(--ink2);margin:10px 0 0"><span class="chip part">도는 중</span> 우리 쪽 첫 행이 돌고 있다. 한 행에 50분쯤 걸린다. 첫 실행은 기억 서버가 중간에 멈춰서 버리고 다시 돌렸다.</p>`}
-    <p style="font-size:13px;color:var(--ink2);margin:10px 0 0;max-width:96ch">우리 쪽 행은 시험 문항의 근거 묶음으로 만든 자료를 쓰지 않는다. 논문은 그 자료(문서를 엮은 53만 쌍)를 뺀 MeMo 1.5B가 24.17%라고 적었다. 같은 문항으로 잰 값은 아니다. 행은 한 줄씩 차례로 돌고 있어서 표가 늘어난다.</p>` : `<p style="font-size:13px;color:var(--ink2);margin:14px 0 0"><span class="chip part">도는 중</span> 논문과 같은 조건(Qwen2.5-32B가 묻고 Gemini가 채점)으로 MeMo의 값을 다시 얻는 실행이 돌고 있다. 끝나면 여기에 표가 생긴다.</p>`;
+    <p style="font-size:13px;color:var(--ink2);margin:10px 0 0;max-width:96ch">우리 쪽 행은 시험 문항의 근거 묶음으로 만든 자료를 쓰지 않는다. 논문은 그 자료(문서를 엮은 53만 쌍)를 뺀 MeMo 1.5B가 24.17%라고 적었다. 같은 문항으로 잰 값은 아니다. 행은 한 줄씩 차례로 돌고 있어서 표가 늘어난다.</p>
+    ${trc}` : `<p style="font-size:13px;color:var(--ink2);margin:14px 0 0"><span class="chip part">도는 중</span> 논문과 같은 조건(Qwen2.5-32B가 묻고 Gemini가 채점)으로 MeMo의 값을 다시 얻는 실행이 돌고 있다. 끝나면 여기에 표가 생긴다.</p>`;
   const dr = M.direct ? `<h2 style="margin-top:20px">여러 사실을 이어야 하는 질문을 그대로 물었을 때</h2>
     <div class="sub">이번에는 나누지 않은 원래 질문을 기억에 한 번에 물었다. 예: "When was the person who Messi's goals in Copa del Rey compared to get signed by Barcelona?" 답 안에 최종 정답이 글자로 들어 있으면 맞다. 설계용 ${M.direct_n}문항이다. 높을수록 좋다</div>
     <div class="bars" style="grid-template-columns:minmax(0,330px) minmax(0,1fr) 56px">${M.direct.map((r) => `<div class="nm">${esc(r.name)}</div>${bar(r.acc, r.memo ? "g" : "")}<div class="v">${r.acc}%</div>`).join("")}</div>
