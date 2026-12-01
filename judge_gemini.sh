@@ -7,6 +7,10 @@ ROOT=$(pwd -P)
 D=/data/minjun_dev/Introduction_LLM/Correctable-Memory-as-a-Model
 export DEEPEVAL_TELEMETRY_OPT_OUT=YES WANDB_MODE=disabled XDG_CACHE_HOME=/data/minjun_dev/cache_memo
 set -a; . "$ROOT/.env"; set +a
+# 먼저 요청 하나로 잔액이 있는지 본다. 402면 채점을 시작하지 않는다
+CODE=$(curl -s -o /dev/null -w '%{http_code}' --max-time 60 -X POST "$OPENROUTER_BASE_URL/chat/completions" -H "Authorization: Bearer $OPENROUTER_API_KEY" \
+  -H 'Content-Type: application/json' -d "{\"model\":\"$OPENROUTER_MODEL_NAME\",\"messages\":[{\"role\":\"user\",\"content\":\"Reply with OK.\"}],\"max_tokens\":5}")
+if [ "$CODE" != 200 ]; then echo "OpenRouter가 $CODE 을 돌려준다 (402면 잔액 없음). 채점하지 않는다"; exit 1; fi
 for f in $D/runs/exp14/repro/*/*_q500_run[0-9].json; do
   SUM=${f%.json}deepeval_summary.json
   [ -e "$SUM" ] && continue
