@@ -51,29 +51,181 @@ A memory model has to be corrected in its weights, and the correction can be che
 \section{Introduction}
 \note{1절의 일은 독자를 ``외운 기억은 고쳐야 한다''는 문제 앞에 세우는 것이다. 문단 순서: 구도가 왜 매력적인가 → 사실이 바뀌면 무엇이 깨지는가(구체적인 예 하나) → 떠오르는 해법 셋과 각각이 왜 의심스러운가, 그리고 그 빈틈을 잰 연구가 없다 → 우리가 한 일 → 나온 것 → 기여 목록. 예는 MQuAKE의 실제 사례 하나(The French Lieutenant's Woman의 저자가 바뀌어 ``저자의 국적'' 질문의 답이 바뀌는 것)를 끝까지 쓴다. 같은 예를 그림 1과 3절에서도 다시 쓰면 독자가 새 예를 익힐 필요가 없다.}
 
+\note{1문단: 구도 소개. 독자가 MeMo를 모른다고 보고, 세 부품(묻는 큰 모델, 외운 작은 모델, 둘 사이의 짧은 질문과 답)을 한 문단에 다 보인다. 이 구도가 왜 매력적인지는 한 문장만 쓴다. 매력을 길게 쓰면 ``그래서 무엇이 문제인가''가 늦게 나온다. MeMo의 성능 숫자는 논문 표와 대조하기 전이라 넣지 않는다.}
+Language models answer many questions from knowledge stored in their weights, but that knowledge is fixed at training time.
+Memory-as-a-Model \citep[MeMo;][]{memo} gives this knowledge its own model.
+A small language model, the \emph{memory}, is fine-tuned until it has memorized a document collection.
+A larger frozen LLM, the \emph{executive}, answers a user's question by sending the memory short sub-questions in natural language and reading its short answers.
+The memory plays the role a retriever plays in retrieval-augmented generation, except that it returns answers instead of passages, and it can be trained on a private collection without touching the executive.
+
+\note{2문단: 문제를 예 하나로 보인다. ``사실이 바뀐다''를 추상적으로 말하지 않고, 두 단계 질문에서 한 단계만 바뀌어도 최종 답이 바뀌고, 옛것을 외운 기억은 첫 물음부터 틀린다는 것을 보인다. 이 예가 1절의 나머지와 3절, 그림 1에서 계속 쓰이므로 여기서 사실 두 개와 답 두 개를 정확히 적는다. MQuAKE의 편집이 반사실이라는 것은 독자가 ``그건 사실이 아닌데''라고 멈추지 않게 각주로 바로 밝힌다.}
+A memory kept in weights has a cost that a retriever does not have: when a document changes, the old version is still in the weights.
+Take the question \emph{``What is the country of citizenship of the author of The French Lieutenant's Woman?''}
+The executive first asks the memory who wrote the novel and then asks for that person's citizenship.
+Suppose the collection is updated so that the author is William Gibson instead of John Fowles.\footnote{MQuAKE's edits are counterfactual. We use them because they change facts in a controlled way, not because they are true.}
+The correct answer moves from the United Kingdom to the United States of America, although only one of the two facts on the path has changed.
+A memory that memorized the old collection answers ``John Fowles'' to the first sub-question, and the executive carries that error to the end.
+
+\note{3문단: 떠오르는 해법 셋과, 각각을 왜 의심하는지. 셋을 같은 틀(무엇을 하나, 얼마나 드나, 왜 의심스러운가)로 쓴다. 이 문단이 5절의 순서(읽히기, 합치기)를 미리 깐다. 지식 편집 연구가 이 문제를 이미 풀지 않았냐는 반문이 이어서 나오므로, 같은 문단 끝에서 지식 편집이 다루는 상황과 우리 상황이 어떻게 다른지(일반 사전 학습 모델, 편집 수, 한 사실씩 재기)를 말하고 빈틈을 한 문장으로 적는다. ``우리가 아는 한''을 붙이는 이유: 2026년에 기억을 weight에 굳히는 논문이 여럿 나왔고(7절), 다 읽지는 못했다.}
+Three fixes come to mind, and each has a reason for doubt.
+Retraining the memory on the updated collection is correct by construction, but it repeats the full cost of memorization every time something changes.
+Letting the memory read the updated documents, as retrieval-augmented systems do, costs no training; however, a language model that holds a fact in its weights often keeps answering from its weights when the context says otherwise \citep{longpre2021conflicts,xie2024conflicts}.
+Training a separate model on the changed documents and merging it into the memory, which is how MeMo adds new documents, is cheap; however, averaging two sets of weights need not keep the facts that either set memorized.
+Knowledge editing methods \citep{rome,memit,grace,wise} address a related but different situation: they edit a general pretrained model, usually with a few to a few thousand edits, and most evaluations ask one edited fact at a time.
+To our knowledge, no study has compared ways of correcting a memory model at the same training cost, with an LLM querying the memory over several hops.
+
+\note{4문단: 우리가 한 일. 벤치마크, 숫자 셋(외운 사실, 바뀐 사실, 시험 사례 두 종류), 묻는 모델, 비용을 재는 방법을 한 문단에. 결과는 다음 문단으로 미룬다. 설정과 결과를 한 문단에 섞으면 결과 숫자가 어떤 조건의 숫자인지 흐려진다.}
+We run this comparison on MQuAKE-Remastered \citep{mquake_remastered}, a corrected release of the multi-hop knowledge editing benchmark MQuAKE \citep{mquake}.
+A 0.8B-parameter memory memorizes 5,186 single-hop facts, and 1,358 of them are then changed.
+Claude Haiku 5.5, acting as the executive, answers 3,010 multi-hop questions by querying the memory one hop at a time.
+For 1,000 of them the answer path crosses a changed fact and must end in the new value; for the other 2,010 the path does not and must end in the original value.
+Every update strategy starts from the same memory, and we charge it by its training FLOPs and the amount of training data it uses, relative to retraining from scratch.
+
+\note{5문단: 결과. abstract와 같은 순서(안 되는 것 둘 → 되는 것 하나)로, abstract보다 한 단계 더 자세히(단계별 정답률 19.6\%처럼 원인이 보이는 숫자 하나씩). 같은 비용 MeMo식과의 비교는 아직 안 나왔으므로 TBD로 둔다. 이 비교가 우리 방법의 존재 이유를 정하므로, 결과에 따라 이 문단 마지막 두 문장이 바뀐다.}
+Three findings stand out.
+First, an outdated memory cannot be repaired by reading.
+Given five retrieved sentences that contain the new fact, it still answers with the old value on 19.6\% of the changed hops, and the executive answers only 58.0\% of the edited questions; with an untrained model reading the same sentences as the memory, the executive answers 93.4\%.
+Second, the two cheap weight updates fail in opposite directions.
+Merging keeps the old values (2.4--5.3\% on edited questions), and fine-tuning on the changed facts alone erases unchanged ones (36.0\% on unedited questions).
+Third, fine-tuning on the changed facts while replaying questions about unchanged facts answers 97.4\% of both kinds of questions, as many as retraining from scratch (96.8\% and 98.0\%), at 28.5\% of its training FLOPs.
+\tbd{How this compares with continued training on the whole updated collection at the same FLOPs and data, and under which conditions (small budget, many changes, changes in batches) the two differ.}
+
+\note{6문단: 기여 목록. 목록은 심사자가 표를 보듯 훑는 자리라 ACL 관례대로 bullet로 쓴다. 기여를 ``방법''이 아니라 ``잰 것과 밝힌 것''으로 적는다. 방법의 새로움을 내세우면 replay와 같은 계열이라는 반박을 바로 받는다.}
+Our contributions are:
+\begin{itemize}
+\item A testbed for correcting a memory model: the memory memorizes a fact collection, part of the collection changes, and an LLM queries the updated memory over several hops; update strategies are compared at matched training FLOPs and data (\S\ref{sec:setting}, \S\ref{sec:setup}).
+\item Evidence that the memorized facts must be corrected in the weights: an outdated memory overrides retrieved new facts, and merging a separately trained model does not install them (\S\ref{sec:read}, \S\ref{sec:merge}).
+\item A matched-cost comparison in which correction with replay matches retraining at 28.5\% of its FLOPs, together with an analysis of how the result changes with the training budget, the share of facts that change, and corrections that arrive in batches (\S\ref{sec:main}--\S\ref{sec:batches}).
+\end{itemize}
+
 \section{Setting: A Memory Model Whose Facts Change}
+\label{sec:setting}
 \note{3절에서 방법들을 견주려면 ``세상 사실'', ``편집'', ``바뀐 답 사례와 원래 답 사례'', ``비용''이 무엇인지 먼저 정해야 한다. 그래서 방법보다 앞에 둔다. 여기서 정한 기호와 말은 논문 끝까지 하나만 쓴다.}
 
 \subsection{Memory as a Model}
 \note{MeMo의 구도를 세 부품으로 설명한다. 묻는 모델(frozen LLM), 기억 모델(문서를 weight에 외운 작은 LM), 둘 사이의 말(짧은 하위 질문과 짧은 답). 기억 모델이 문서를 어떻게 외우는지(문서에서 만든 질문과 답으로 fine-tuning)는 3.1에서 다룬다.}
 
+\note{1문단: 두 모델이 주고받는 것을 절차로 쓴다. 독자가 5절의 ``단계별 정답률''과 ``여러 단계 정답률''의 차이를 이해하려면, 묻는 모델이 질문을 나누고 기억이 한 단계씩 답한다는 절차를 여기서 봐야 한다. 그래서 대화의 모양(ASK, Memory, FINAL)을 예로 보인다. 지시문 전문은 부록 B.}
+The system has two models.
+The \emph{memory} $M_\theta$ is a small language model with weights $\theta$; given a question $q$, it generates a short answer $M_\theta(q)$.
+The \emph{executive} is a larger LLM whose weights never change.
+To answer a multi-hop question, the executive writes one sub-question at a time (\texttt{ASK:~Who is the author of The French Lieutenant's Woman?}), receives the memory's answer (\texttt{Memory:~John Fowles}), and continues until it writes a final answer (\texttt{FINAL:~United Kingdom}).
+The executive is told not to use its own knowledge, because the memory holds facts that may differ from what the executive learned in pretraining.
+Optionally, the memory also reads a few sentences retrieved from a text store before it answers; we call this \emph{reading} and use it only where stated.
+
+\note{2문단: 기억이 사실을 어떻게 ``아는가''를 한 문장으로만. 자세한 학습 자료는 3.1. 여기서는 외운 사실 집합 $F$와 그 집합으로 학습한 weight라는 관계만 정의하면 된다.}
+We say that the memory has memorized a set of facts $F$ when its weights were trained on question--answer pairs generated from $F$ (\S\ref{sec:memorize}) and it answers questions about $F$ without reading.
+Each fact is one sentence with a subject, a relation and a value, such as \emph{``The author of The French Lieutenant's Woman is John Fowles.''}
+
 \subsection{Facts That Change}
 \note{외운 사실의 집합 $F_0$, 바뀐 사실(편집) $E$, 바뀐 뒤의 집합 $F_1$을 정의한다. 바뀐 답 사례(편집을 지나는 여러 단계 질문, 새 값으로 답해야 함)와 원래 답 사례(편집을 지나지 않음, 원래 값으로 답해야 함)를 정의한다. 두 가지를 다 재야 하는 이유: 앞의 것만 재면 다 지우고 새로 외운 모델이 이기고, 뒤의 것만 재면 아무것도 안 한 모델이 이긴다.}
 
+\note{1문단: 기호 셋. $F_0$, $E$, $F_1$을 예와 함께. 편집 하나가 ``같은 주어와 관계의 값을 바꾼다''는 점을 분명히 한다. 새 사실을 더하는 것과 다르다는 것이 이 논문의 범위를 정하기 때문이다.}
+The memory starts from weights $\theta_0$ that have memorized a fact set $F_0$.
+An update $E$ is a set of edits; each edit keeps the subject and relation of a fact in $F_0$ and replaces its value, for example \emph{John Fowles} $\rightarrow$ \emph{William Gibson} for the author of The French Lieutenant's Woman.
+The updated fact set $F_1$ is $F_0$ with every edited fact replaced by its new version.
+We write $K = F_0 \cap F_1$ for the facts that did not change.
+An update strategy takes $\theta_0$, $F_0$ and $E$ and returns new weights $\theta_1$.
+
+\note{2문단: 두 종류의 시험 사례와 둘 다 재는 이유. MQuAKE의 공식 용어(edited / unedited)를 그대로 쓴다. 3.3의 판단(``한쪽만 재면 엉뚱한 모델이 이긴다'')을 숫자 없이 먼저 말해 두면, 5절에서 바뀐 것만 학습한 모델(78.0\% 대 36.0\%)과 고치지 않은 모델(2.4\% 대 98.1\%)을 독자가 바로 해석한다.}
+We test $\theta_1$ with multi-hop questions of two kinds.
+An \emph{edited} question has an answer path in $F_1$ that passes through at least one edited fact, so it must be answered with the new value.
+An \emph{unedited} question has an answer path that stays inside $K$, so it must be answered with the original value.
+Both are needed.
+A memory that forgets everything and learns only $E$ can do well on edited questions; a memory that is never updated does well on unedited ones.
+
 \subsection{Cost: Training FLOPs and Data}
+\label{sec:cost}
 \note{비용을 학습 FLOPs와 학습 데이터 양 두 가지로 잰다고 정한다. 예시 수로 맞추면 예시 길이가 방법마다 달라 MeMo식이 토큰을 23\% 더 쓴 일이 있었다(이 사실은 본문이 아니라 부록의 비용 계산 절에 둔다). FLOPs만 맞추고 데이터 양이 다르면 ``같은 계산으로 더 적은 데이터를 여러 번 본'' 비교가 되므로 둘 다 맞춘다(사용자 지시, 12월 1일 22시). 처음부터 다시 외우는 비용을 100\%로 놓는다.}
+
+\note{1문단: 왜 FLOPs인가, 왜 데이터 양도 맞추나, 기준(100\%)이 무엇인가. 학습 예시 수로 비용을 맞추면 안 되는 이유를 한 문장으로 적어, 심사자가 ``예시 수가 같으니 공정하다''고 오해하지 않게 한다.}
+We charge each strategy by the training compute it spends after $\theta_0$ exists.
+Counting training examples is misleading here, because the strategies train on examples of different lengths: a reading example with five sentences in its prompt is several times longer than a bare question--answer pair.
+We therefore count training FLOPs, computed per example from its length (Appendix~\ref{app:flops}), and report the number of training examples next to it.
+When we call two strategies \emph{matched}, they use the same FLOPs and the same number of examples of each kind.
+Costs are given as a percentage of retraining from scratch, that is, of memorizing $F_1$ starting from the pretrained model.
 
 \section{Ways to Update a Memory Model}
 \note{견주는 방법을 모두 한 절에 같은 무게로 놓는다. 우리 방법이 단순해서, 다른 방법과의 차이(무엇을 학습 데이터로 고르나)만 보이면 된다. 그래서 절 끝에 ``각 방법이 무엇으로 학습하나''를 한 표로 모은다(표 1). 순서는 비용이 0인 것부터 비싼 것으로: 읽히기 → 합치기 → 바뀐 것만 학습 → 전체를 이어서 학습 → 우리 → 처음부터 다시. 단, 모든 방법이 쓰는 외우기 방식은 맨 앞(3.1)에 둔다.}
 
 \subsection{Memorizing Facts}
+\label{sec:memorize}
 \note{모든 행이 같은 외우기 방식을 쓴다는 것을 먼저 박는다. 사실 문장 하나에 9B가 질문 6개를 만들고, (가) 문장 없이 답하는 질문--답, (나) 근거 문장과 다른 문장 0, 2, 4개를 쪽지로 주고 답하는 읽기 예시, (다) 문장 글 자체로 학습한다. 왜 질문을 여러 개 만드는지(표현이 하나뿐이면 다른 표현의 질문에 답하지 못한다, Allen-Zhu \& Li)는 한 문장으로.}
+
+\note{1문단: 학습 자료를 만드는 법. 세 종류의 예시를 하나씩, 각 종류가 왜 들어가는지(그 종류가 없으면 무엇이 안 되는지)를 붙인다. 근거 가운데 두 개는 우리 예비 실험(MuSiQue 문장)에서 나온 숫자라 ``preliminary experiments''라고 밝히고, 숫자는 부록 E로 보낸다. 이 문단이 길어도 여기 두는 이유: 3.2와 3.3의 모든 방법이 ``이 세 종류를 어떤 사실에 대해 몇 개씩 넣나''로만 서로 다르기 때문에, 이 세 종류를 먼저 알아야 뒤가 한 줄씩으로 끝난다.}
+All strategies that train the memory use the same recipe to turn a set of facts $S$ into training examples, following MeMo's practice of training on generated questions.
+For every fact, Qwen3.5-9B writes six questions whose answer is the fact's value (``Which person wrote The French Lieutenant's Woman?'').
+We drop any generated question whose text equals a test sub-question, which leaves 5.5 questions per fact on average.
+From these questions we build three kinds of examples.
+A \emph{closed-book} example is a question with its answer, so that the memory learns to answer without reading.
+A \emph{reading} example gives the same kind of question together with a short list of notes: the fact's sentence and 0, 2 or 4 other sentences from $S$, in random order.
+A \emph{text} example is the fact's sentence itself, trained with the ordinary language-modeling loss.
+We use several questions per fact because a fact learned under one phrasing is often not recalled under another \citep{allenzhu2024physics31}, and we keep reading examples because, in preliminary experiments, training on closed-book examples alone made the memory unable to use notes in its prompt (Appendix~\ref{app:earlier}).
+The loss on closed-book and reading examples covers only the answer tokens.
+
+\note{2문단: 외우기의 기본 설정과 출발점. $\theta_0$를 어떻게 만들었는지(사전 학습 모델에서 $F_0$로 6 epoch)를 적는다. 이것이 모든 갱신 방법의 공통 출발점이다. 처음부터 다시 외우기가 같은 6 epoch을 쓴다는 것도 여기서 말해야 100\%의 뜻이 정해진다.}
+To memorize a set $S$, we train on all closed-book examples of $S$, an equal number of reading examples, and one text example per fact, for six epochs.
+The starting memory $\theta_0$ is the pretrained model trained this way on $F_0$.
+Retraining from scratch, our 100\% cost reference, is the same procedure applied to $F_1$.
 
 \subsection{Baselines}
 \note{기준선 다섯을 하나씩. 각 기준선이 어떤 실제 시스템이나 논문을 대표하는지 붙인다. 읽히기(MeLLo 같은 찾아 읽기), 처음부터 다시(MeMo가 문서가 바뀌면 하는 일), 합치기(MeMo의 갱신과 WikiBigEdit의 LoRA-Merge), 바뀐 것만 이어서 학습(가장 단순한 편집), 바뀐 뒤 전체를 같은 FLOPs와 같은 데이터 양만큼 이어서 학습(같은 비용의 MeMo식). 마지막 것이 가장 강한 기준선이라는 것을 여기서 미리 말해 둔다.}
 
+\note{문단마다 한 기준선. 각 문단은 같은 틀(무엇을 하나, 어떤 기존 시스템을 대표하나, 비용)로 쓴다. 틀을 맞추면 독자가 표 1과 대조하며 읽을 수 있다. 순서는 학습 비용이 0인 것부터.}
+\paragraph{Reading without retraining.}
+The memory is left as it is, and before answering each sub-question it reads the five sentences that BM25 retrieves for that sub-question from a store of the currently valid facts $F_1$.
+This mirrors retrieval-based editing such as MeLLo \citep{mquake}, which keeps edits in an external store, and it costs no training.
+We run it with two memories: the pretrained model, which has memorized nothing, and the outdated memory $\theta_0$.
+
+\note{합치기 문단. MeMo가 실제로 문서를 더할 때 쓰는 방식이라는 점이 이 기준선의 존재 이유다. MeMo는 LoRA나 다른 세부를 쓸 수 있으므로, 우리 구현이 무엇을 단순화했는지(전체 weight 평균, 비율 둘) 숨기지 않고 쓴다. WikiBigEdit 쪽 변형(이어서 학습한 모델과 섞기)은 결과를 본 뒤 더한 행이라는 것을 여기서 밝힌다.}
+\paragraph{Merging.}
+MeMo adds new documents by training a separate memory on them and merging it with the existing one \citep{memo}.
+We train the pretrained model on $E$ alone with the memorization recipe and average its weights with $\theta_0$: $\theta_1 = (1-\alpha)\,\theta_0 + \alpha\,\theta_E$ with $\alpha \in \{0.25, 0.5\}$.
+We also test the variant studied for lifelong editing by \citet{wikibigedit}, which averages $\theta_0$ with a copy of $\theta_0$ fine-tuned on $E$ (next paragraph); we added this variant after seeing the first merging results.
+\tbd{MeMo 논문에서 합치는 방식(전체 weight 평균인지, LoRA인지, 비율)을 확인해 이 문단을 맞춘다.}
+
+\note{바뀐 것만 학습. 가장 단순한 편집이고, replay가 없을 때 무슨 일이 나는지를 보여 주는 대조군이다.}
+\paragraph{Fine-tuning on the changes.}
+Starting from $\theta_0$, the memory is trained on the memorization examples of the new facts in $E$ only, for four epochs.
+
+\note{가장 강한 기준선. 다른 기준선들과 달리 우리 방법과 FLOPs, 예시 수, 예시 종류별 개수까지 같다는 것을 분명히 한다. 이 기준선과 우리 방법의 차이가 ``어떤 사실을 학습하나'' 하나뿐이라는 것을 이 문단의 마지막 문장으로 둔다. 독자가 5절의 비교를 이 한 가지 차이로 읽게 하려는 것이다. 처음에 예시 수만 맞춘 행(FLOPs 35\%)은 표에 실제 비용으로 남긴다.}
+\paragraph{Continued training on the updated collection.}
+Starting from $\theta_0$, the memory is trained on examples drawn uniformly from all of $F_1$, the natural way to bring a memory up to date when one does not single out what changed.
+We give it exactly the training data budget of our method: the same number of closed-book, reading and text examples per epoch and the same four epochs, which also matches its training FLOPs to within 0.03\%.
+The only difference from our method is which facts the examples are about.
+
 \subsection{Correction with Replay}
+\label{sec:ours}
 \note{우리 방법. 바뀐 사실의 질문--답과 글, 그리고 바뀌지 않은 사실의 질문--답을 바뀐 질문 하나에 둘씩 섞는다. 같은 비용 MeMo식과의 차이는 하나다. MeMo식은 바뀐 뒤의 전체에서 고르게 뽑고, 우리는 바뀐 것을 전부 넣고 나머지를 복습으로 채운다. 이것이 replay와 같은 계열이라는 것을 숨기지 않고 밝힌다.}
+
+\note{1문단: 우리 방법의 학습 자료를 종류별 개수로. 독자가 표 1의 한 줄과 대조할 수 있게, 바뀐 질문의 수 $n$을 기준으로 각 종류가 몇 개인지 적는다. 실제 숫자(이번 설정에서 $n = 7{,}519$)를 한 번 보여 준다.}
+Correction with replay trains $\theta_0$ on the changes and rehearses the rest.
+Let $n$ be the number of closed-book examples of the new facts ($n = 7{,}519$ for the 1,358 changed facts).
+Each epoch contains those $n$ closed-book examples and one text example per new fact; $2n$ closed-book examples of unchanged facts drawn from $K$ (the replay); $n$ reading examples whose fact is drawn from $F_1$; and text examples of as many unchanged facts as there are new ones.
+We train for four epochs, which costs 28.5\% of retraining in FLOPs (Table~\ref{tab:methods}).
+
+\note{2문단: 이 방법이 새롭지 않다는 것을 우리가 먼저 말한다. experience replay와 같은 계열임을 밝히고, 이 논문이 묻는 것은 방법이 아니라 ``기억 모델의 정정에 무엇이 필요한가''라는 것을 다시 묶는다. 이렇게 먼저 밝혀야 심사자가 새로움을 방법에서 찾다가 실망하지 않는다.}
+This is experience replay \citep{rolnick2019replay} applied to a memory model, and we do not claim it as a new learning algorithm.
+What we study is whether it suffices for correcting memorized facts, and how it compares with the alternatives above at the same cost.
+
+\begin{table*}[t]
+\centering
+\small
+\begin{tabular}{llllrr}
+\toprule
+Strategy & Starts from & Trains on (per epoch) & Epochs & FLOPs & Examples \\
+\midrule
+Reading, no retraining & pretrained or $\theta_0$ & -- & 0 & 0\% & 0 \\
+Fine-tuning on the changes & $\theta_0$ & $E$: closed-book $n$, reading $n$, text $|E|$ & 4 & 17.5\% & 65,584 \\
+Merging (MeMo) & pretrained, then averaged with $\theta_0$ & same as above & 6 & 26.3\% & 98,376 \\
+Continued training & $\theta_0$ & same counts as ours, facts drawn uniformly from $F_1$ & 4 & 28.5\% & 131,168 \\
+Correction with replay (ours) & $\theta_0$ & $E$: closed-book $n$, text $|E|$; $K$: closed-book $2n$, text $|E|$; reading $n$ over $F_1$ & 4 & 28.5\% & 131,168 \\
+Retraining from scratch & pretrained & $F_1$: all closed-book, as many reading, one text per fact & 6 & 100\% & 374,922 \\
+\bottomrule
+\end{tabular}
+\caption{What each update strategy trains on, for the 1,000-edit setting ($|E| = 1{,}358$ changed facts, $n = 7{,}519$ closed-book examples of them). FLOPs are relative to retraining from scratch. Merging with a fine-tuned copy (\citealp{wikibigedit}) costs the same as fine-tuning on the changes.}
+\label{tab:methods}
+\end{table*}
 
 \section{Experimental Setup}
 \note{재현에 필요한 것만 본문에, 나머지는 부록으로. 데이터 수(표), 세 모델(기억 0.8B, 질문 만드는 9B, 묻는 Claude Haiku 5.5), 묻는 절차(ASK/FINAL), 채점(세 질문 가운데 하나라도 맞으면 그 사례를 맞힘, MQuAKE의 multi-hop accuracy), 단계별 정답률(묻는 모델 없이 정답 사슬의 단계 질문을 바로 물음), 통계(사례를 짝지은 bootstrap 95\% 구간, seed 수).}
