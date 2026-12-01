@@ -663,6 +663,142 @@ def v20_tab():
 RUN17 = os.path.join(ROOT, "runs", "exp17")
 
 
+def s17(name, sub="small"):
+    return J(os.path.join(RUN17, sub, f"stream_{name}.json"))
+
+
+def v3x_point(d, key="dev"):
+    """두 달 학습 결과에서 (들어온 달의 새 답 두 달 평균, 2달 뒤 유지, 옛 답 두 달 평균, 학습 FLOPs, 예시 수, 질문당 추론 FLOPs)."""
+    pm = d["per_month"]
+    if any(key not in r for r in pm):
+        return None
+    arr = 100 * sum(r[key]["arrival_new"] for r in pm) / len(pm)
+    old = 100 * sum(r[key].get("sofar_outdated", 0) for r in pm) / len(pm)
+    l_ = pm[-1][key]
+    ret = 100 * (l_["pending_old"] + l_["filler"]) / 2
+    q = l_["n"].get("sofar_new", 0) + l_["n"].get("pending_old", 0) + l_["n"].get("filler", 0)
+    inf = l_.get("eval_flops", 0) / q if q else None
+    return round(arr, 1), round(ret, 1), round(old, 1), sum(r["flops"] + r.get("probe_flops", 0) for r in pm), sum(r["examples"] for r in pm), inf
+
+
+def svg_scatter(line, pts, base_pts, xlab, ylab, xr, yr):
+    """line: [(이름, x, y)] 선으로 잇는 기준선 점. pts: [(짧은 이름, 긴 이름, x, y)] 후보 점. base_pts: 선에 넣지 않는 기준선 점. 점에 마우스를 올리면 값이 보인다."""
+    W, H, L, R, T, B = 640, 300, 46, 24, 26, 42
+    X = lambda x: L + (W - L - R) * (x - xr[0]) / (xr[1] - xr[0])
+    Y = lambda y: T + (H - T - B) * (1 - (y - yr[0]) / (yr[1] - yr[0]))
+    g = ""
+    for v in range(int(yr[0]), int(yr[1]) + 1, 5):
+        g += f'<line x1="{L}" x2="{W - R}" y1="{Y(v):.1f}" y2="{Y(v):.1f}" class="gl"/><text x="{L - 6}" y="{Y(v) + 4:.1f}" class="ax" text-anchor="end">{v}</text>'
+    for v in range(int(xr[0]), int(xr[1]) + 1, 10):
+        g += f'<text x="{X(v):.1f}" y="{H - B + 16}" class="ax" text-anchor="middle">{v}</text>'
+    g += f'<text x="{(L + W - R) / 2:.0f}" y="{H - 4}" class="ax" text-anchor="middle">{E(xlab)}</text><text x="{L}" y="12" class="ax">{E(ylab)}</text>'
+    ls = sorted(line, key=lambda t: t[1])
+    if len(ls) > 1:
+        g += f'<polyline class="ln s1" points="{" ".join(f"{X(x):.1f},{Y(y):.1f}" for _, x, y in ls)}"/>'
+    for n, x, y in ls:
+        g += f'<circle class="pt s1" cx="{X(x):.1f}" cy="{Y(y):.1f}" r="4.5"><title>{E(n)}: 새 답 {x}%, 유지 {y}%</title></circle><text x="{X(x):.1f}" y="{Y(y) - 9:.1f}" class="dl" text-anchor="middle">{E(n)}</text>'
+    for s, n, x, y in base_pts:
+        g += f'<circle class="pt s1" cx="{X(x):.1f}" cy="{Y(y):.1f}" r="4.5" fill-opacity="0.35"><title>(paper) {E(n)}: 새 답 {x}%, 유지 {y}%</title></circle><text x="{X(x):.1f}" y="{Y(y) + 18:.1f}" class="dl" text-anchor="middle">{E(s)}</text>'
+    for s, n, x, y in pts:
+        g += f'<circle class="pt s2" cx="{X(x):.1f}" cy="{Y(y):.1f}" r="5"><title>{E(n)}: 새 답 {x}%, 유지 {y}%</title></circle><text x="{X(x) + 8:.1f}" y="{Y(y) + 14:.1f}" class="dl">{E(s)}</text>'
+    leg = '<span class="lgi"><i class="sw s1"></i>(paper) 기준선: Mix-review의 복습 몫 ρ를 바꾼 점과 다른 기준선</span><span class="lgi"><i class="sw s2"></i>(ours) 후보</span>'
+    return f'<div class="legend">{leg}</div><div class="chart"><svg viewBox="0 0 {W} {H}" role="img" aria-label="{E(ylab)}">{g}</svg></div>'
+
+
+def v3x_frontier():
+    base = [("ρ=0", "mixr_rho0_s0.5_seed0"), ("ρ=0.25", "mixr_rho0.25_s0.5_seed0"), ("ρ=0.5", "mix_s0.5_seed0"), ("ρ=0.75", "mixr_rho0.75_s0.5_seed0")]
+    other = [("복습 없이 고치기", "ft_s0.5_seed0"), ("고르게 다시 학습", "uniform_s0.5_seed0")]
+    cand = [("A", "(ours) 후보 A: 간섭받을 사실 먼저 복습", "nbr_s0.5_seed0"), ("B", "(ours) 후보 B: 모르는 것에 더 쓰기", "adapt_s0.5_seed0"),
+            ("C", "(ours) 후보 C: 숫자 답 사실을 더 복습", "typ_s0.5_seed0"), ("D", "(ours) 후보 D: 옛 답 토큰을 누름", "ul_s0.5_seed0")]
+    line, rows, pts = [], "", []
+    for n, f in base + other:
+        d = s17(f)
+        if not d:
+            continue
+        p = v3x_point(d)
+        if f.startswith("mix"):
+            line.append((n, p[0], p[1]))
+        lab = f"(paper) Mix-review, 복습 몫 {n}" if f.startswith("mix") else f"(paper) {n}" + (" (MeMo식)" if "uniform" in f else "")
+        rows += f'<tr><td class="nm2">{tag(lab)}</td><td class="n">{fl(p[3])}</td><td class="n">{p[4]:,}</td><td class="n big2">{p[0]}%</td><td class="n">{p[1]}%</td><td class="n">–</td></tr>'
+    fr = sorted((x, y) for _, x, y in line)
+    def on_line(x):
+        if x < fr[0][0]:
+            return fr[0][1]   # 선의 왼쪽 끝보다 새 답이 낮으면 그 끝점의 유지와 견준다
+        for (a, ya), (b, yb) in zip(fr, fr[1:]):
+            if a <= x <= b:
+                return ya + (yb - ya) * (x - a) / (b - a)
+        return None
+    for s, n, f in cand:
+        d = s17(f)
+        if not d:
+            continue
+        p = v3x_point(d)
+        pts.append((s, n, p[0], p[1]))
+        ref = on_line(p[0])
+        diff = "–" if ref is None else f"{p[1] - ref:+.1f}"
+        rows += f'<tr class="hl"><td class="nm2">{tag(n)}</td><td class="n">{fl(p[3])}</td><td class="n">{p[4]:,}</td><td class="n big2">{p[0]}%</td><td class="n">{p[1]}%</td><td class="n">{diff}</td></tr>'
+    extra = []
+    for n, f in other:
+        d = s17(f)
+        if d:
+            p = v3x_point(d)
+            extra.append((n, n, p[0], p[1]))
+    chart = svg_scatter(line, pts, extra, "들어온 달의 새 답 (%, 두 달 평균, 오른쪽이 좋음)", "다른 사실의 유지 (%, 2달 뒤, 위가 좋음)", (0, 85), (55, 75)) if line else ""
+    return f"""<div class="card"><h2>같은 FLOPs에서 새로 배우기와 다른 사실 지키기의 맞바꿈 (작은 처음 기억, 예산 배수 0.5, 두 달, 개발용 질문)</h2>
+      <div class="sub">같은 FLOPs에서 복습을 늘리면 다른 사실은 덜 잊지만 새 답을 덜 익힌다. 그래서 후보를 Mix-review 한 점과 견주지 않고, 복습 몫 ρ만 바꾼 Mix-review 네 점을 이은 선과 견준다. 후보는 같은 새 답에서 선보다 유지가 1점 넘게 높아야 남는다(결과 전에 정함). 유지는 "아직 안 바뀐 사실의 옛 값"과 "바뀌지 않은 사실"의 평균이다. 모든 행의 예시는 5,332 ~ 5,503개, FLOPs는 0.7% 안에서 같다</div>
+      {chart}
+      <div class="tw"><table class="rt"><thead><tr><th>방법</th><th>학습 FLOPs<br><span class="sm">두 달 합</span></th><th>학습 데이터<br><span class="sm">예시 수</span></th><th>들어온 달의 새 답<br><span class="sm">높을수록 좋음</span></th><th>다른 사실의 유지<br><span class="sm">높을수록 좋음</span></th><th>같은 새 답에서 선과의 유지 차이<br><span class="sm">+1점 넘어야 남음</span></th></tr></thead><tbody>{rows}</tbody></table></div>
+      <p class="note">판정 (12월 2일 02:58 KST): 후보 A ~ D 모두 선보다 1점 넘게 위에 있지 않아 탈락이다. 고르게 다시 학습(MeMo식)은 선보다 아래에 있다. 복습 몫 0.75인 Mix-review가 같은 유지에서 새 답을 23점 더 얻는다.</p></div>"""
+
+
+def v3x_reading():
+    """v3.2 ~ v3.3: 고친 기억이 옛 문장이 남은 저장소에서 찾은 문장 5개를 읽고 답한다."""
+    def rd(name):
+        d = J(os.path.join(RUN17, "small", f"stream_read_{name}.json")) or (J(os.path.join(RUN17, f"stream_read_{name}.json")) if name == "append" else None)
+        if not d:
+            return None
+        ms = [r for r in d["per_month"] if r["month"] in (1, 2)]
+        if not ms:
+            return None
+        arr = 100 * sum(r["dev"]["arrival_new"] for r in ms) / len(ms)
+        old = 100 * sum(r["dev"].get("sofar_outdated", 0) for r in ms) / len(ms)
+        l_ = ms[-1]["dev"]
+        q = l_["n"].get("sofar_new", 0) + l_["n"].get("pending_old", 0) + l_["n"].get("filler", 0)
+        return round(arr, 1), round(100 * (l_["pending_old"] + l_["filler"]) / 2, 1), round(old, 1), 0, 0, (l_.get("eval_flops", 0) / q if q and l_.get("eval_flops") else None)
+    groups = [
+        ("v3.2 ~ 후보 E: 날짜 없는 쪽지", [
+            ("(paper) 학습 전 0.8B + 읽기", rd("append")),
+            ("(paper) Mix-review 기억 혼자 (문서 없이)", (lambda d: v3x_point(d, "dev") if d else None)(s17("mix_s0.5_readappend"))),
+            ("(paper) Mix-review 기억 + 읽기", (lambda d: v3x_point(d, "dev_read_append") if d else None)(s17("mix_s0.5_readappend"))),
+            ("(paper) 복습 없이 고친 기억 + 읽기", (lambda d: v3x_point(d, "dev_read_append") if d else None)(s17("ft_s0.5_readappend"))),
+            ("(paper) 고르게 다시 학습한 기억 + 읽기", (lambda d: v3x_point(d, "dev_read_append") if d else None)(s17("uniform_s0.5_readappend"))),
+            ("(ours) 후보 E 기억 혼자 (문서 없이)", (lambda d: v3x_point(d, "dev") if d else None)(s17("conf_s0.5_readappend"))),
+            ("(ours) 후보 E 기억 + 읽기: 섞인 쪽지에서 새 값을 고르도록 학습", (lambda d: v3x_point(d, "dev_read_append") if d else None)(s17("conf_s0.5_readappend"))),
+        ]),
+        ("v3.3: 쪽지의 문장마다 날짜를 붙임 (처음 기억의 문장은 [2024-06], 달마다 들어온 새 문장은 그 달)", [
+            ("(paper) 학습 전 0.8B + 날짜 붙은 쪽지 읽기", rd("append_dated")),
+            ("(paper) Mix-review 기억 + 날짜 붙은 쪽지 읽기", (lambda d: v3x_point(d, "dev_read_append") if d else None)(s17("mix_s0.5_dated_readappend"))),
+            ("(ours) 후보 F 기억 혼자 (문서 없이)", (lambda d: v3x_point(d, "dev") if d else None)(s17("conf_s0.5_dated_readappend"))),
+            ("(ours) 후보 F 기억 + 날짜 붙은 쪽지 읽기: 후보 E의 학습 쪽지에도 날짜를 붙임", (lambda d: v3x_point(d, "dev_read_append") if d else None)(s17("conf_s0.5_dated_readappend"))),
+        ]),
+    ]
+    rows = ""
+    for gname, rs in groups:
+        rows += f'<tr class="grp"><td colspan="7">{E(gname)}</td></tr>'
+        for lab, p in rs:
+            hl = ' class="hl"' if lab.startswith("(ours)") else ""
+            if not p:
+                rows += f'<tr{hl}><td class="nm2">{tag(lab)}</td><td colspan="5" class="sm">–</td><td>{chip("run")}</td></tr>'
+                continue
+            inf = fl(p[5]) if p[5] else "–"
+            rows += (f'<tr{hl}><td class="nm2">{tag(lab)}</td><td class="n">{fl(p[3]) if p[3] else "0"}</td><td class="n">{p[4]:,}</td><td class="n">{inf}</td>'
+                     f'<td class="n big2">{p[0]}%</td><td class="n">{p[2]}%</td><td class="n">{p[1]}%</td></tr>')
+    return f"""<div class="card"><h2>v3.2 ~ v3.3 고친 기억이 옛 문장이 섞인 검색 결과를 읽고 지금 값을 가려내기 (작은 처음 기억, 예산 배수 0.5, 두 달, 개발용 질문)</h2>
+      <div class="sub">실제 문서 저장소에서는 바뀐 문장을 지워야 할지 모를 때가 많다. 그래서 옛 근거 문장을 지우지 않고 새 근거 문장만 더한 저장소에서 BM25로 5개를 찾아 쪽지로 준다. 고친 기억은 새 값을 알기 때문에 쪽지 안의 옛 값과 새 값을 가려낼 수 있는지 본다. 학습 행끼리 예시 수가 같고 FLOPs는 0.5% 안에서 같다. 쪽지를 읽으면 질문당 추론 FLOPs가 약 4배가 되어 따로 적는다. 후보가 남으려면 새 답이 Mix-review 기억 + 읽기와 Mix-review 기억 혼자보다 모두 높고(질문을 짝지은 95% 구간이 0을 넘음), 유지가 Mix-review 기억 + 읽기보다 1점 넘게 낮지 않아야 한다(결과 전에 정함)</div>
+      <div class="tw"><table class="rt"><thead><tr><th>방법</th><th>학습 FLOPs<br><span class="sm">두 달 합</span></th><th>학습 데이터<br><span class="sm">예시 수</span></th><th>추론 FLOPs<br><span class="sm">질문당</span></th><th>들어온 달의 새 답<br><span class="sm">높을수록 좋음</span></th><th>옛 답을 말함<br><span class="sm">낮을수록 좋음</span></th><th>다른 사실의 유지<br><span class="sm">2달 뒤, 높을수록 좋음</span></th></tr></thead><tbody>{rows}</tbody></table></div>
+      <p class="note">후보 E 판정 (12월 2일 03:08 KST): 탈락. 새 답은 Mix-review 기억 + 읽기보다 26점 높았지만(질문을 짝지은 95% 구간 +20.0 ~ +31.7), 유지가 8.4점 낮다. 유지를 잃은 질문의 절반은 기억 혼자서는 맞히는데 쪽지를 읽으면 다른 문장의 값을 골랐다. 섞인 쪽지 학습에서 정답이 늘 "기억이 아직 모르는 값"이라, "모르는 값을 고른다"는 지름길을 배운 것으로 본다. 후보 F는 날짜로 이 지름길을 대신할 단서를 준다.</p></div>"""
+
+
 def v30_tab():
     L17 = os.path.join(ROOT, "logs", "exp17")
     pc = lambda x: "–" if x is None else f"{round(100 * x, 1)}%"
@@ -719,7 +855,9 @@ def v30_tab():
     v31 = ""
     for m, lab in [("mix", "(paper) Mix-review"), ("uniform", "(paper) 고르게 다시 학습 (MeMo식)"), ("ft", "(paper) 복습 없이 고치기"),
                    ("nbr", "(ours) 후보 A: 간섭받을 사실을 먼저 복습 (복습 몫의 절반을 이번 달 문장과 비슷한 사실에)"),
-                   ("adapt", "(ours) 후보 B: 모르는 것에 더 쓰기 (앞 절반 학습 뒤 물어보고, 뒤 절반은 아직 틀리는 사실에)")]:
+                   ("adapt", "(ours) 후보 B: 모르는 것에 더 쓰기 (앞 절반 학습 뒤 물어보고, 뒤 절반은 아직 틀리는 사실에)"),
+                   ("typ", "(ours) 후보 C: 복습 몫의 절반을 숫자 답인 사실에"),
+                   ("ul", "(ours) 후보 D: 옛 답이 갈라지는 토큰의 확률을 낮추는 항을 더함 (unlikelihood)")]:
         d = J(os.path.join(RUN17, "small", f"stream_{m}_s0.5_seed0.json"))
         lg = os.path.exists(os.path.join(L17, f"v31_{m}_s0.5.log")) or m == "mix"
         if not d:
@@ -736,6 +874,7 @@ def v30_tab():
     v31_html = f"""<div class="card"><h2>v3.1 우리 방법의 후보 (작은 처음 기억, 예산 배수 0.5, 처음 두 달, 개발용 질문)</h2>
       <div class="sub">모든 행의 학습 예시 수가 같고 FLOPs는 0.5% 안에서 같다(후보 B는 물어보는 추론 FLOPs까지 넣어 맞춘다). 후보가 남으려면 들어온 달의 새 답이 Mix-review보다 높고 두 유지가 1점 넘게 낮지 않거나, 유지가 높고 새 답이 1점 넘게 낮지 않아야 한다(결과 전에 정함). 남은 후보만 정식 처음 기억, 여섯 달, 시험용 질문, seed 3개로 판정한다</div>
       <div class="tw"><table class="rt"><thead><tr><th>방법</th><th>학습 FLOPs<br><span class="sm">두 달 합</span></th><th>학습 데이터<br><span class="sm">예시 수</span></th><th>들어온 달의 새 답<br><span class="sm">두 달 평균</span></th><th>아직 안 바뀐 사실의 옛 값<br><span class="sm">2달 뒤</span></th><th>바뀌지 않은 사실<br><span class="sm">2달 뒤</span></th><th>상태</th></tr></thead><tbody>{v31}</tbody></table></div></div>"""
+    v31_html += v3x_frontier() + v3x_reading()
     html_ = f"""<section id="t-v3.0" class="tab" hidden>
     <div class="card"><div class="vh"><span class="vbadge">v3.0</span> {chip(st)}</div><h2>실제 Wikipedia 변경이 달마다 들어올 때 (HoH-QA)</h2>
       <p class="lead"><b>보고 싶은 것.</b> 먼저 이 무대에 방법을 가를 여지가 있는지 본다(문 열기 조건). 있으면 기준선끼리 견줘 우리 방법이 넘을 기준선을 정하고, 그다음 우리 방법의 후보를 하나씩 더한다.</p>
@@ -746,7 +885,7 @@ def v30_tab():
       <div class="tw"><table class="rt"><thead><tr><th>방법</th><th>학습 FLOPs<br><span class="sm">두 달 합</span></th><th>학습 데이터<br><span class="sm">예시 수</span></th><th>들어온 달의 새 답<br><span class="sm">1달 / 2달</span></th><th>옛 답이 남음</th><th>아직 안 바뀐 사실의 옛 값</th><th>바뀌지 않은 사실</th><th>상태</th></tr></thead><tbody>{rows}{reads}</tbody></table></div>
       <p class="note">판정 (12월 2일 02:40 KST): 천장의 60 ~ 85%에 드는 예산 배수는 0.5 하나라서 본 실험의 예산을 0.5로 정했다. 외운 처음 기억(75%)이 천장(78 ~ 81%)보다 낮아, 학습 질문이 시험 답을 외우게 하지 않는다. 결과를 본 뒤의 관찰: 복습을 넣어도 다른 사실을 5 ~ 8점 잊는다.</p></div>
     {v31_html}</section>"""
-    return html_, st, "문 열기 조건 통과(예산 배수 0.5). 우리 방법의 후보 둘을 개발용 질문으로 견주는 중"
+    return html_, st, "문 열기 조건 통과(예산 배수 0.5). 학습만 바꾼 후보 A ~ D는 맞바꿈 선을 넘지 못함. 고친 기억이 옛 문장이 섞인 검색 결과를 읽는 쪽(후보 E, F)을 견주는 중"
 
 
 # ------------------------------------------------------------------ v0 (지난 실험에서 쓸 만한 것)
