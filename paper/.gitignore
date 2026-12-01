@@ -1,0 +1,6 @@
+fonts
+*.log
+*.aux
+*.bbl
+*.blg
+*.out

@@ -15,7 +15,9 @@ branch `minjunjee/paper-draft`. 실험 checkout(`minjunjee/wake-write-check`)과
 
 ## 컴파일
 
-이 서버에는 LaTeX가 없다(12월 1일). Overleaf에 `paper/` 폴더를 올려 pdfLaTeX로 컴파일한다. 회색 메모가 한국어라 `kotex`를 쓴다(Overleaf에 있다). 메모를 끄면 `kotex` 줄은 지워도 된다. 서버에서 컴파일하려면 tectonic을 받아야 하는데, 내려받기가 권한 분류기에 막혔다. 사용자가 허락하면 `/data/minjun_dev/tools`에 둔다.
+서버에서는 `bash paper/build.sh`로 `main.pdf`를 만든다. tectonic 0.15.0(XeTeX)과 한국어 글꼴 NotoSansKR는 사용자가 12월 1일 `/data/minjun_dev/tools`에 받아 두었다. XeTeX에서는 Times 대신 TeX Gyre Termes를 쓴다. Overleaf에 올릴 때는 pdfLaTeX로 컴파일하고, 회색 메모는 `kotex`로 찍힌다. `main.pdf`도 커밋해 두어 GitHub에서 바로 볼 수 있다.
+
+남은 경고: tectonic이 "TeX rerun seems needed, but stopping at 6 passes"를 낸다. 풀리지 않은 참조(??)와 빠진 글자는 없다.
 
 ## 쓰는 과정 (사용자 지시, 12월 1일 21:50 KST쯤)
 

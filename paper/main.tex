@@ -13,16 +13,27 @@
 \usepackage{multirow}
 \usepackage{amsmath}
 \usepackage{xcolor}
-\usepackage{kotex}   % 회색 메모(한국어)용. 메모를 끄면 필요 없다.
+% 회색 메모(한국어)용 글꼴. 메모를 끄면 필요 없다.
+% Overleaf(pdfLaTeX)에서는 kotex를 쓰고, 서버의 tectonic(XeTeX)에서는 Times 대신 TeX Gyre Termes와 받아 둔 NotoSansKR를 쓴다.
+\usepackage{iftex}
+\ifXeTeX
+  \usepackage{fontspec}
+  \setmainfont{texgyretermes}[Extension=.otf, UprightFont=*-regular, BoldFont=*-bold, ItalicFont=*-italic, BoldItalicFont=*-bolditalic]
+  \IfFileExists{fonts/NotoSansKR-Regular.otf}{\newfontfamily\notefont{NotoSansKR-Regular.otf}[Path=fonts/, Scale=0.92, Ligatures=TeX]}{\newcommand{\notefont}{}}
+\else
+  \usepackage{kotex}
+  \newcommand{\notefont}{}
+\fi
 
 % ---------------------------------------------------------------- 쓰는 과정의 메모
 % \note{...}  : 문단 앞에 회색으로, 이 문단에 무엇을 채우려 하는지와 왜 이 자리에 오는지를 적는다.
 % \tbd{...}   : 아직 나오지 않은 결과가 들어갈 자리 (주황).
 % 메모를 모두 끄려면 아래 \notestrue를 \notesfalse로 바꾼다.
 \newif\ifnotes \notestrue
-\newcommand{\note}[1]{\ifnotes{\par\noindent\begingroup\color{gray}\footnotesize [의도] #1\endgroup\par\smallskip}\fi}
-\newcommand{\tbd}[1]{{\color{orange}[TBD: #1]}}
-\newcommand{\inote}[1]{\ifnotes{\begingroup\color{gray}\footnotesize\ [메모: #1]\endgroup}\fi}   % 문단을 끊지 않는 메모 (출처 확인 등)
+\newcommand{\note}[1]{\ifnotes{\par\noindent\begingroup\color{gray}\footnotesize\notefont [의도] #1\endgroup\par\smallskip}\fi}
+\newcommand{\tbd}[1]{{\color{orange}\notefont[TBD: #1]}}
+\newcommand{\tbdc}{{\color{orange}?}}   % 표 칸에 들어갈 아직 없는 숫자
+\newcommand{\inote}[1]{\ifnotes{\begingroup\color{gray}\footnotesize\notefont\ [메모: #1]\endgroup}\fi}   % 문단을 끊지 않는 메모 (출처 확인 등)
 
 \title{Correctable Memory as a Model:\\ Updating Facts a Memory Language Model Has Already Memorized}
 
@@ -168,7 +179,7 @@ Costs are given as a percentage of retraining from scratch, that is, of memorizi
 \note{1문단: 학습 자료를 만드는 법. 세 종류의 예시를 하나씩, 각 종류가 왜 들어가는지(그 종류가 없으면 무엇이 안 되는지)를 붙인다. 근거 가운데 두 개는 우리 예비 실험(MuSiQue 문장)에서 나온 숫자라 ``preliminary experiments''라고 밝히고, 숫자는 부록 E로 보낸다. 이 문단이 길어도 여기 두는 이유: 3.2와 3.3의 모든 방법이 ``이 세 종류를 어떤 사실에 대해 몇 개씩 넣나''로만 서로 다르기 때문에, 이 세 종류를 먼저 알아야 뒤가 한 줄씩으로 끝난다.}
 All strategies that train the memory use the same recipe to turn a set of facts $S$ into training examples, following MeMo's practice of training on generated questions.
 For every fact, Qwen3.5-9B writes six questions whose answer is the fact's value (``Which person wrote The French Lieutenant's Woman?'').
-We drop any generated question whose text equals a test sub-question, which leaves 5.5 questions per fact on average.
+We drop any generated question whose text equals a test sub-question or contains the answer, which leaves 5.6 questions per fact on average; 45 of the 5,186 facts are left with no question and are not trained on.
 From these questions we build three kinds of examples.
 A \emph{closed-book} example is a question with its answer, so that the memory learns to answer without reading.
 A \emph{reading} example gives the same kind of question together with a short list of notes: the fact's sentence and 0, 2 or 4 other sentences from $S$, in random order.
@@ -297,7 +308,7 @@ Merging, $\alpha=0.5$ & 5.3 & 95.7 & 24.4 & 97.4 & 26.3\% & 98,376 \\
 Merging with fine-tuned copy, $\alpha=0.25$ & 2.9 & 97.7 & 18.3 & 98.8 & 17.5\% & 65,584 \\
 Merging with fine-tuned copy, $\alpha=0.5$ & 24.3 & 95.7 & 49.3 & 97.5 & 17.5\% & 65,584 \\
 Fine-tuning on the changes & 78.0 & 36.0 & 90.8 & 54.3 & 17.5\% & 65,584 \\
-Continued training, matched & \tbd{} & \tbd{} & \tbd{} & \tbd{} & 28.5\% & 131,168 \\
+Continued training, matched & \tbdc & \tbdc & \tbdc & \tbdc & 28.5\% & 131,168 \\
 Correction with replay (ours) & 97.4 & 97.4 & 99.7 & 98.8 & 28.5\% & 131,168 \\
 Retraining from scratch & 96.8 & 98.0 & 99.8 & 99.2 & 100\% & 374,922 \\
 \midrule
@@ -390,11 +401,12 @@ Without correction, these memories again answer about 2\% of the edited cases (2
 \begin{table}[t]
 \centering
 \small
+\setlength{\tabcolsep}{4pt}
 \begin{tabular}{rrrrrr}
 \toprule
 Edits & Facts & Changed & Share & Edited & Unedited \\
 \midrule
-100 & \tbd{} & \tbd{} & 4\% & \tbd{} & \tbd{} \\
+100 & \tbdc & \tbdc & 4\% & \tbdc & \tbdc \\
 1,000 & 5,186 & 1,358 & 26\% & 1,000 & 2,010 \\
 3,000 & 6,723 & 3,307 & 49\% & 3,000 & 914 \\
 6,334 & 9,561 & 5,967 & 62\% & 6,334 & 63 \\
@@ -529,14 +541,15 @@ Memorization ($\theta_0$, retraining, and the memory merged in by MeMo-style mer
 \begin{table}[h]
 \centering
 \small
+\setlength{\tabcolsep}{4pt}
 \begin{tabular}{lrrrr}
 \toprule
 Strategy & Closed-book & Reading & Text & Epochs \\
 \midrule
-Memorize $F_1$ (retrain) & \tbd{} & \tbd{} & \tbd{} & 6 \\
-Fine-tune on changes & 7,519 & 7,519 & 1,358 & 4 \\
+Retraining & 28,673 & 28,673 & 5,141 & 6 \\
+Changes only & 7,519 & 7,519 & 1,358 & 4 \\
 Ours & 22,557 & 7,519 & 2,716 & 4 \\
-Continued training & 22,557 & 7,519 & 2,716 & 4 \\
+Continued & 22,557 & 7,519 & 2,716 & 4 \\
 \bottomrule
 \end{tabular}
 \caption{Training examples per epoch, 1,000-edit setting. Ours: 7,519 closed-book examples of changed facts plus 15,038 of unchanged facts; text of the 1,358 changed facts plus 1,358 unchanged facts. Continued training draws the same counts uniformly from $F_1$.}
@@ -567,8 +580,9 @@ Qwen3.5-9B receives \texttt{Sentence: <fact>} followed by: ``This sentence state
 \note{식 하나와 각 항의 뜻. 그다음 예시 수로 맞추면 왜 틀리는지를 실제로 일어난 숫자(23\%)로.}
 For an example of $T$ tokens we count training FLOPs as three times the forward FLOPs:
 \begin{align*}
-C(T) &= 6NT + 3\cdot 6\cdot 2\cdot 2048\,T^2 \\
-&\quad + 3\cdot 18\cdot 16\,T\,\bigl(6\cdot 128^2 + 4\cdot 128\min(T,64)\bigr),
+C(T) = {}& 6NT + 3\cdot 6\cdot 2\cdot 2048\,T^2 \\
+&+ 3\cdot 18\cdot 16\,T\,\bigl(6\cdot 128^2 \\
+&\qquad + 4\cdot 128\min(T,64)\bigr),
 \end{align*}
 where $N = 752{,}393{,}024$ is the number of weights used in matrix multiplications (the input embedding is tied to the output layer and counted once).
 The second term covers the 6 full-attention layers (8 query heads of dimension 256, causal, so an average context of $T/2$ for $QK^\top$ and $AV$); the third covers the 18 gated delta rule layers (16 heads, key and value dimension 128, chunks of 64 tokens).
