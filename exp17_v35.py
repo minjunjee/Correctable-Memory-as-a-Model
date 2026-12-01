@@ -12,7 +12,7 @@
 import json, os, random, subprocess, sys
 from exp17_hoh import whole
 
-R = os.path.join(os.path.dirname(os.path.abspath(__file__)), "runs", "exp17")
+R = os.path.join(os.path.dirname(os.path.abspath(__file__)), "runs", "exp17" + os.environ.get("EXP17_SUFFIX", ""))
 M, SEEDS = 6, (0, 1, 2)
 MEMS = [("mix", "Mix-review (ρ = 0.5)"), ("ft", "복습 없이 고치기"), ("uniform", "고르게 다시 학습 (MeMo식)"),
         ("mixr_rho0.25", "Mix-review (ρ = 0.25)"), ("mixr_rho0.75", "Mix-review (ρ = 0.75)")]

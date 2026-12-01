@@ -29,8 +29,10 @@ import numpy as np
 
 from exp1_wake_write import ROOT, jl, norm, prompt_for, wjl
 
-RUN = os.path.join(ROOT, "runs", "exp17")
-CKPT = os.path.join(ROOT, "ckpt", "exp17")
+SUF = os.environ.get("EXP17_SUFFIX", "")   # v3.13 재현: "b"이면 runs/exp17b, ckpt/exp17b (겹치지 않는 새 사실 표본)
+RUN = os.path.join(ROOT, "runs", "exp17" + SUF)
+CKPT = os.path.join(ROOT, "ckpt", "exp17" + SUF)
+RUN0 = os.path.join(ROOT, "runs", "exp17")
 SRC = os.path.join(ROOT, "data", "ext", "hoh", "hoh_qas_240601_241201.parquet")
 MONTHS = ["2024-07", "2024-08", "2024-09", "2024-10", "2024-11", "2024-12"]
 N_UPD, N_FILL, N_FILL_TEST = 300, 10000, 1000
@@ -96,6 +98,19 @@ def stage_prep(args):
     rng = random.Random(0)
     rng.shuffle(rows)
     facts, used = [], set()
+    if args.resample:   # v3.13: 처음 표본의 바뀐 사실과 바뀌지 않는 사실의 질문을 빼고 새 바뀐 사실을 뽑는다. 바뀌지 않는 사실은 처음 표본 그대로
+        orig = jl(os.path.join(RUN0, "facts.jsonl"))
+        taken = {norm(f["q"]) for f in orig}
+        taken_ev = {f["ev"] for f in orig} | {f["ev_old"] for f in orig if f["kind"] == "update"}   # 같은 근거 문장을 다시 쓰지 않는다
+        for m, mon in enumerate(MONTHS, start=1):
+            pool = [x for x in rows if x["t"] == mon and norm(x["q"]) not in taken and x["ev"] not in taken_ev and x["ev_old"] not in taken_ev]
+            for i, x in enumerate(pool[:N_UPD]):
+                facts.append({"id": f"u{m}_{i}", "kind": "update", "month": m, "split": "dev" if i < N_UPD // 2 else "test", **x})
+        facts += [f for f in orig if f["kind"] == "filler"]
+        os.makedirs(RUN, exist_ok=True)
+        wjl(os.path.join(RUN, "facts.jsonl"), facts)
+        print("prep (resample)", collections.Counter((f["kind"], f["month"], f["split"]) for f in facts), flush=True)
+        return
     for m, mon in enumerate(MONTHS, start=1):
         pool = [x for x in rows if x["t"] == mon]
         for i, x in enumerate(pool[:N_UPD]):
@@ -127,10 +142,14 @@ def stage_genqa(args):
     facts = jl(os.path.join(RUN, "facts.jsonl"))
     items = texts_and_answers(facts)
     texts = sorted(items)[args.shard::args.nshard]
+    t0, qa = time.time(), {}
+    if SUF and os.path.exists(os.path.join(RUN0, "qa.jsonl")):   # 재현: 처음 표본에서 이미 만든 질문은 다시 쓴다 (바뀌지 않는 사실)
+        old = {r["text"]: r for r in jl(os.path.join(RUN0, "qa.jsonl")) if r["qs"]}
+        qa = {t: old[t] for t in texts if t in old}
+        print("genqa 다시 쓰는 문장", len(qa), "/", len(texts), flush=True)
     tok, model = load(GEN)
     model.eval()
     tok.padding_side = "left"
-    t0, qa = time.time(), {}
     for attempt in range(3):
         todo = [t for t in texts if t not in qa]
         if not todo:
@@ -676,7 +695,8 @@ if __name__ == "__main__":
     ap.add_argument("--both_splits", action="store_true")
     ap.add_argument("--store", default="current", choices=["current", "append", "oracle", "none"])
     ap.add_argument("--read_splits", default="dev,test")
-    ap.add_argument("--qx_pfx", default=None)   # v3.12: 검색어에 덧붙일 기억 예측의 이름 (예: ft_s0.5_m6_readappend)   # read 단계에서 잴 묶음. 로그에는 dev 값만 찍는다
+    ap.add_argument("--qx_pfx", default=None)
+    ap.add_argument("--resample", action="store_true")   # v3.13: prep에서 겹치지 않는 새 바뀐 사실 표본   # v3.12: 검색어에 덧붙일 기억 예측의 이름 (예: ft_s0.5_m6_readappend)   # read 단계에서 잴 묶음. 로그에는 dev 값만 찍는다
     ap.add_argument("--name", default="")
     ap.add_argument("--shard", type=int, default=0)
     ap.add_argument("--nshard", type=int, default=1)
