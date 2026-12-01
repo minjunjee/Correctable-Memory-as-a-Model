@@ -246,6 +246,25 @@
   },
   "asker_cost_usd": 0.8749861
  },
+ "samecost_flops": {
+  "model": "samecost_flops",
+  "read": false,
+  "n_tests": 3010,
+  "hop_edited": 0.9945810754481034,
+  "hop_unedited": 0.9872033503955328,
+  "chain_all_hops_edited": 0.987,
+  "chain_all_hops_unedited": 0.972636815920398,
+  "multihop_edited": 0.969,
+  "multihop_edited_per_question": 0.8763333333333333,
+  "multihop_unedited": 0.9756218905472637,
+  "multihop_unedited_per_question": 0.9371475953565506,
+  "asker_usage": {
+   "in": 14382705,
+   "out": 632922,
+   "failed": 0
+  },
+  "asker_cost_usd": 0.87736575
+ },
  "world-read": {
   "model": "world",
   "read": true,
@@ -359,6 +378,20 @@
    "replay": 2.0,
    "budget_from": "ours",
    "match": "flops"
+  },
+  "samecost_mix": {
+   "mode": "samecost",
+   "name": "samecost_mix",
+   "examples": 131168,
+   "tokens": 5769668,
+   "flops": 26678270050119168,
+   "padded_tokens": 5921272,
+   "sec": 1224,
+   "epochs": 4,
+   "seed": 0,
+   "replay": 2.0,
+   "budget_from": "ours",
+   "match": "mix"
   },
   "seq_ft-dry": {
    "mode": "seq_ft",
