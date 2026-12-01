@@ -53,6 +53,18 @@ for mem, sc, suf, lab in [("mix", 1, "test", "(paper) Mix-review 배수 1 기억
         d = json.load(open(os.path.join(R, f"stream_{nm(mem, sc, 0)}.json")))
         rows[(mem, sc, suf)] = v
         out["budget"][f"{mem}|{sc:g}|{suf}"] = {"label": lab, "flops": sum(r["flops"] for r in d["per_month"]), "examples": sum(r["examples"] for r in d["per_month"]), **V.summ(v)}
+def per_q(d, k):
+    rs = [r for r in d["per_month"] if r["month"] >= 1 and k in r]
+    return sum(r[k]["eval_flops"] / (r[k]["n"].get("sofar_new", 0) + r[k]["n"].get("pending_old", 0) + r[k]["n"].get("filler", 0)) for r in rs) / len(rs) if rs else 0
+
+
+d9 = json.load(open(os.path.join(R, "stream_read_append_r9B.json")))
+f9 = per_q(d9, "test")
+for key, r in out["budget"].items():   # 두 번째 검토: 추론 FLOPs 열 (질문당)
+    mem, sc, suf = key.split("|")
+    d = json.load(open(os.path.join(R, f"stream_{nm(mem, float(sc), 0)}.json")))
+    a_, rd_ = per_q(d, "test"), per_q(d, "test_read_append")
+    r["infer_flops_per_q"] = {"test": a_, "test_read_append": rd_}.get(suf, a_ + f9)
 ours = rows.get(("ft", 0.5, "test_agree_r9Bdated"))
 paper = {k: v for k, v in rows.items() if k[0] == "mix" and k[2] != "test_agree_r9Bdated"}
 if ours and len(paper) == 3:
@@ -62,6 +74,9 @@ if ours and len(paper) == 3:
     c2 = dP[f"{best[0]}|{best[1]:g}|{best[2]}"]["ret"][0] >= -1
     out["budget_decision"] = {"판정": "남음" if (c1 and c2) else "탈락", "기준1": c1, "기준2": c2, "차이": dP}
     print("예산 곡선 판정:", out["budget_decision"]["판정"], {k: (d["new"], d["ret"]) for k, d in dP.items()})
+else:   # 두 번째 검토: 빠진 행이 있으면 조용히 건너뛰지 않고 미완으로 적는다
+    out["budget_decision"] = {"판정": "미완 (빠진 행이 있어 판정하지 않음)", "있는 paper 행": len(paper), "ours": bool(ours)}
+    print("예산 곡선:", out["budget_decision"])
 # 2) 읽는 모델의 크기
 for rd in ("2B", "4B"):
     need = [f"read_append_r{rd}_test", f"read_append_dated_r{rd}_test", f"read_current_r{rd}_test"]
@@ -85,4 +100,4 @@ for rd in ("2B", "4B"):
     print(f"읽는 모델 {rd}:", out["reader"][rd]["판정"], {k: (r["new"], r["ret"], r["new_all_last"]) for k, r in out["reader"][rd]["rows"].items()})
 json.dump(out, open(os.path.join(R, "v311_summary.json"), "w"), ensure_ascii=False, indent=1)
 for k, r in out["budget"].items():
-    print(f"{r['label'][:44]:44s} FLOPs {r['flops']:.2e} 예시 {r['examples']:,} 새 답 {r['new']:5.1f} 유지 {r['ret']:5.1f} 6달 뒤 전체 {r['new_all_last']:5.1f}")
+    print(f"{r['label'][:44]:44s} 학습 FLOPs {r['flops']:.2e} 예시 {r['examples']:,} 추론 FLOPs/질문 {r.get('infer_flops_per_q', 0):.2e} 새 답 {r['new']:5.1f} 유지 {r['ret']:5.1f} 6달 뒤 전체 {r['new_all_last']:5.1f}")

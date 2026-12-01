@@ -263,5 +263,33 @@ def stage_judgeJ():
     print("판정", out["판정"], "기준1", c1, "기준2", c2, "기준3", c3)
 
 
+def stage_judgeL():
+    """v3.15 판정 (docs/exp17-hoh.md "후보 L의 개발용 결과와 정식 판정 계획"). 12월 2일 06:01에 같은 계산을 대화형으로 돌렸고, 두 번째 검토의 지적으로 스크립트에 넣었다."""
+    nm_ = lambda s: f"ft_s0.5_test_readappend_seed{s}"
+    for s in SEEDS:
+        if not os.path.exists(os.path.join(R, f"preds_{nm_(s)}_test_agree_r9BdatedL_m{M}.jsonl")):
+            subprocess.run([sys.executable, "exp17_agree.py", nm_(s), "--full", "--split", "test", "--months", str(M), "--read_pfx", "read_append_dated_r9B_test",
+                            "--out_tag", "_r9BdatedL", "--date_guard"], check=True, stdout=subprocess.DEVNULL)
+    Lr = avg_seeds([scores(f"{nm_(s)}_test_agree_r9BdatedL") for s in SEEDS])
+    Jv = avg_seeds([scores(f"{nm_(s)}_test_agree_r9Bdated") for s in SEEDS])[0]
+    assert Lr and Lr[1] == len(SEEDS)
+    L = Lr[0]
+    paper = {k: scores(k) for k in ("read_append_r9B_test", "read_append_dated_r9B_test", "read_none_r9B_test", "read_none_r9B_test_agree_r9B")}
+    for mem in ("ft", "mix"):
+        for suf in ("test", "test_clashcal_r9B"):
+            paper[f"{mem}|{suf}"] = avg_seeds([scores(f"{mem}_s0.5_test_readappend_seed{s}_{suf}") for s in SEEDS])[0]
+    dP = {k: boot(L, v) for k, v in paper.items()}
+    dJ = boot(L, Jv)
+    c1 = all(d["new"][1] > 0 for d in dP.values())
+    up = [k for k in ("new", "new_all_last") if dJ[k][1] > 0]
+    c2 = bool(up) and all(dJ[k][0] >= -1 for k in ("new", "new_all_last") if k not in up)
+    c3 = dJ["ret"][0] >= -1
+    out = {"L": summ(L), "J": summ(Jv), "vs_J": dJ, "vs_paper": dP, "vs_clean": boot(L, scores("read_current_r9B_test")),
+           "기준1": c1, "기준2": c2, "기준3": c3, "판정": "남음" if (c1 and c2 and c3) else "탈락",
+           "주의": "후보 L은 시험용 seed 0의 오류 분석을 보고 만들었다. 처음 보는 자료로 한 판정은 v3.13, v3.16이다"}
+    json.dump(out, open(os.path.join(R, "v315_summary.json"), "w"), ensure_ascii=False, indent=1)
+    print(out["판정"], out["L"], dJ)
+
+
 if __name__ == "__main__":
-    {"rules": stage_rules, "judge": stage_judge, "rules9": stage_rules9, "judge9": stage_judge9, "judgeJ": stage_judgeJ}[sys.argv[1]]()
+    {"rules": stage_rules, "judge": stage_judge, "rules9": stage_rules9, "judge9": stage_judge9, "judgeJ": stage_judgeJ, "judgeL": stage_judgeL}[sys.argv[1]]()
