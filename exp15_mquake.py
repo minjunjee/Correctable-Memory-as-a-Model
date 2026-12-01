@@ -218,13 +218,13 @@ def stage_train(args):
             nt = has(new_texts)
             nq = sum(len(qa[t]["qs"]) for t in nt)
             oc = closed(has(kept_texts))
-            return closed(nt) + text_ex(nt) + read_ex(nt + has(kept_texts), nq) + rng.sample(oc, min(len(oc), 2 * nq)) + \
+            return closed(nt) + text_ex(nt) + read_ex(nt + has(kept_texts), nq) + rng.sample(oc, min(len(oc), int(args.replay * nq))) + \
                 text_ex(rng.sample(has(kept_texts), min(len(has(kept_texts)), len(nt))))
         epochs = args.epochs_fix
     elif args.mode == "editonly":   # v1.1: 학습 전 0.8B에서 바뀐 사실만 외운 모델. world와 합치는 데 쓴다 (MeMo가 새 문서를 넣는 방식)
         build, epochs = (lambda: full(new_texts)), args.epochs
     elif args.mode == "samecost":   # ours와 같은 수의 예시를 F1 전체에서 고르게 뽑아 이어서 학습한다
-        budget = json.load(open(os.path.join(RUN, "train_ours.json")))["examples"]
+        budget = json.load(open(os.path.join(RUN, f"train_{args.budget_from}.json")))["examples"]
         def build():
             d = full(f1_texts)
             rng.shuffle(d)
@@ -272,9 +272,11 @@ def stage_train(args):
         seen += len(data)
         print(args.mode, "epoch", ep + 1, "loss", round(float(tot) / len(data), 4), "예시", len(data), "초", round(time.time() - t0), flush=True)
     os.makedirs(CKPT, exist_ok=True)
-    torch.save({k: v.to(torch.bfloat16) for k, v in model.state_dict().items()}, os.path.join(CKPT, f"{args.mode}.pt"))
-    log = {"mode": args.mode, "examples": seen, "sec": round(time.time() - t0), "epochs": epochs, "seed": args.seed}
-    json.dump(log, open(os.path.join(RUN, f"train_{args.mode}.json"), "w"), indent=1)
+    name = args.name or args.mode
+    torch.save({k: v.to(torch.bfloat16) for k, v in model.state_dict().items()}, os.path.join(CKPT, f"{name}.pt"))
+    log = {"mode": args.mode, "name": name, "examples": seen, "sec": round(time.time() - t0), "epochs": epochs, "seed": args.seed,
+           "replay": args.replay, "budget_from": args.budget_from if args.mode == "samecost" else None}
+    json.dump(log, open(os.path.join(RUN, f"train_{name}.json"), "w"), indent=1)
     print("train done", json.dumps(log, ensure_ascii=False), flush=True)
 
 
@@ -463,6 +465,9 @@ if __name__ == "__main__":
     ap.add_argument("--bs", type=int, default=16)
     ap.add_argument("--lr", type=float, default=2e-5)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--replay", type=float, default=2.0)     # ours: 새 질문 하나마다 섞는 복습 질문 수
+    ap.add_argument("--name", default="")                     # 저장할 모델 이름 (기본은 --mode)
+    ap.add_argument("--budget_from", default="ours")          # samecost: 같은 예시 수를 맞출 행
     args = ap.parse_args()
     if args.edit_num != 1000:   # 편집 수가 다르면 사례 묶음이 달라서 따로 둔다 (v1.2)
         RUN = os.path.join(RUN, f"e{args.edit_num}")
