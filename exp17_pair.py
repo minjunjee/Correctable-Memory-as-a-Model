@@ -1,13 +1,15 @@
 """실험 17: 두 행의 예측을 질문끼리 짝지어 견준다 (paired bootstrap, 95% 구간).
 
-쓰는 법: python exp17_pair.py A B [--sub small] [--months 2]
+쓰는 법: python exp17_pair.py A B [--sub small] [--months 2] [--ret last|all]
+A, B에 쉼표로 여러 이름(seed마다 하나)을 주면 질문마다 seed 평균을 낸 뒤 짝짓는다.
 A, B는 예측 파일 이름의 앞부분이다. 예: conf_s0.5_dated_readappend_dev_read_append, mix_s0.5_readappend_dev, read_append_dated_dev
 그 뒤에 _m1.jsonl, _m2.jsonl을 붙여 읽는다(학습 전 모델이 읽는 행은 preds_ 뒤에 그대로 붙인다).
 
 재는 것
 - 새 답: 들어온 달의 바뀐 사실(개발용)에서 새 답이 낱말 단위로 들어 있는 비율, 달마다 구한 뒤 평균
 - 옛 답: 같은 질문에서 새 답 없이 옛 답만 들어 있는 비율
-- 유지: 마지막 달에 "아직 안 바뀐 사실의 옛 값"과 "바뀌지 않은 사실"의 평균
+- 유지(--ret last): 마지막 달에 "아직 안 바뀐 사실의 옛 값"과 "바뀌지 않은 사실"의 평균
+- 유지(--ret all, 정식 판정용): 질문마다 해당하는 모든 달의 평균을 낸 뒤, "아직 안 바뀐 사실의 옛 값"(1 ~ 마지막 전 달)과 "바뀌지 않은 사실"(모든 달)의 평균
 """
 import argparse, json, os, random
 from exp17_hoh import whole
@@ -17,6 +19,7 @@ ap.add_argument("a"); ap.add_argument("b")
 ap.add_argument("--sub", default="small")
 ap.add_argument("--months", type=int, default=2)
 ap.add_argument("--n", type=int, default=10000)
+ap.add_argument("--ret", default="last", choices=["last", "all"])
 args = ap.parse_args()
 
 R = os.path.join(os.path.dirname(os.path.abspath(__file__)), "runs", "exp17")
@@ -31,18 +34,32 @@ def load(pfx, m):
     return {d["id"]: d["pred"] for d in map(json.loads, open(p))}
 
 
-def vecs(pfx):
-    """질문 id마다 0/1 점수. arr[m], old[m]: 들어온 달 m의 새 답과 옛 답. pend, fill: 마지막 달의 유지."""
+def vecs1(pfx):
+    """질문 id마다 0/1 점수. arr[m], old[m]: 들어온 달 m의 새 답과 옛 답. pend, fill: 유지 (질문마다 해당 달들의 평균)."""
     out = {"arr": {}, "old": {}}
+    pend, fill = {}, {}
     for m in range(1, args.months + 1):
         P = load(pfx, m)
         ids = sorted(i for i in P if facts[i]["kind"] == "update" and facts[i]["month"] == m)
-        out["arr"][m] = {i: whole(P[i], facts[i]["a"]) for i in ids}
-        out["old"][m] = {i: whole(P[i], facts[i]["a_old"]) and not whole(P[i], facts[i]["a"]) for i in ids}
-        if m == args.months:
-            out["pend"] = {i: whole(P[i], facts[i]["a_old"]) for i in P if facts[i]["kind"] == "update" and facts[i]["month"] > m}
-            out["fill"] = {i: whole(P[i], facts[i]["a"]) for i in P if facts[i]["kind"] == "filler"}
+        out["arr"][m] = {i: float(whole(P[i], facts[i]["a"])) for i in ids}
+        out["old"][m] = {i: float(whole(P[i], facts[i]["a_old"]) and not whole(P[i], facts[i]["a"])) for i in ids}
+        if args.ret == "all" or m == args.months:
+            for i in P:
+                if facts[i]["kind"] == "update" and facts[i]["month"] > m:
+                    pend.setdefault(i, []).append(whole(P[i], facts[i]["a_old"]))
+                elif facts[i]["kind"] == "filler":
+                    fill.setdefault(i, []).append(whole(P[i], facts[i]["a"]))
+    out["pend"] = {i: sum(v) / len(v) for i, v in pend.items()}
+    out["fill"] = {i: sum(v) / len(v) for i, v in fill.items()}
     return out
+
+
+def vecs(pfxs):
+    """쉼표로 준 여러 이름(seed)을 질문마다 평균한다."""
+    vs = [vecs1(p) for p in pfxs.split(",")]
+    avg = lambda ds: {i: sum(d[i] for d in ds) / len(ds) for i in ds[0]}
+    return {"arr": {m: avg([v["arr"][m] for v in vs]) for m in vs[0]["arr"]}, "old": {m: avg([v["old"][m] for v in vs]) for m in vs[0]["old"]},
+            "pend": avg([v["pend"] for v in vs]), "fill": avg([v["fill"] for v in vs])}
 
 
 A, B = vecs(args.a), vecs(args.b)
@@ -63,7 +80,7 @@ def diff_ci(groups):
 
 def pairs(ka, kb):
     ids = sorted(set(ka) & set(kb))
-    return [(int(ka[i]), int(kb[i])) for i in ids]
+    return [(ka[i], kb[i]) for i in ids]
 
 
 M = args.months
@@ -76,4 +93,4 @@ for key, lab in [("arr", "들어온 달의 새 답"), ("old", "들어온 달의 
 va = (mean(A["pend"]) + mean(A["fill"])) / 2
 vb = (mean(B["pend"]) + mean(B["fill"])) / 2
 d, lo, hi = diff_ci([(0.5, pairs(A["pend"], B["pend"])), (0.5, pairs(A["fill"], B["fill"]))])
-print(f"유지 ({M}달 뒤): A {va:.1f}  B {vb:.1f}  A - B {d:+.1f} ({lo:+.1f} ~ {hi:+.1f})")
+print(f"유지 ({'마지막 달' if args.ret == 'last' else '모든 달'}): A {va:.1f}  B {vb:.1f}  A - B {d:+.1f} ({lo:+.1f} ~ {hi:+.1f})")

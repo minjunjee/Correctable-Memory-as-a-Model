@@ -6,8 +6,8 @@
 기억이 아는 값이 쪽지에도 있으면 그 값이 쪽지의 다른 값보다 믿을 만하다고 보는 규칙이다. 질문마다 추론을 두 번 하므로
 추론 FLOPs는 기억 혼자와 기억 + 읽기의 합이다.
 
-쓰는 법: CUDA_VISIBLE_DEVICES=... python exp17_agree.py mix_s0.5_readappend [--dated] [--months 2] [--split dev]
-결과: runs/exp17/small/preds_<이름>_<split>_agree_m<달>.jsonl (exp17_pair.py로 짝지어 견줄 수 있다)
+쓰는 법: CUDA_VISIBLE_DEVICES=... python exp17_agree.py mix_s0.5_readappend [--months 2] [--split dev] [--full]
+결과: runs/exp17/small/(--full이면 runs/exp17/)preds_<이름>_<split>_agree_m<달>.jsonl (exp17_pair.py로 짝지어 견줄 수 있다)
 """
 import argparse, json, os
 from exp17_hoh import whole, load_facts, world_at, wjl, run_dir
@@ -18,8 +18,9 @@ ap.add_argument("name")
 ap.add_argument("--months", type=int, default=2)
 ap.add_argument("--split", default="dev")
 ap.add_argument("--k", type=int, default=5)
-ap.add_argument("--small", action="store_true", default=True)
+ap.add_argument("--full", action="store_true")   # 정식 처음 기억(runs/exp17). 없으면 작은 처음 기억(runs/exp17/small)
 args = ap.parse_args()
+args.small = not args.full
 
 facts = load_facts(args)
 F = {f["id"]: f for f in facts}
