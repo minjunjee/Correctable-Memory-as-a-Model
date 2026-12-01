@@ -34,7 +34,7 @@ from exp2_sleep import SLM
 
 Q = queue.Queue()
 RE_Q = re.compile(r"Answer this question:\s*(.*?)\n\s*\n\s*IMPORTANT:", re.S)
-STATS = {"n": 0, "mem": 0, "read": 0, "idk": 0}
+STATS = {"n": 0, "mem": 0, "read": 0, "idk": 0, "server_errors": 0, "t_last": 0.0}
 
 
 def extract_question(content):
@@ -163,11 +163,14 @@ def worker(engine, max_batch):
                 outs = engine.answer([g["content"] for g in group], temp, mx)
             except Exception as e:   # 한 batch가 실패해도 서버는 살아 있게 한다
                 outs = [f"I don't know (server error: {type(e).__name__})"] * len(group)
+                STATS["server_errors"] += len(group)
+                print("SERVER_ERROR", type(e).__name__, str(e)[:200], flush=True)
                 torch.cuda.empty_cache()
             for g, o in zip(group, outs):
                 g["out"] = o
                 g["event"].set()
         STATS["n"] += len(items)
+        STATS["t_last"] = time.time()
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -184,8 +187,8 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path.rstrip("/") == "/v1/models":
             self._send({"object": "list", "data": [{"id": self.name, "object": "model", "owned_by": "local"}]})
-        elif self.path.rstrip("/") == "/stats":
-            self._send(STATS)
+        elif self.path.rstrip("/") == "/stats":   # queue: 기다리는 요청 수, idle_for: 마지막으로 답한 뒤 지난 초. 요청이 쌓였는데 오래 답이 없으면 멈춘 것이다
+            self._send(dict(STATS, queue=Q.qsize(), idle_for=round(time.time() - STATS["t_last"], 1) if STATS["t_last"] else None))
         else:
             self._send({"error": "not found"}, 404)
 
@@ -225,4 +228,7 @@ if __name__ == "__main__":
     engine = Engine(args)
     threading.Thread(target=worker, args=(engine, args.max_batch), daemon=True).start()
     print("serving", args.mode, args.ckpt, "on", args.port, flush=True)
-    ThreadingHTTPServer(("localhost", args.port), Handler).serve_forever()
+    class Server(ThreadingHTTPServer):
+        request_queue_size = 2048   # 묻는 모델의 답이 묶음으로 돌아오면 요청 수백 개가 한꺼번에 붙는다
+        daemon_threads = True
+    Server(("localhost", args.port), Handler).serve_forever()
