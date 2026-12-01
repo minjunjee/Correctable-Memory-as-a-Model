@@ -57,12 +57,14 @@ V10_ROWS = [
 ]
 
 
-TRAINED = ("world", "retrain", "ft", "ours", "samecost", "editonly", "merge_a0.25", "merge_a0.5")
+TRAINED = ("world", "retrain", "ft", "ours", "samecost", "editonly", "merge_a0.25", "merge_a0.5", "mergeft_a0.25", "mergeft_a0.5")
 
 V11_ROWS = [
     ("world", "(paper) 세상 사실을 외우고, 바뀐 사실은 고치지 않음", "고치는 비용 0", "고치지 않음"),
     ("merge_a0.25", "(paper) 바뀐 사실만 따로 외운 모델을 만들어 원래 모델과 0.25만큼 섞음 (MeMo식 합치기, WikiBigEdit의 값)", "", "합치기 0.25"),
     ("merge_a0.5", "(paper) 같은 두 모델을 반반 섞음", "", "합치기 0.5"),
+    ("mergeft_a0.25", "(paper) 원래 모델에서 바뀐 사실만 이어서 학습한 모델을 원래 모델과 0.25만큼 섞음 (WikiBigEdit의 LoRA-Merge 방식, 결과를 본 뒤 더한 행)", "", "이어서 학습 후 섞기 0.25"),
+    ("mergeft_a0.5", "(paper) 같은 두 모델을 반반 섞음 (결과를 본 뒤 더한 행)", "", "이어서 학습 후 섞기 0.5"),
     ("ours", "(ours) 바뀐 사실을 학습하면서, 바뀌지 않은 사실의 질문을 섞어 복습", "", "복습과 함께 고치기"),
 ]
 
@@ -89,7 +91,7 @@ def v10_state(spec=None):
         if ev and "multihop_edited" in ev:
             st = "done"
         elif os.path.exists(os.path.join(LOG15, f"eval_{key.replace('-read', '')}{'_read' if 'read' in key else ''}.log")) or \
-                (mode in TRAINED and os.path.exists(os.path.join(LOG15, f"train_{mode if not mode.startswith('merge') else 'editonly'}.log"))):
+                (mode in TRAINED and os.path.exists(os.path.join(LOG15, f"train_{mode}.log" if not mode.startswith("merge") else f"eval_{mode}.log"))):
             st = "run"
         else:
             st = "wait"
@@ -258,7 +260,7 @@ def page():
     v10_line = (f"같은 비용에서 (ours) {ours['ed']}% 대 MeMo식 {same['ed']}% (바뀐 답 사례)" if ours["ed"] is not None and same["ed"] is not None
                 else f"{len(rows)}행 가운데 {n_done}행 끝")
     rows11 = v10_state(V11_ROWS)
-    m11 = [r for r in rows11 if r["key"].startswith("merge")]
+    m11 = [r for r in rows11 if r["key"].startswith("merge_")]
     st11 = "done" if all(r["state"] == "done" for r in m11) else ("run" if any(r["state"] in ("run", "done") for r in m11) else "plan")
     o11, b11 = next(r for r in rows11 if r["key"] == "ours"), [r for r in m11 if r["ed"] is not None]
     line11 = (f"(ours) {o11['ed']}% 대 합치기 {max(r['ed'] for r in b11)}% (바뀐 답 사례)" if o11["ed"] is not None and b11

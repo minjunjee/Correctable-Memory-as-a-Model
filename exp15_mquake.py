@@ -418,15 +418,17 @@ def stage_merge(args):
     MeMo는 새 문서로 따로 학습한 기억 모델을 원래 모델과 합친다. WikiBigEdit의 LoRA-Merge는 알파 0.25로 섞는다."""
     import torch
     a = torch.load(os.path.join(CKPT, "world.pt"), map_location="cpu")
-    b = torch.load(os.path.join(CKPT, "editonly.pt"), map_location="cpu")
+    src = args.merge_src   # editonly: 학습 전 모델에서 따로 학습 (MeMo). ft: world에서 이어서 학습 (WikiBigEdit의 LoRA-Merge와 같은 계열)
+    b = torch.load(os.path.join(CKPT, f"{src}.pt"), map_location="cpu")
+    pre = "merge" if src == "editonly" else f"merge{src}"
     for alpha in args.alphas:
         m = {k: ((1 - alpha) * a[k].float() + alpha * b[k].float()).to(torch.bfloat16) for k in a}
-        torch.save(m, os.path.join(CKPT, f"merge_a{alpha:g}.pt"))
-        print("merged", alpha, flush=True)
-    t = J_(os.path.join(RUN, "train_editonly.json"))
+        torch.save(m, os.path.join(CKPT, f"{pre}_a{alpha:g}.pt"))
+        print("merged", src, alpha, flush=True)
+    t = J_(os.path.join(RUN, f"train_{src}.json"))
     for alpha in args.alphas:
-        json.dump({"mode": f"merge_a{alpha:g}", "examples": t["examples"], "sec": t["sec"], "alpha": alpha},
-                  open(os.path.join(RUN, f"train_merge_a{alpha:g}.json"), "w"), indent=1)
+        json.dump({"mode": f"{pre}_a{alpha:g}", "examples": t["examples"], "sec": t["sec"], "alpha": alpha, "src": src},
+                  open(os.path.join(RUN, f"train_{pre}_a{alpha:g}.json"), "w"), indent=1)
 
 
 def J_(p):
@@ -452,6 +454,7 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("stage", choices=["prep", "genqa", "train", "merge", "eval", "report"])
     ap.add_argument("--alphas", type=float, nargs="*", default=[0.25, 0.5])
+    ap.add_argument("--merge_src", default="editonly")
     ap.add_argument("--edit_num", type=int, default=1000)
     ap.add_argument("--mode", default="world")
     ap.add_argument("--model", default="world")
