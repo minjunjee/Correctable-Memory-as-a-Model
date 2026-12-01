@@ -230,5 +230,38 @@ def stage_judge9():
         print(d["label"], d["판정"], {pk: (x["new"], x["ret"]) for pk, x in d["차이"].items()})
 
 
+def stage_judgeJ():
+    """v3.10 정식 판정 (docs/exp17-hoh.md의 "후보 J의 개발용 결과와 정식 판정 계획")."""
+    for s in SEEDS:
+        if have("ft", s) and not os.path.exists(os.path.join(R, f"preds_{name('ft', s)}_test_agree_r9Bdated_m{M}.jsonl")):
+            subprocess.run([sys.executable, "exp17_agree.py", name("ft", s), "--full", "--split", "test", "--months", str(M), "--rule", "agree",
+                            "--read_pfx", "read_append_dated_r9B_test", "--out_tag", "_r9Bdated"], check=True)
+    S7 = json.load(open(os.path.join(R, "v37_summary.json")))
+    if S7.get("missing"):
+        print("v3.7에 빠진 행이 있어 판정하지 않는다:", S7["missing"])
+        return
+    paper = {}
+    for pfx in ("read_append_r9B_test", "read_append_dated_r9B_test", "read_none_r9B_test", "read_none_r9B_test_agree_r9B"):
+        paper[pfx] = scores(pfx)
+    for mem in ("ft", "mix"):
+        for suf in ("test", "test_clashcal_r9B"):
+            paper[f"{mem}|{suf}"] = avg_seeds([scores(f"{name(mem, s)}_{suf}") for s in SEEDS])[0]
+    Jv, nJ = avg_seeds([scores(f"{name('ft', s)}_test_agree_r9Bdated") for s in SEEDS])
+    O = avg_seeds([scores(f"{name('ft', s)}_test_agree_r9B") for s in SEEDS])[0]
+    if nJ < len(SEEDS):
+        print("후보 J의 seed가 모자라 판정하지 않는다")
+        return
+    dP = {k: boot(Jv, v) for k, v in paper.items()}
+    dO = boot(Jv, O)
+    c1 = all(d["new"][1] > 0 for d in dP.values())
+    c2 = dO["new_all_last"][1] > 0 and dO["new"][0] >= -1
+    c3 = dP["read_append_r9B_test"]["ret"][0] >= -1
+    out = {"J": summ(Jv), "O": summ(O), "vs_paper": dP, "vs_O": dO, "기준1": c1, "기준2": c2, "기준3": c3, "판정": "남음" if (c1 and c2 and c3) else "탈락"}
+    json.dump(out, open(os.path.join(R, "v310_summary.json"), "w"), ensure_ascii=False, indent=1)
+    print("후보 J", out["J"]); print("v3.7 (ours)", out["O"])
+    print("대 v3.7 (ours):", dO); print({k: (d["new"], d["ret"], d["new_all_last"]) for k, d in dP.items()})
+    print("판정", out["판정"], "기준1", c1, "기준2", c2, "기준3", c3)
+
+
 if __name__ == "__main__":
-    {"rules": stage_rules, "judge": stage_judge, "rules9": stage_rules9, "judge9": stage_judge9}[sys.argv[1]]()
+    {"rules": stage_rules, "judge": stage_judge, "rules9": stage_rules9, "judge9": stage_judge9, "judgeJ": stage_judgeJ}[sys.argv[1]]()
