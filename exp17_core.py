@@ -42,6 +42,11 @@ if have:
             for kind in ("agree", "clash", "clashcal"):
                 rule(n, kind)
             rule(n, "clashcal", "read_append_r9B_test", "_r9B")
+            if os.path.exists(os.path.join(R, f"preds_read_append_dated_r9B_test_m{M}.jsonl")):
+                rule(n, "clashcal", "read_append_dated_r9B_test", "_r9Bdated")   # 두 번째 검토: 날짜를 쓴 ClashEval
+            if mem == "ft" and os.path.exists(os.path.join(R, f"preds_read_filtered_dated_r9B_test_m{M}.jsonl")):   # v3.17: 거른 저장소 위의 우리 규칙
+                rule(n, "agree", "read_filtered_dated_r9B_test", "_r9Bfiltdated", ["--store", "filtered"])
+                rule(n, "agree", "read_filtered_dated_r9B_test", "_r9BfiltdatedL", ["--store", "filtered", "--date_guard"])
             if mem == "ft":
                 rule(n, "agree", "read_append_dated_r9B_test", "_r9Bdated")
                 rule(n, "agree", "read_append_dated_r9B_test", "_r9BdatedL", ["--date_guard"])
@@ -53,7 +58,10 @@ for mem in ("mix", "ft"):
         p8[f"{mem}|{suf}"] = SA(mem, suf)
 p9 = {"9B 읽기": S("read_append_r9B_test"), "9B 날짜 읽기": S("read_append_dated_r9B_test"), "9B 혼자": S("read_none_r9B_test"),
       "9B 혼자 + 같은 규칙": S("read_none_r9B_test_agree_r9B"), "ft 혼자": SA("ft", "test"), "mix 혼자": SA("mix", "test"),
-      "ClashEval 보정 + ft + 9B": SA("ft", "test_clashcal_r9B"), "ClashEval 보정 + mix + 9B": SA("mix", "test_clashcal_r9B")}
+      "ClashEval 보정 + ft + 9B": SA("ft", "test_clashcal_r9B"), "ClashEval 보정 + mix + 9B": SA("mix", "test_clashcal_r9B"),
+      # 12월 2일 06:3x 두 번째 검토 뒤, 재현 결과 전에 더함 (기준을 더 엄격하게)
+      "ClashEval 보정 + ft + 9B 날짜 읽기": SA("ft", "test_clashcal_r9Bdated"),
+      "9B + 날짜와 중복으로 거른 저장소": S("read_filtered_r9B_test"), "9B + 거른 저장소의 날짜 붙은 쪽지": S("read_filtered_dated_r9B_test")}
 O8, J, L, C9 = SA("ft", "test_agree"), SA("ft", "test_agree_r9Bdated"), SA("ft", "test_agree_r9BdatedL"), S("read_current_r9B_test")
 out = {"suffix": SUF, "missing": missing}
 if missing:
@@ -69,6 +77,13 @@ else:
         d9 = {k: V.boot(v, x) for k, x in p9.items()}
         ok = all(d["new"][1] > 0 for d in d9.values()) and d9["9B 읽기"]["ret"][0] >= -1
         out[nmk] = {"ours": V.summ(v), "차이": d9, "깨끗한_저장소_대비": V.boot(v, C9), "판정": "남음" if ok else "탈락"}
+    Jf, Lf = SA("ft", "test_agree_r9Bfiltdated"), SA("ft", "test_agree_r9BfiltdatedL")
+    if Jf and Lf:   # 거른 저장소 위의 우리 규칙: 기억이 저장소 관리 위에 더 얹는 이득 (v3.17 기준)
+        for nmk, v in (("J_거른저장소", Jf), ("L_거른저장소", Lf)):
+            d = {k: V.boot(v, p9[k]) for k in ("9B + 날짜와 중복으로 거른 저장소", "9B + 거른 저장소의 날짜 붙은 쪽지")}
+            ok = all(x["new"][1] > 0 for x in d.values()) and d["9B + 날짜와 중복으로 거른 저장소"]["ret"][0] >= -1
+            out[nmk] = {"ours": V.summ(v), "차이": d, "판정": "남음" if ok else "탈락"}
+            print(nmk, out[nmk]["판정"], out[nmk]["ours"], {k: (x["new"], x["ret"]) for k, x in d.items()})
     out["9B paper"] = {k: V.summ(v) for k, v in p9.items()}
     out["9B 깨끗한 저장소"] = V.summ(C9)
     print("0.8B 체계:", out["0.8B"]["판정"], out["0.8B"]["ours"], "선", out["0.8B"]["선의_유지"])
