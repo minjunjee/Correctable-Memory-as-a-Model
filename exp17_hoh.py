@@ -509,10 +509,19 @@ def stage_stream(args):
                 pool = {"mix": pc_all, "ft": pc_all, "nbr": pc_all, "typ": pc_all, "ul": pc_all, "mixr": pc_all, "uniform": lambda: mem.closed1(*(lambda t: (t, mem.rng.choice(mem.qa[t]["qs"])))(mem.rng.choice(allf)))}[args.method]
                 ex, tk, fl = mem.fit(lambda: match_flops(mem, build(), tgt, pool), E)
         row = {"month": m, "examples": ex, "tokens": tk, "flops": fl, "probe_flops": probe_fl if build else 0}
+        if args.read_eval != "none":   # v3.2: 같은 기억이 저장소에서 찾은 문장 5개를 읽고 답한다
+            from exp13_factcons import BM25
+            store = cur if args.read_eval == "current" else sorted(set(cur) | {f["ev_old"] for f in facts if f["kind"] == "update"})
+            bm_ = BM25(store)
+            notes_fn = lambda qs: [[store[i] for i in ix] for ix in bm_.top(qs, args.k).tolist()]
         for sp in ("dev", "test") if args.both_splits else (args.split,):
             res, preds = evaluate(mem, facts, m, sp)
             row[sp] = res
             wjl(os.path.join(run_dir(args), f"preds_{name}_{sp}_m{m}.jsonl"), preds)
+            if args.read_eval != "none":
+                res_r, preds_r = evaluate(mem, facts, m, sp, notes_fn)
+                row[f"{sp}_read_{args.read_eval}"] = res_r
+                wjl(os.path.join(run_dir(args), f"preds_{name}_{sp}_read_{args.read_eval}_m{m}.jsonl"), preds_r)
         log.append(row)
         print("month", json.dumps({k: (v if k in ("month", "examples", "flops") else "...") for k, v in row.items()}),
               json.dumps({sp: {k: row[sp][k] for k in ("arrival_new", "sofar_new", "sofar_outdated", "pending_old", "filler") if k in row[sp]} for sp in row if sp in ("dev", "test")}), flush=True)
@@ -578,7 +587,8 @@ if __name__ == "__main__":
     ap.add_argument("--k", type=int, default=5)
     ap.add_argument("--nbr_k", type=int, default=5)
     ap.add_argument("--ul_w", type=float, default=1.0)
-    ap.add_argument("--rho", type=float, default=0.5)   # mixr: 질문·답 예시 가운데 복습 몫   # ul: 옛 답 누르기 항의 가중치 (결과 전에 1로 정함)   # nbr: 바뀐 문장마다 BM25 이웃 몇 개를 복습 후보로 삼나
+    ap.add_argument("--rho", type=float, default=0.5)
+    ap.add_argument("--read_eval", default="none", choices=["none", "current", "append"])   # v3.2: 달마다 기억이 찾아 읽고도 답하게 한다   # mixr: 질문·답 예시 가운데 복습 몫   # ul: 옛 답 누르기 항의 가중치 (결과 전에 1로 정함)   # nbr: 바뀐 문장마다 BM25 이웃 몇 개를 복습 후보로 삼나
     ap.add_argument("--small", action="store_true")
     ap.add_argument("--tiny", action="store_true")   # 사실 몇백 개로 코드가 끝까지 도는지만 본다   # 바뀌지 않는 사실을 3,000개로 줄인 처음 기억 (문 열기 조건용)
     args = ap.parse_args()
