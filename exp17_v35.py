@@ -95,7 +95,7 @@ def boot(a, b, n=10000, seed=0):
                 idx = rng.integers(0, len(d), size=(min(2000, n - c), len(d)))
                 bs[c:c + idx.shape[0]] += w * d[idx].mean(1)
         bs.sort()
-        out[key] = [round(100 * obs, 1), round(100 * bs[int(0.025 * n)], 1), round(100 * bs[int(0.975 * n)], 1)]
+        out[key] = [round(float(100 * obs), 1), round(float(100 * bs[int(0.025 * n)]), 1), round(float(100 * bs[int(0.975 * n)]), 1)]
     return out
 
 
