@@ -817,6 +817,62 @@ def v34_rule_chart():
       <div class="legend">{leg}</div><div class="chart"><svg viewBox="0 0 {W} {H}" role="img" aria-label="기억 혼자, 기억 + 읽기, 규칙의 새 답과 유지">{g}</svg></div></div>"""
 
 
+def v35_card():
+    """v3.5 / v3.7 정식 판정 (시험용 질문, 정식 처음 기억, 여섯 달, seed 3개). runs/exp17/v35_summary.json, v37_summary.json을 읽는다."""
+    def costs(key):
+        """(학습 FLOPs, 예시, 질문당 추론 FLOPs). seed 0의 값."""
+        def per_q(d, k, months=range(1, 7)):
+            rs = [r for r in d["per_month"] if r["month"] in months and k in r]
+            if not rs:
+                return 0
+            return sum(r[k]["eval_flops"] / (r[k]["n"].get("sofar_new", 0) + r[k]["n"].get("pending_old", 0) + r[k]["n"].get("filler", 0)) for r in rs) / len(rs)
+        if "|" not in key:
+            st = key.replace("_test", "")
+            d = J(os.path.join(RUN17, f"stream_{st}.json"))
+            return (0, 0, per_q(d, "test") if d else 0)
+        mem, suf = key.split("|")
+        d = J(os.path.join(RUN17, f"stream_{mem}_s0.5_test_readappend_seed0.json"))
+        if not d:
+            return (None, None, None)
+        f_ = sum(r["flops"] for r in d["per_month"])
+        e_ = sum(r["examples"] for r in d["per_month"])
+        a_, r_ = per_q(d, "test"), per_q(d, "test_read_append")
+        if suf.endswith("_r9B"):
+            d9 = J(os.path.join(RUN17, "stream_read_append_r9B.json"))
+            r_ = per_q(d9, "test") if d9 else 0
+        inf = {"test": a_, "test_read_append": r_}.get(suf, a_ + r_)
+        return (f_, e_, inf)
+    out = ""
+    for fn, title, sub in [("v35_summary.json", "v3.5 정식 판정: 0.8B 기억이 읽는 체계",
+                            "정식 처음 기억(사실 11,800개), 예산 배수 0.5, 여섯 달(2024-07 ~ 12), 시험용 질문(달마다 바뀐 사실 150개, 바뀌지 않는 사실 1,000개), seed 3개의 질문별 평균. 쪽지는 옛 문장이 남은 저장소에서 BM25 5개. 판정 기준(결과 전에 적음): (ours) 행의 새 답이 모든 (paper) 행보다 높고 질문을 짝지은 95% 구간이 0을 넘으며, 유지가 (paper) 행들의 위쪽 외곽선보다 1점 넘게 높아야 남는다. 유지는 아직 안 바뀐 사실의 옛 값(1 ~ 5달)과 바뀌지 않은 사실(1 ~ 6달)의 평균"),
+                           ("v37_summary.json", "v3.7 정식 판정: 9B가 읽고 0.8B 기억이 거드는 체계",
+                            "조건은 v3.5와 같다. 9B(Qwen3.5-9B)는 학습하지 않고 쪽지만 읽는다. 판정 기준(결과 전에 적음): (ours) 행의 새 답이 모든 (paper) 행보다 높고 구간이 0을 넘으며, 유지가 9B + 읽기보다 1점 넘게 낮지 않아야 남는다")]:
+        S = J(os.path.join(RUN17, fn))
+        if not S:
+            out += f'<div class="card"><h2>{E(title)}</h2><div class="sub">{E(sub)}</div><p class="note">{chip("run")} 돌고 있다.</p></div>'
+            continue
+        rows = ""
+        for k, r in S["rows"].items():
+            f_, e_, inf = costs(k)
+            lab = f'({"paper" if r["tag"] != "ours" else "ours"}) {r["label"]}'
+            hl = ' class="hl"' if r["tag"] == "ours" else ""
+            rows += (f'<tr{hl}><td class="nm2">{tag(lab)}</td><td class="n">{fl(f_) if f_ else ("0" if f_ == 0 else "–")}</td><td class="n">{f"{e_:,}" if e_ else ("0" if e_ == 0 else "–")}</td>'
+                     f'<td class="n">{fl(inf) if inf else "–"}</td><td class="n">{r["seeds"]}</td><td class="n big2">{r["new"]}%</td><td class="n">{r["old"]}%</td><td class="n">{r["ret"]}%</td></tr>')
+        dec = ""
+        nseed = min([r["seeds"] for k, r in S["rows"].items() if "|" in k] or [0])
+        for k, d in S["decisions"].items():
+            ok = d["판정"] == "남음"
+            pre = f"잠정 (seed {nseed}개만 모임, 3개가 모이면 다시 판정): " if nseed < 3 else ""
+            dec += f'<p class="note">{chip("na") if pre else chip("ok" if ok else "no")} <b>{E(d["label"])}</b>: {E(pre)}{E(d["판정"])}. ' + "; ".join(f"{E(a)} {E(str(b))}" for a, b in d.items() if a.startswith("기준") or a == "선의_유지") + "</p>"
+        out += f"""<div class="card"><h2>{E(title)}</h2><div class="sub">{E(sub)}</div>
+      <div class="tw"><table class="rt"><thead><tr><th>방법</th><th>학습 FLOPs<br><span class="sm">여섯 달 합, seed 0</span></th><th>학습 데이터<br><span class="sm">예시 수</span></th><th>추론 FLOPs<br><span class="sm">질문당</span></th><th>seed</th><th>들어온 달의 새 답<br><span class="sm">높을수록 좋음</span></th><th>옛 답만 말함<br><span class="sm">낮을수록 좋음</span></th><th>유지<br><span class="sm">높을수록 좋음</span></th></tr></thead><tbody>{rows}</tbody></table></div>{dec}</div>"""
+    rt = J(os.path.join(RUN17, "train_retrain.json"))
+    if rt:
+        t = rt["eval"]["test"]
+        out += f'<div class="card"><p class="note"><b>참고: (paper) 처음부터 다시 외우기 (MeMo가 문서가 바뀌면 하는 일).</b> 여섯 달 뒤의 사실 전체를 처음부터 6 epoch 외운다. 학습 FLOPs {fl(rt["flops"])}(위 고치기 행의 약 63배), 예시 {rt["examples"]:,}개. 여섯 달 뒤 한 번만 쟀다: 바뀐 사실의 새 답 {round(100 * t["sofar_new"], 1)}%, 옛 답 {round(100 * t["sofar_outdated"], 1)}%, 바뀌지 않은 사실 {round(100 * t["filler"], 1)}%.</p></div>'
+    return out
+
+
 def v3x_reading():
     """v3.2 ~ v3.3: 고친 기억이 옛 문장이 남은 저장소에서 찾은 문장 5개를 읽고 답한다."""
     def rd(name):
@@ -966,7 +1022,7 @@ def v30_tab():
     v31_html = f"""<div class="card"><h2>v3.1 우리 방법의 후보 (작은 처음 기억, 예산 배수 0.5, 처음 두 달, 개발용 질문)</h2>
       <div class="sub">모든 행의 학습 예시 수가 같고 FLOPs는 0.5% 안에서 같다(후보 B는 물어보는 추론 FLOPs까지 넣어 맞춘다). 후보가 남으려면 들어온 달의 새 답이 Mix-review보다 높고 두 유지가 1점 넘게 낮지 않거나, 유지가 높고 새 답이 1점 넘게 낮지 않아야 한다(결과 전에 정함). 남은 후보만 정식 처음 기억, 여섯 달, 시험용 질문, seed 3개로 판정한다</div>
       <div class="tw"><table class="rt"><thead><tr><th>방법</th><th>학습 FLOPs<br><span class="sm">두 달 합</span></th><th>학습 데이터<br><span class="sm">예시 수</span></th><th>들어온 달의 새 답<br><span class="sm">두 달 평균</span></th><th>아직 안 바뀐 사실의 옛 값<br><span class="sm">2달 뒤</span></th><th>바뀌지 않은 사실<br><span class="sm">2달 뒤</span></th><th>상태</th></tr></thead><tbody>{v31}</tbody></table></div></div>"""
-    v31_html += v3x_frontier() + v3x_reading() + v34_rule_chart()
+    v31_html = v35_card() + v31_html + v3x_frontier() + v3x_reading() + v34_rule_chart()
     html_ = f"""<section id="t-v3.0" class="tab" hidden>
     <div class="card"><div class="vh"><span class="vbadge">v3.0</span> {chip(st)}</div><h2>실제 Wikipedia 변경이 달마다 들어올 때 (HoH-QA)</h2>
       <p class="lead"><b>보고 싶은 것.</b> 먼저 이 무대에 방법을 가를 여지가 있는지 본다(문 열기 조건). 있으면 기준선끼리 견줘 우리 방법이 넘을 기준선을 정하고, 그다음 우리 방법의 후보를 하나씩 더한다.</p>
