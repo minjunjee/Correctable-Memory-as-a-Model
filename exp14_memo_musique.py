@@ -219,9 +219,15 @@ def stage_report(args):
                     continue
                 d = json.load(open(os.path.join(base, name, f)))
                 sm = d["summary"]
-                rep.setdefault(f"{name}_q{m.group(1)}", {"name": name, "n_questions": int(m.group(1)), "runs": {}})["runs"][m.group(2)] = {
-                    "acc": sm["overall_accuracy"], "n": sm["total_evaluated"], "by_hop": {k: v["accuracy"] for k, v in sm["hop_accuracy"].items()},
-                    "scores": {x["input"]: x["score"] for x in d.get("logged_output", [])}}   # 질문 글로 맞춘다. 문항 번호는 한 개가 겹쳐 나온다
+                run = {"acc": sm["overall_accuracy"], "n": sm["total_evaluated"], "by_hop": {k: v["accuracy"] for k, v in sm["hop_accuracy"].items()},
+                       "scores": {x["input"]: x["score"] for x in d.get("logged_output", [])}}   # 질문 글로 맞춘다. 문항 번호는 한 개가 겹쳐 나온다
+                tr_path = os.path.join(base, name, f.replace("deepeval_summary.json", ".json"))
+                if sub == "repro_local" and os.path.exists(tr_path):
+                    # 채점 모델에 기대지 않는 확인: 최종 답에 정답 문자열이 글자로 들어 있는가
+                    gold = {it["q"]: [norm(a) for a in it["answers"]] for it in jl(os.path.join(RUN, "items.jsonl"))}
+                    run["em"] = {x["question"]: float(any(a and a in norm(str(x.get("model_final_response") or "")) for a in gold.get(x["question"], [])))
+                                 for x in json.load(open(tr_path, encoding="utf-8")) if x is not None}
+                rep.setdefault(f"{name}_q{m.group(1)}", {"name": name, "n_questions": int(m.group(1)), "runs": {}})["runs"][m.group(2)] = run
         for k, v in rep.items():
             accs = [r["acc"] for r in v["runs"].values()]
             v["mean"], v["std"] = float(np.mean(accs)), float(np.std(accs, ddof=1)) if len(accs) > 1 else None
@@ -244,6 +250,15 @@ def stage_report(args):
                                   "lo": float(np.percentile(bs, 2.5)), "hi": float(np.percentile(bs, 97.5))}
                 print(f"   {k}: 같은 {len(qs)}문항에서 {100 * ours.mean():.1f} (반복별 {[round(100 * x, 1) for x in ours.mean(1)]}) 대 MeMo 1.5B {100 * memo.mean():.1f} "
                       f"(반복별 {[round(100 * x, 1) for x in memo.mean(1)]}) | 차이 {100 * d.mean():+.1f} [{100 * np.percentile(bs, 2.5):+.1f}, {100 * np.percentile(bs, 97.5):+.1f}]")
+                if all("em" in r for r in list(v["runs"].values()) + list(ref["runs"].values())):
+                    qe = sorted(set.intersection(*[set(r["em"]) for r in v["runs"].values()], *[set(r["em"]) for r in ref["runs"].values()]))
+                    oe = np.array([[r["em"][q] for q in qe] for r in v["runs"].values()])
+                    me = np.array([[r["em"][q] for q in qe] for r in ref["runs"].values()])
+                    de = oe.mean(0) - me.mean(0)
+                    be = de[np.random.default_rng(1).integers(0, len(de), (10000, len(de)))].mean(1)   # 위의 구간이 바뀌지 않게 난수를 따로 쓴다
+                    v["vs_memo15_em"] = {"ours": float(oe.mean()), "memo15": float(me.mean()), "diff": float(de.mean()),
+                                         "lo": float(np.percentile(be, 2.5)), "hi": float(np.percentile(be, 97.5))}
+                    print(f"      글자 맞춤으로: {100 * oe.mean():.1f} 대 {100 * me.mean():.1f} | 차이 {100 * de.mean():+.1f} [{100 * np.percentile(be, 2.5):+.1f}, {100 * np.percentile(be, 97.5):+.1f}]")
         json.dump(rep, open(os.path.join(ROOT, "results", out_name), "w"), indent=1)
     for k, v in res.items():
         print(k, f"{100 * v['acc']:.1f} [{100 * v['lo']:.1f}, {100 * v['hi']:.1f}]", "F1", round(v["f1"], 3), {a: round(100 * b, 1) for a, b in v["by_hop"].items()})
