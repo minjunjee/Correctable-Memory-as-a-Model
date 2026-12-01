@@ -659,6 +659,73 @@ def v20_tab():
     return html_, st_all, line
 
 
+# ------------------------------------------------------------------ v3.0: HoH-QA (실험 17)
+RUN17 = os.path.join(ROOT, "runs", "exp17")
+
+
+def v30_tab():
+    L17 = os.path.join(ROOT, "logs", "exp17")
+    pc = lambda x: "–" if x is None else f"{round(100 * x, 1)}%"
+    def last(fn, pat):
+        p_ = os.path.join(L17, fn)
+        if not os.path.exists(p_):
+            return None
+        xs = [l.strip() for l in open(p_, encoding="utf-8", errors="ignore") if re.match(pat, l)]
+        return xs[-1] if xs else ""
+    prog = []
+    for i in (0, 1):
+        g = last(f"genqa{i}.log", r"^genqa")
+        if g is not None:
+            m_ = re.search(r"얻음 (\d+) / (\d+)", g or "")
+            prog.append((f"9B 학습 질문 만들기 (조각 {i + 1}/2)", ("끝" if "done" in (g or "") else "도는 중") + (f". {int(m_.group(1)):,} / {int(m_.group(2)):,}개가 질문을 얻었다" if m_ else "")))
+    if os.path.exists(os.path.join(L17, "tiny.log")):
+        r_ = open(os.path.join(L17, "run.log"), encoding="utf-8", errors="ignore").read() if os.path.exists(os.path.join(L17, "run.log")) else ""
+        prog.append(("아주 작은 시험 (모든 단계가 끝까지 도는지)", "통과" if "아주 작은 시험 통과" in r_ else ("실패" if "실패" in r_ else "도는 중")))
+    for fn, lab in [("k0_small.log", "작은 처음 기억 (사실 4,800개) 외우기, 6 epoch"), ("k0.log", "정식 처음 기억 (사실 11,800개) 외우기, 6 epoch")]:
+        e = last(fn, r"^(epoch|k0 done)")
+        if e is not None:
+            prog.append((lab, "끝" if "done" in (e or "") else (e.split(" 예시")[0] + " 끝냄" if e else "시작함")))
+    # 문 열기 조건: 작은 처음 기억에서 처음 두 달, 개발용 질문
+    oracle = J(os.path.join(RUN17, "stream_read_oracle.json"))
+    ceil = None
+    if oracle:
+        ms = [r for r in oracle["per_month"] if r["month"] in (1, 2)]
+        ceil = sum(r["dev"].get("sofar_new", 0) for r in ms) / len(ms) if ms else None
+    rows = ""
+    for m, sc, lab in [("none", 1, "(paper) 고치지 않음"), ("mix", 1, "(paper) Mix-review, 예산 배수 1"), ("mix", 0.5, "(paper) Mix-review, 예산 배수 0.5"),
+                       ("mix", 0.25, "(paper) Mix-review, 예산 배수 0.25"), ("uniform", 1, "(paper) 고르게 다시 학습 (MeMo식), 배수 1"), ("ft", 1, "(paper) 복습 없이 고치기, 배수 1")]:
+        d = J(os.path.join(RUN17, "small", f"stream_{m}_s{sc:g}_seed0.json"))
+        lg = os.path.exists(os.path.join(L17, f"gate_{m}_s{sc:g}.log"))
+        if not d:
+            rows += f'<tr><td class="nm2">{tag(lab)}</td><td colspan="6" class="sm">–</td><td>{chip("run" if lg else "wait")}</td></tr>'
+            continue
+        pm = d["per_month"]
+        arr = [r["dev"].get("arrival_new") for r in pm]
+        f_ = sum(r["flops"] for r in pm)
+        e_ = sum(r["examples"] for r in pm)
+        last_ = pm[-1]["dev"]
+        rows += (f'<tr><td class="nm2">{tag(lab)}</td><td class="n">{fl(f_) if f_ else "0"}</td><td class="n">{e_:,}</td><td class="n big2">{" / ".join(pc(a) for a in arr)}</td>'
+                 f'<td class="n">{pc(last_.get("sofar_outdated"))}</td><td class="n">{pc(last_.get("pending_old"))}</td><td class="n">{pc(last_.get("filler"))}</td><td>{chip("done")}</td></tr>')
+    reads = ""
+    for st, lab in [("oracle", "(paper) 정답 근거 문장 하나를 읽음 (천장)"), ("current", "(paper) 찾아 읽기: 지금 유효한 근거 문장에서 BM25 5개"), ("append", "(paper) 찾아 읽기: 옛 문장도 남은 저장소에서 BM25 5개")]:
+        d = J(os.path.join(RUN17, f"stream_read_{st}.json"))
+        if d:
+            ms = [r for r in d["per_month"] if r["month"] >= 1]
+            mean = lambda k: sum(r["dev"].get(k, 0) for r in ms) / len(ms)
+            reads += f'<tr><td class="nm2">{tag(lab)}</td><td class="n">0 (질문마다 추론이 늘어남)</td><td class="n">0</td><td class="n big2">{pc(mean("sofar_new"))}</td><td class="n">{pc(mean("sofar_outdated"))}</td><td class="n">{pc(mean("pending_old"))}</td><td class="n">{pc(mean("filler"))}</td><td>{chip("done")}</td></tr>'
+    prog_html = ("<div class=\"card\"><h2>진행 상황</h2><div class=\"tw\"><table><tbody>" + "".join(f"<tr><td>{E(a)}</td><td>{E(b)}</td></tr>" for a, b in prog) + "</tbody></table></div></div>") if prog else ""
+    st = "run" if prog else "plan"
+    html_ = f"""<section id="t-v3.0" class="tab" hidden>
+    <div class="card"><div class="vh"><span class="vbadge">v3.0</span> {chip(st)}</div><h2>실제 Wikipedia 변경이 달마다 들어올 때 (HoH-QA)</h2>
+      <p class="lead"><b>보고 싶은 것.</b> 먼저 이 무대에 방법을 가를 여지가 있는지 본다(문 열기 조건). 있으면 기준선끼리 견줘 우리 방법이 넘을 기준선을 정하고, 그다음 우리 방법의 후보를 하나씩 더한다.</p>
+      <div class="ex"><div class="exk">예시 (HoH-QA)</div><p>기억은 처음에 "Sam Deering이 미드필더로 뛰는 팀은?"의 답을 근거 문장과 함께 <b>Brentwood Town</b>으로 외운다. 2024년 7월에 그 Wikipedia 문장이 <b>Saffron Walden Town</b>으로 바뀐다. 고친 뒤 새 팀을 말하면 맞고 옛 팀을 말하면 "옛 답이 남음"이다.</p></div>
+      <p class="cond"><b>같은 조건.</b> 기억 모델 Qwen3.5-0.8B. 사실 문장은 HoH의 실제 Wikipedia 근거 문장이다. 바뀌는 사실은 2024년 7 ~ 12월 달마다 300개(개발용 150, 시험용 150), 바뀌지 않는 사실은 1만 개. 비교하는 행끼리 예시의 종류별 개수가 같고 FLOPs가 0.5% 안에서 같다. 채점은 낱말 단위. 학습 전 0.8B는 옛 답도 새 답도 2% 안팎만 알고, 정답 근거 문장을 주면 80%를 맞힌다(천장). 설계: <code>docs/exp17-hoh.md</code>.</p></div>
+    {prog_html}
+    <div class="card"><h2>문 열기 조건: 작은 처음 기억, 처음 두 달, 개발용 질문</h2><div class="sub">들어온 달의 새 답 정답률(1달 / 2달). 천장의 5점 안에 붙으면 이 무대에서는 견주지 않는다. 천장의 60 ~ 85%에 드는 예산 배수를 본 실험의 예산으로 고른다{f'. 지금 천장(정답 문장 읽기)은 {round(100 * ceil, 1)}%' if ceil else ''}</div>
+      <div class="tw"><table class="rt"><thead><tr><th>방법</th><th>학습 FLOPs<br><span class="sm">두 달 합</span></th><th>학습 데이터<br><span class="sm">예시 수</span></th><th>들어온 달의 새 답<br><span class="sm">1달 / 2달</span></th><th>옛 답이 남음</th><th>아직 안 바뀐 사실의 옛 값</th><th>바뀌지 않은 사실</th><th>상태</th></tr></thead><tbody>{rows}{reads}</tbody></table></div></div></section>"""
+    return html_, st, ("문 열기 조건을 보는 중" if st == "run" else "준비 중")
+
+
 # ------------------------------------------------------------------ v0 (지난 실험에서 쓸 만한 것)
 def v0_numbers():
     """FactConsolidation 32K 행: 정답률과 학습 FLOPs, 학습 예시 수. FLOPs는 학습 자료를 다시 만들어 센 값(runs/exp13/count_*.json)."""
@@ -712,6 +779,8 @@ def page():
     v15, st15, line15 = v15_tab()
     v16, st16, line16 = v16_tab()
     v20, st20, line20 = v20_tab()
+    st20, line20 = "hold", "보류. 사실 문장 설정은 천장(정답 문장 읽기) 91%에 학습 없는 찾아 읽기가 88 ~ 90%로 붙어 방법을 가를 수 없다. 데이터에도 같은 편집의 반복과 시험셋 누수가 있다. 무대를 HoH-QA로 옮겼다"
+    v30, st30, line30 = v30_tab()
     VERS = [
         ("v1.0", "바뀐 사실을 어떻게 고치는 것이 나은가", "같은 FLOPs, 같은 데이터에서 (ours) 복습과 함께 고치기 대 (paper) MeMo식으로 전체를 다시 학습", v10_state_all, v10_line),
         ("v1.1", "MeMo가 실제로 쓰는 갱신 방식과", "(ours) 대 (paper) 바뀐 사실로 따로 학습한 모델을 원래 모델과 합치기 (MeMo, WikiBigEdit의 LoRA-Merge)", st11, line11),
@@ -720,6 +789,7 @@ def page():
         ("v1.5", "학습 비용을 바꿔도 같은가", "FLOPs 네 수준(다시 외우기의 5.8%, 11.6%, 28.5%, 32.8%)에서 (ours) 대 (paper) FLOPs와 데이터를 맞춘 MeMo식. 같은 조건에서 seed만 바꾼 반복도 함께", st15, line15),
         ("v1.6", "바뀐 사실이 여러 번에 나눠 들어오면", "바뀐 사실을 10번에 나눠 넣으며 (ours) 대 (paper) FLOPs와 데이터를 맞춘 MeMo식 대 (paper) 복습 없이 고치기", st16, line16),
         ("v2.0", "실제 세상의 변경이 달마다 들어올 때 (EvolvingQA)", "같은 FLOPs, 같은 데이터에서 (paper) Mix-review 대 (paper) 고르게 다시 학습 대 (paper) 복습 없이 고치기, 그리고 (paper) 찾아 읽기. 우리 방법이 넘을 기준선을 정한다", st20, line20),
+        ("v3.0", "실제 Wikipedia 변경이 달마다 들어올 때 (HoH-QA)", "먼저 무대에 여지가 있는지(문 열기 조건), 그다음 같은 FLOPs와 같은 데이터에서 (paper) 기준선들, 그다음 (ours) 후보", st30, line30),
         ("v1.4", "실제 세상의 변경을 시점 순서대로", "WikiBigEdit의 2024년 Wikidata 변경을 시점 순서대로 넣으며 (ours) 대 (paper) 이어서 학습, 합치기, 찾아 읽기", "hold", "보류. 받아 보니 한 시점의 사실이 다음 시점에 다시 바뀌는 경우가 2만 7천 개 가운데 71개뿐이고, 바뀌기 전 값이 들어 있지 않다. 외운 값을 고치기보다 새 사실을 더하기를 재는 벤치마크라서, 정정이 조금씩 들어오는 경우는 v1.6이 MQuAKE-Remastered 안에서 잰다"),
     ]
     VERS.sort(key=lambda x: [int(t) for t in x[0][1:].split(".")])
@@ -754,8 +824,8 @@ def page():
     v13 = version_tab("v1.3", st13, "외운 모델이 저장소도 읽으면",
                       "학습 전 0.8B가 지금 유효한 사실 저장소를 찾아 읽기만 해도 높게 나왔다. 외운 모델이 같은 저장소를 읽으면 더 맞히는가. 고치지 않은 옛 기억은 읽기를 방해하는가.",
                       rows13, v13_criteria(rows13), note=v13_note(rows13))
-    plans = v11 + v12 + v13 + v15 + v16 + v20
-    for v, q, c, s, r in [x for x in VERS[2:] if x[0] not in ("v1.2", "v1.3", "v1.5", "v1.6", "v2.0")]:
+    plans = v11 + v12 + v13 + v15 + v16 + v20 + v30
+    for v, q, c, s, r in [x for x in VERS[2:] if x[0] not in ("v1.2", "v1.3", "v1.5", "v1.6", "v2.0", "v3.0")]:
         plans += f"""<section id="t-{v}" class="tab" hidden><div class="card"><div class="vh"><span class="vbadge">{v}</span> {chip(s)}</div><h2>{E(q)}</h2>
           <p class="lead"><b>견줄 것.</b> {re.sub(r"\((ours|paper|mixed)\)", lambda m: f"<b class=\"tg tg-{m.group(1)}\">({m.group(1)})</b>", E(c))}</p><p><b>상태.</b> {E(r)}.</p></div></section>"""
     # ---- v0
