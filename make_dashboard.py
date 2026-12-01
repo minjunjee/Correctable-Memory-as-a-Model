@@ -237,6 +237,23 @@ def data():
             txt += (f" 같은 목록을 네 토막으로 나눠 차례로 외우게 하면 앞에서 외운 사실의 값이 뒤 토막에서 바뀐다. 이때도 {f0(SI[0][1])}와 {f0(SI[1][1])}다."
                     + (f" 복습을 빼면 {f0(NR[0][1])}와 {f0(NR[1][1])}로 내린다." if NR[0][1] is not None else ""))
         F.append({"chip": "부분", "state": "part", "t": "공개 벤치마크에서는 원 논문보다 위, 최고 기록보다 아래다", "b": txt})
+    if E("exp14_repro_local.json"):
+        L14 = J("exp14_repro_local.json")
+        g = lambda k: L14.get(k + "_q500")
+        if g("memo15") and g("memo08_all_store") and g("ours_readfb"):
+            ms, of = g("memo08_all_store"), g("ours_readfb")
+            runs = [round(100 * ms["runs"][r]["acc"], 1) for r in sorted(ms["runs"])]
+            c, c2 = ms["vs_memo15"], of["vs_memo15"]
+            sg = lambda x: ("+" if x > 0 else "") + f"{100 * x:.1f}"
+            txt = ("MeMo(작은 모델을 기억으로 쓰는 선행 연구)가 쓴 MuSiQue 500문항을 MeMo의 평가 코드로 쟀다. 사실 둘에서 넷을 이어야 답이 나오는 질문이고, "
+                   "Qwen2.5-32B가 기억에 여러 번 물은 뒤 답한다. 높을수록 좋다. "
+                   f"MeMo가 공개한 1.5B 기억 모델은 {100 * g('memo15')['mean']:.1f}%다. MeMo와 같은 학습 자료를 0.8B에 외우게 하고, 문단을 찾아 읽는 0.8B를 그 앞에 두면 "
+                   f"{' / '.join(str(x) + '%' for x in runs)}다" + (f" (평균 {100 * c['ours']:.1f}%)" if len(runs) > 1 else " (한 번 돌린 값)")
+                   + f". MeMo와의 차이는 {sg(c['diff'])}점이고 95% 구간은 {sg(c['lo'])}에서 {sg(c['hi'])}다. "
+                   "다만 그 학습 자료의 80%는 시험 문항마다의 근거 문단끼리 묶어서 만든 것이라 실제로는 쓸 수 없다. "
+                   f"그것 없이 만든 우리 쪽은 {100 * c2['ours']:.1f}%로 MeMo보다 {abs(100 * c2['diff']):.1f}점 낮다. "
+                   "채점 계정의 잔액이 떨어져 이 값들은 채점 모델만 Qwen2.5-32B로 바꾼 임시 채점이다. 원래의 채점(Gemini)보다 3점쯤 높게 나오고 행 사이의 차이는 같았다.")
+            F.append({"chip": "부분", "state": "part", "t": "MuSiQue에서 MeMo와 같은 조건으로: 같은 자료를 쓰면 MeMo 1.5B보다 높고, 시험 문항 정보 없이는 낮다", "b": txt})
     F.append({"chip": "안 됨", "state": "no", "t": "다 외운 문장을 저장소에서 지우는 일은 못 한다",
               "b": "정말 외웠는지 확인할 믿을 만한 시험이 없다. 우리가 만든 시험 문제에는 91%를 맞히지만 남이 쓴 질문에는 47%만 맞힌다."})
     D["findings"] = F
@@ -276,12 +293,13 @@ def data():
             if v:
                 mu["ours"].append({"name": names[k], "acc": p1(v["acc"]), "lo": p1(v["lo"]), "hi": p1(v["hi"]), "n": v["n"], "memo": k == "memo15"})
     if E("exp14_repro.json"):
-        labels = {"memo15": "MeMo가 공개한 기억 모델 (1.5B)", "memo08_all": "우리 0.8B를 MeMo의 66만 쌍으로 학습",
+        labels = {"memo15": "MeMo가 공개한 기억 모델 (1.5B)", "memo08_all": "우리 0.8B를 MeMo와 같은 66만 쌍으로 학습 (2 epoch 모델)",
                   "memo08_single": "우리 0.8B를 문서 하나에서 만든 13만 쌍으로만 학습", "store08": "우리, 저장만: 문단을 찾아 0.8B가 읽음",
                   "memo08_single_store": "13만 쌍으로 학습한 0.8B + 저장소", "memo08_all_store": "66만 쌍으로 학습한 0.8B + 저장소"}
         labels.update({"ours_readfb": "우리: 읽도록 학습한 0.8B가 문단을 찾아 읽고, 모른다고 하면 13만 쌍을 외운 0.8B가 답함",
                        "ours_read": "우리: 읽도록 학습한 0.8B가 문단을 찾아 읽고, 모르면 모른다고 함",
-                       "memo08_all_store": "66만 쌍을 외운 0.8B + 문단을 찾아 읽는 0.8B"})
+                       "memo08_all_store": "읽도록 학습한 0.8B가 문단을 찾아 읽고, 모른다고 하면 66만 쌍을 외운 0.8B(3 epoch 모델)가 답함",
+                       "ours_read_b": "우리: 읽도록 학습한 0.8B(두 번째 모델)가 문단을 찾아 읽고, 모르면 모른다고 함"})
         mu["pairs"] = []
         gem = {}
         for k, v in J("exp14_repro.json").items():
@@ -305,7 +323,8 @@ def data():
             mu["pairs"].sort(key=lambda r: (not r["ref"], -r["ours"]))
     if E("exp14_trace.json"):
         tl = {"memo15": "MeMo가 공개한 기억 모델 (1.5B)", "ours_readfb": "우리: 읽는 0.8B + 13만 쌍을 외운 0.8B", "store08": "우리, 저장만: 문단을 찾아 학습 전의 0.8B가 읽음",
-              "memo08_all": "우리 0.8B를 MeMo와 같은 66만 쌍으로 학습", "memo08_all_store": "66만 쌍을 외운 0.8B + 읽는 0.8B",
+              "memo08_all": "우리 0.8B를 MeMo와 같은 66만 쌍으로 학습 (2 epoch)", "memo08_all_store": "읽는 0.8B + 66만 쌍을 외운 0.8B (3 epoch)",
+              "ours_read_b": "우리: 읽는 0.8B(두 번째 모델), 모르면 모른다고 함",
               "memo08_single": "우리 0.8B를 13만 쌍으로만 학습", "ours_read": "우리: 읽는 0.8B, 모르면 모른다고 함"}
         mu["trace"] = []
         for tag, v in J("exp14_trace.json").items():
@@ -315,7 +334,8 @@ def data():
     if E("exp14_direct_dev.json"):
         dd = J("exp14_direct_dev.json")
         dn = [("memo15", "MeMo가 공개한 기억 모델 (1.5B, 66만 쌍으로 학습)", True),
-              ("all1_bare", "우리 0.8B를 같은 66만 쌍으로 학습 (세 epoch 가운데 첫 epoch)", False),
+              ("all3_wrapper", "우리 0.8B를 MeMo와 같은 66만 쌍으로 학습 (3 epoch)", False),
+              ("link_bare", "우리 0.8B: 13만 쌍 + 시험 문항 없이 이은 문단 쌍에서 만든 질문 1만 개", False),
               ("single_bare", "우리 0.8B를 문서 하나에서 만든 13만 쌍으로만 학습", False),
               ("rdrb_read", "읽도록 학습한 0.8B가 문단 3개를 찾아 읽음 (두 번째 모델)", False),
               ("rdr_read", "읽도록 학습한 0.8B가 문단 3개를 찾아 읽음 (첫 모델)", False)]
@@ -324,21 +344,21 @@ def data():
     if E("exp14_hops_dev.json"):
         h = J("exp14_hops_dev.json")
         hn = [("memo15", "MeMo가 공개한 기억 모델 (1.5B, 66만 쌍으로 학습)", True),
-              ("rdr_read+all1_bare", "읽도록 학습한 0.8B가 3문단을 찾아 읽고, 모른다고 하면 66만 쌍을 외운 0.8B(첫 epoch)가 답함", False),
+              ("rdr_read+all3_bare", "읽도록 학습한 0.8B가 3문단을 찾아 읽고, 모른다고 하면 66만 쌍을 외운 0.8B가 답함", False),
               ("rdr_read+single_bare", "우리: 읽도록 학습한 0.8B가 3문단을 찾아 읽고, 모른다고 하면 13만 쌍을 외운 0.8B가 답함", False),
-              ("all1_bare", "우리 0.8B를 MeMo와 같은 66만 쌍으로 학습 (첫 epoch, 문단 없이 답함)", False),
+              ("all3_bare", "우리 0.8B를 MeMo와 같은 66만 쌍으로 학습 (3 epoch, 문단 없이 답함)", False),
               ("store", "저장만: 3문단을 찾아 학습 전의 0.8B가 읽음", False),
               ("ours_read", "실패한 첫 시도: 이미 외운 질문으로 읽기를 가르친 0.8B", False),
               ("single_bare", "13만 쌍으로 외우게만 한 0.8B (문단 없이 답함)", False)]
         mu["hops"] = [{"name": n, "acc": p1(h["rows"][k]), "memo": m} for k, n, m in hn if k in h["rows"]]
         mu["hops_n"] = h["n"]
-    D["exps"].append(["14", "MuSiQue에서 MeMo와 같은 문항으로 견주면", "진행 중",
+    D["exps"].append(["14", "MuSiQue에서 MeMo와 같은 문항으로 견주면", "일부 통과",
                       "MeMo가 공개한 1.5B 모델과 같은 문항에서 잰다. 논문과 같은 조건으로 MeMo를 다시 재면 39.0%와 43.5%(논문 42.90). "
                       "사실 하나를 묻는 질문에서는 MeMo 62.5%, 우리(읽는 0.8B + 외운 0.8B) 61.0%로 같은 수준이다. "
                       "여러 사실을 이어야 하는 질문을 그대로 물으면 MeMo 36.6%, 우리 15% 안팎으로 MeMo가 크게 앞선다. "
                       "논문 조건의 같은 500문항에서 우리(읽는 0.8B + 13만 쌍을 외운 0.8B)는 34.4%, MeMo는 41.2%다. 차이 −6.8점 [−11.0, −2.7]로 MeMo가 높다. "
-                      "저장만 한 행은 임시 채점으로 29.0%(MeMo 44.1%)다. 10시 40분부터 채점 계정의 잔액이 없어 그 뒤의 행은 32B로 임시 채점한다. "
-                      "MeMo와 같은 66만 쌍을 0.8B에 외우게 한 행이 돌고 있다", "exp14-memo-musique.md"])
+                      "10시 40분부터 채점 계정의 잔액이 없어 그 뒤의 행은 32B로 임시 채점한다(Gemini보다 3점쯤 높게 나온다). 임시 채점으로 MeMo 1.5B 44.1%, "
+                      "MeMo와 같은 66만 쌍을 외운 0.8B 40.2%, 거기에 읽는 0.8B를 붙이면 48.6%다. MeMo와의 차이 +4.5점 [+0.2, +8.8]. 한 번 돌린 값이라 반복을 돌리는 중", "exp14-memo-musique.md"])
     D["musique"] = mu
     D["next"] = ["많이 바뀔 때 결과가 seed마다 갈리는 까닭을 찾는다. 전체의 몇 %가 바뀌면 처음부터 다시 학습하는 쪽이 나은지 잰다",
                  "MuSiQue에서 MeMo와 같은 조건으로 견준다. 재현은 됐고(두 번 평균 41.25%, 논문 42.90), 우리 쪽 행을 같은 절차로 돌리는 중이다. 여러 사실을 잇는 질문을 시험 문항의 정보 없이 만들어 외우게 하는 방법이 다음 과제다",
