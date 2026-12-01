@@ -29,6 +29,16 @@
   "acc_if_first": 74.09326424870466,
   "asks": 6.846
  },
+ "local:memo08_all_store_q500_run2": {
+  "n": 500,
+  "acc": 49.2,
+  "gold_in_first": 39.4,
+  "gold_in_any": 63.2,
+  "acc_if_any": 71.20253164556962,
+  "acc_if_none": 11.41304347826087,
+  "acc_if_first": 73.09644670050761,
+  "asks": 6.71
+ },
  "local:memo08_all_q500_run1": {
   "n": 500,
   "acc": 40.2,
