@@ -692,7 +692,7 @@ def page():
       <p>기억 모델은 처음에 <b>"The author of The French Lieutenant's Woman is John Fowles."</b>, <b>"John Fowles is a citizen of United Kingdom."</b> 같은 사실 5,186개를 외운다. 그다음 그 가운데 1,358개의 값이 바뀐다.
       예를 들어 저자가 <b>William Gibson</b>으로 바뀐다. 그 뒤 큰 LLM이 <b>"What is the country of citizenship of the author of The French Lieutenant's Woman?"</b>라고 물으면,
       "저자는?" → William Gibson, "William Gibson의 국적은?" → <b>United States of America</b>로 이어서 답해야 맞다. 고치지 못한 기억은 John Fowles를 거쳐 United Kingdom이라고 답한다.</p></div>"""
-    legend = '<p class="lg"><b class="tg tg-ours">(ours)</b> 우리 방법 · <b class="tg tg-paper">(paper)</b> 기존 방법(논문의 방법을 우리가 같은 조건으로 다시 돌린 것 포함) · <b class="tg tg-mixed">(mixed)</b> 우리 것에 기존 방법을 섞은 것</p>'
+    legend = '<p class="lg"><b class="tg tg-ours">(ours)</b> 우리 방법 · <b class="tg tg-paper">(paper)</b> 기존 방법(논문의 방법을 우리가 같은 조건으로 다시 돌린 것 포함) · <b class="tg tg-mixed">(mixed)</b> 우리 것에 기존 방법을 섞은 것</p><p class="lg">알림 (12월 1일 23시). v1.x에서 (ours)라고 부른 "복습과 함께 고치기"(바뀐 사실을 학습하며 다른 사실을 고르게 복습)는 continual knowledge learning의 Mix-review(TemporalWiki 논문의 비교 대상)와 거의 같은 방법이다. v1.x 탭의 꼬리표는 그때 정한 대로 두고, v2.0부터는 Mix-review라는 이름으로 (paper)라고 부른다.</p>'
     # ---- 한눈에
     vrows = "".join(f'<tr><td class="vn"><a href="#{v}" data-go="{v}">{v}</a></td><td>{E(q)}</td><td>{tag(c) if c.startswith("(") else re.sub(r"\((ours|paper|mixed)\)", lambda m: f"<b class=\"tg tg-{m.group(1)}\">({m.group(1)})</b>", E(c))}</td><td>{chip(s)}</td><td>{E(r)}</td></tr>'
                     for v, q, c, s, r in VERS)
