@@ -104,8 +104,8 @@ class Engine:
             top = self.bm.top(qs, a.k)
             ps = [self.chat(read_user([self.docs[i] for i in idx], q)) for q, idx in zip(qs, top.tolist())]
             out = []
-            for s0 in range(0, len(ps), 8):   # 문단이 붙어 길어서 작은 묶음으로 나눈다
-                out += self.gen(self.model, ps[s0:s0 + 8], temperature, max_new)[0]
+            for s0 in range(0, len(ps), a.read_bs):   # 문단이 붙어 길어서 작은 묶음으로 나눈다
+                out += self.gen(self.model, ps[s0:s0 + a.read_bs], temperature, max_new)[0]
             miss = [i for i, o in enumerate(out) if "don't know" in o.lower()] if a.mode == "readfb" else []
             if miss:   # 읽는 모델이 문단에서 답을 못 찾았다: 외운 모델이 답한다
                 ans = self.gen(self.mem, [self.chat(contents[i] if a.fb_prompt == "wrapper" else qs[i]) for i in miss], temperature, max_new)[0]
@@ -224,6 +224,7 @@ if __name__ == "__main__":
     ap.add_argument("--fb_prompt", default="bare", choices=["bare", "wrapper"])   # readfb에서 외운 모델에 주는 글. wrapper는 MeMo의 지시문을 그대로 준다
     ap.add_argument("--max_new", type=int, default=128)
     ap.add_argument("--max_batch", type=int, default=32)
+    ap.add_argument("--read_bs", type=int, default=8)   # 문단을 붙인 글을 한 번에 몇 개씩 넣을지. GPU를 혼자 쓸 때는 키워도 된다
     args = ap.parse_args()
     engine = Engine(args)
     threading.Thread(target=worker, args=(engine, args.max_batch), daemon=True).start()
