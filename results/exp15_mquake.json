@@ -411,8 +411,9 @@
   "seq_samecost-dry": {
    "mode": "seq_samecost",
    "name": "seq_samecost",
-   "examples": 128,
-   "sec": 9,
+   "examples": 82,
+   "tokens": 4840,
+   "sec": 11,
    "steps": 2,
    "epochs_per_step": 1,
    "seed": 0,
@@ -421,8 +422,9 @@
     {
      "step": 1,
      "edits": 679,
-     "examples": 64,
-     "sec": 6,
+     "examples": 41,
+     "tokens": 2434,
+     "sec": 2,
      "hop_sofar": 0.2656,
      "hop_first": 0.2656,
      "hop_now": 0.2656
@@ -430,8 +432,9 @@
     {
      "step": 2,
      "edits": 679,
-     "examples": 64,
-     "sec": 3,
+     "examples": 41,
+     "tokens": 2406,
+     "sec": 1,
      "hop_sofar": 0.2812,
      "hop_now": 0.2368,
      "hop_first": 0.3462

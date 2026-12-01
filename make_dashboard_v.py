@@ -51,7 +51,8 @@ V10_ROWS = [
     ("base-read", "(paper) 학습 전 0.8B가 지금 유효한 사실 저장소에서 문장 5개를 찾아 읽고 답함 (MeLLo 같은 찾아 읽기)", "0", "찾아 읽기"),
     ("world", "(paper) 세상 사실을 외우고, 바뀐 사실은 고치지 않음", "고치는 비용 0", "고치지 않음"),
     ("retrain", "(paper) 바뀐 뒤의 사실 전체를 처음부터 다시 외움 (MeMo식 다시 외우기)", "100%", "다시 외우기"),
-    ("samecost", "(paper) 바뀐 뒤의 사실 전체를, (ours)와 같은 예시 수만큼만 이어서 학습 (같은 비용의 MeMo식)", "(ours)와 같음", "같은 비용 MeMo식"),
+    ("samecost", "(paper) 바뀐 뒤의 사실 전체를, (ours)와 같은 예시 수만큼 이어서 학습 (처음 행. 예시가 길어 토큰은 (ours)보다 23% 많다)", "", "MeMo식, 예시 수로 맞춤"),
+    ("samecost_tok", "(paper) 바뀐 뒤의 사실 전체를, (ours)와 같은 토큰 수(같은 FLOPs)만큼 이어서 학습 (같은 비용의 MeMo식)", "(ours)와 같음", "같은 비용 MeMo식"),
     ("ft", "(paper) 바뀐 사실만 이어서 학습, 복습 없음", "", "복습 없이 고치기"),
     ("ours", "(ours) 바뀐 사실을 학습하면서, 바뀌지 않은 사실의 질문을 섞어 복습", "", "복습과 함께 고치기"),
 ]
@@ -77,6 +78,23 @@ V13_ROWS = [
 ]
 
 
+MERGE_SRC = {"merge_a0.25": "editonly", "merge_a0.5": "editonly", "mergeft_a0.25": "ft", "mergeft_a0.5": "ft"}
+
+
+def tokens_of(d, name):
+    """학습에서 처리한 토큰 수. 같은 모델이므로 학습 FLOPs(약 6 x 7.52억 x 토큰)에 비례한다. 12월 1일 21시 전의 행은 count_only로 다시 센 값."""
+    name = MERGE_SRC.get(name, name)
+    t = J(os.path.join(d, f"train_{name}.json")) or {}
+    return t.get("tokens") or (J(os.path.join(d, f"tokens_{name}.json")) or {}).get("tokens")
+
+
+def cost_txt(d, name):
+    b, t = tokens_of(d, "retrain"), tokens_of(d, name)
+    if b and t:
+        return f"{100 * t / b:.1f}%", f"토큰 {t / 1e6:.2f}M · {6 * 7.52e8 * t:.1e} FLOPs".replace("e+", "×10^")
+    return None, None
+
+
 def state_of(key):
     """eval json이 있으면 끝, 학습이나 재기 로그가 있으면 도는 중, 아니면 기다림."""
     base = key.replace("-read", "")
@@ -92,16 +110,15 @@ def state_of(key):
 def v10_state(spec=None):
     spec = spec or V10_ROWS
     rows = []
-    base_cost = (J(os.path.join(RUN15, "train_retrain.json")) or {}).get("examples")
     for key, name, cost, short in spec:
         st, ev = state_of(key)
         mode = key.split("-")[0]
-        tr = J(os.path.join(RUN15, f"train_{mode}.json"))
         c = cost
-        if tr and base_cost and mode != "world":
-            c = f"{round(100 * tr['examples'] / base_cost)}% ({tr['examples']:,}개)"
-        elif tr and mode == "world":
-            c = f"고치는 비용 0 (외우는 데 {tr['examples']:,}개)"
+        pc, detail = cost_txt(RUN15, mode)
+        if pc and mode != "world":
+            c = f"{pc} ({detail})"
+        elif pc and mode == "world":
+            c = f"고치는 비용 0 (외우는 데 {detail})"
         rows.append({"key": key, "name": name, "short": short, "cost": c, "state": st,
                      "ed": pct((ev or {}).get("multihop_edited")), "un": pct((ev or {}).get("multihop_unedited")),
                      "hop_ed": pct((ev or {}).get("hop_edited")), "hop_un": pct((ev or {}).get("hop_unedited"))})
@@ -138,17 +155,21 @@ def paired(a, b, kind):
 def v10_criteria(rows):
     R = {r["key"]: r for r in rows}
     out = []
-    p = paired("ours", "samecost", "edited")
+    p = paired("ours", "samecost_tok", "edited")
+    p0 = paired("ours", "samecost", "edited")
     if p:
-        out.append(("같은 비용에서 MeMo식보다 나은가 (주 질문)", f"(ours) {R['ours']['ed']}% 대 같은 비용 MeMo식 {R['samecost']['ed']}%, 차이 {p[0]:+} (95% 구간 {p[1]:+} ~ {p[2]:+})",
+        out.append(("같은 비용(FLOPs)에서 MeMo식보다 나은가 (주 질문)", f"(ours) {R['ours']['ed']}% 대 토큰을 맞춘 MeMo식 {R['samecost_tok']['ed']}%, 차이 {p[0]:+} (95% 구간 {p[1]:+} ~ {p[2]:+})",
                     "ok" if p[1] > 0 else "no", "바뀐 답 사례에서 (ours)가 높고 구간이 0을 넘으면 통과"))
+    elif p0:
+        out.append(("같은 비용(FLOPs)에서 MeMo식보다 나은가 (주 질문)", f"토큰을 맞춘 행을 대기열 맨 앞에 넣어 다시 돌린다. 예시 수로 맞춘 처음 행(토큰 23% 더 씀)과는 (ours) {R['ours']['ed']}% 대 {R['samecost']['ed']}%, 차이 {p0[0]:+} (95% 구간 {p0[1]:+} ~ {p0[2]:+})로 미달이었다",
+                    "na", "바뀐 답 사례에서 (ours)가 높고 구간이 0을 넘으면 통과"))
     else:
-        out.append(("같은 비용에서 MeMo식보다 나은가 (주 질문)", "두 행이 다 끝나면 채워진다", "na", "바뀐 답 사례에서 (ours)가 높고 구간이 0을 넘으면 통과"))
-    tr_o, tr_r = J(os.path.join(RUN15, "train_ours.json")), J(os.path.join(RUN15, "train_retrain.json"))
+        out.append(("같은 비용(FLOPs)에서 MeMo식보다 나은가 (주 질문)", "두 행이 다 끝나면 채워진다", "na", "바뀐 답 사례에서 (ours)가 높고 구간이 0을 넘으면 통과"))
+    tr_o, tr_r = tokens_of(RUN15, "ours"), tokens_of(RUN15, "retrain")
     if R["ours"]["ed"] is not None and R["retrain"]["ed"] is not None and tr_o and tr_r:
-        ratio = 100 * tr_o["examples"] / tr_r["examples"]
+        ratio = 100 * tr_o / tr_r
         ok = R["ours"]["ed"] >= R["retrain"]["ed"] - 3 and ratio <= 40
-        out.append(("다시 외우기에 견줄 만한가", f"(ours) {R['ours']['ed']}% 대 다시 외우기 {R['retrain']['ed']}%, 학습 비용 {ratio:.0f}%", "ok" if ok else "no",
+        out.append(("다시 외우기에 견줄 만한가", f"(ours) {R['ours']['ed']}% 대 다시 외우기 {R['retrain']['ed']}%, 학습 FLOPs {ratio:.1f}%", "ok" if ok else "no",
                     "3점 넘게 낮지 않고 비용이 40% 이하면 통과"))
     else:
         out.append(("다시 외우기에 견줄 만한가", "두 행이 다 끝나면 채워진다", "na", "3점 넘게 낮지 않고 비용이 40% 이하면 통과"))
@@ -169,10 +190,11 @@ def v12_tab():
     for k, nm in keys:
         cells = ""
         for n, sh, d in shares:
-            ev, trn, base = J(os.path.join(d, f"eval_{k}.json")), J(os.path.join(d, f"train_{k}.json")), J(os.path.join(d, "train_retrain.json"))
+            ev = J(os.path.join(d, f"eval_{k}.json"))
+            pc, _ = cost_txt(d, k)
             if ev and "multihop_edited" in ev:
                 any_res = True
-                c = f" · 비용 {round(100 * trn['examples'] / base['examples'])}%" if trn and base and k not in ("world",) else ""
+                c = f" · FLOPs {pc}" if pc and k not in ("world",) else ""
                 cells += f'<td class="n"><b>{pct(ev["multihop_edited"])}%</b><span class="sm"> / 원래 답 {pct(ev.get("multihop_unedited"))}%{c}</span></td>'
             else:
                 all_res = False
@@ -183,7 +205,7 @@ def v12_tab():
     html_ = f"""<section id="t-v1.2" class="tab" hidden>
     <div class="card"><div class="vh"><span class="vbadge">v1.2</span> {chip(st)}</div><h2>바뀌는 사실이 많아지면</h2>
       <p class="lead"><b>보고 싶은 것.</b> 외운 사실 가운데 바뀌는 몫이 26%, 49%, 62%로 늘 때, 조금씩 고치기(ours)가 언제까지 다시 외우기에 견줄 만하고 언제부터 다시 외우기가 나은가. 지난 FactConsolidation에서는 10%쯤에서는 고치기가, 절반쯤에서는 다시 외우기가 나았다.</p>
-      <p class="cond"><b>같은 조건.</b> v1.0과 같다. 편집 수마다 사례 묶음이 달라서 세상 사실 외우기부터 따로 한다. 숫자는 바뀐 답 사례의 여러 단계 정답률이고, 옆의 작은 글씨는 원래 답 사례의 정답률과 학습 비용(다시 외우기를 100%로)이다.</p></div>
+      <p class="cond"><b>같은 조건.</b> v1.0과 같다. 편집 수마다 사례 묶음이 달라서 세상 사실 외우기부터 따로 한다. 숫자는 바뀐 답 사례의 여러 단계 정답률이고, 옆의 작은 글씨는 원래 답 사례의 정답률과 학습 FLOPs(다시 외우기를 100%로)다. 같은 비용 MeMo식은 토큰 수로 맞췄다.</p></div>
     <div class="card"><h2>결과</h2><div class="tw"><table><thead><tr><th>행</th>{head}</tr></thead><tbody>{body}</tbody></table></div>
       <p class="note">판정하지 않고 적기만 한다. 편집 6,334개 설정은 원래 답 사례가 63개뿐이라 그 값은 흔들림이 크다.</p></div></section>"""
     line = "편집 3,000개와 6,334개를 돌리는 중" if st == "run" else ("v1.0의 학습이 끝나는 대로 시작" if st == "plan" else "끝")
@@ -226,11 +248,11 @@ def version_tab(vid, state, title, want, rows, crit, extra="", note=""):
     return f"""<section id="t-{vid}" class="tab" hidden>
     <div class="card"><div class="vh"><span class="vbadge">{vid}</span> {chip(state)}</div><h2>{E(title)}</h2>
       <p class="lead"><b>보고 싶은 것.</b> {want}</p>{extra}
-      <p class="cond"><b>같은 조건.</b> 기억 모델 Qwen3.5-0.8B, 외우는 방법은 모든 행에 같다(9B가 사실마다 만든 질문 6개). 묻는 모델은 Claude Haiku 5.5로 모든 행에 같고, 질문을 한 단계씩 나눠 기억에 묻는다. 학습 비용은 학습 예시 수이고, 처음부터 다시 외우기를 100%로 놓는다. 벤치마크는 MQuAKE-Remastered CF-6334의 편집 1,000개 설정이다.</p></div>
+      <p class="cond"><b>같은 조건.</b> 기억 모델 Qwen3.5-0.8B, 외우는 방법은 모든 행에 같다(9B가 사실마다 만든 질문 6개). 묻는 모델은 Claude Haiku 5.5로 모든 행에 같고, 질문을 한 단계씩 나눠 기억에 묻는다. 학습 비용은 학습 FLOPs다. 같은 모델이라 학습에서 처리한 토큰 수에 비례하고(약 6 × 7.52억 × 토큰), 처음부터 다시 외우기를 100%로 놓는다. 벤치마크는 MQuAKE-Remastered CF-6334의 편집 1,000개 설정이다.</p></div>
     <div class="card"><h2>결과: 여러 단계 정답률</h2><div class="sub">사례마다 같은 뜻의 질문 셋 가운데 하나라도 맞으면 맞음(MQuAKE의 multi-hop accuracy). 높을수록 좋다</div>
       <h3>바뀐 답 사례 1,000개: 새 값으로 답해야 맞음</h3><div class="bars">{bars}</div>
       <h3>원래 답 사례 2,010개: 바뀌지 않은 사실로 답해야 맞음</h3><div class="bars">{bars_un}</div>
-      <div class="tw" style="margin-top:16px"><table><thead><tr><th>행</th><th>고치는 학습 비용</th><th>상태</th><th>바뀐 답 사례</th><th>원래 답 사례</th><th>단계별: 바뀐 사슬</th><th>단계별: 원래 사슬</th></tr></thead><tbody>{trs}</tbody></table></div>
+      <div class="tw" style="margin-top:16px"><table><thead><tr><th>행</th><th>고치는 학습 FLOPs (다시 외우기 = 100%)</th><th>상태</th><th>바뀐 답 사례</th><th>원래 답 사례</th><th>단계별: 바뀐 사슬</th><th>단계별: 원래 사슬</th></tr></thead><tbody>{trs}</tbody></table></div>
       <p class="note">단계별 정답률은 묻는 모델 없이 정답 사슬의 단계 질문(예: "Who is the author of The French Lieutenant's Woman?")을 기억에 바로 물은 값이다. 기억 자체가 사실을 얼마나 맞게 갖고 있는지를 본다.</p></div>
     <div class="card"><h2>판정 (결과를 보기 전에 정한 기준)</h2>{cr}{note}</div>
     </section>"""
@@ -281,15 +303,14 @@ V15_PAIRS = [("r1e1", "가장 쌈: 복습 1배, 1 epoch"), ("r1e2", "쌈: 복습
 
 
 def v15_tab():
-    base = (J(os.path.join(RUN15, "train_retrain.json")) or {}).get("examples")
     body, po, ps, pu_o, pu_s, sts = "", [], [], [], [], []
     for suf, lab in V15_PAIRS:
-        o, m = ("ours_" + suf, "samecost_" + suf) if suf else ("ours", "samecost")
+        o, m = ("ours_" + suf, "samecost_" + suf) if suf else ("ours", "samecost_tok")
         so, eo = state_of(o)
         sm, es = state_of(m)
         sts += [so, sm]
-        to = J(os.path.join(RUN15, f"train_{o}.json"))
-        cost = round(100 * to["examples"] / base) if to and base else None
+        b, t = tokens_of(RUN15, "retrain"), tokens_of(RUN15, o)
+        cost = round(100 * t / b, 1) if b and t else None
         p = paired(o, m, "edited") if so == "done" and sm == "done" else None
         f = lambda e, k: f"{pct(e[k])}%" if e and k in e else "–"
         if cost is not None and eo:
@@ -303,11 +324,11 @@ def v15_tab():
                  f'<td class="n big2">{f(eo, "multihop_edited")}</td><td class="n big2">{f(es, "multihop_edited")}</td><td class="n">{d}</td>'
                  f'<td class="n">{f(eo, "multihop_unedited")}</td><td class="n">{f(es, "multihop_unedited")}</td></tr>')
     xt = sorted({x for x, _ in po + ps}) or [0, 100]
-    ch1 = svg_lines([("(ours) 복습과 함께 고치기", 1, po), ("(paper) 같은 비용 MeMo식", 2, ps)], xt, "학습 비용 (처음부터 다시 외우기 = 100%)", "바뀐 답 사례 정답률 %", ymin=None, fmtx=lambda x: f"{x}%")
-    ch2 = svg_lines([("(ours) 복습과 함께 고치기", 1, pu_o), ("(paper) 같은 비용 MeMo식", 2, pu_s)], xt, "학습 비용 (처음부터 다시 외우기 = 100%)", "원래 답 사례 정답률 %", ymin=None, fmtx=lambda x: f"{x}%")
+    ch1 = svg_lines([("(ours) 복습과 함께 고치기", 1, po), ("(paper) 같은 비용 MeMo식", 2, ps)], xt, "학습 FLOPs (처음부터 다시 외우기 = 100%)", "바뀐 답 사례 정답률 %", ymin=None, fmtx=lambda x: f"{x}%")
+    ch2 = svg_lines([("(ours) 복습과 함께 고치기", 1, pu_o), ("(paper) 같은 비용 MeMo식", 2, pu_s)], xt, "학습 FLOPs (처음부터 다시 외우기 = 100%)", "원래 답 사례 정답률 %", ymin=None, fmtx=lambda x: f"{x}%")
     # seed 1 반복
     srow = ""
-    for a, b, nm in [("ours", "ours_s1", "(ours) 복습과 함께 고치기"), ("samecost", "samecost_s1", "(paper) 같은 비용 MeMo식"), ("ft", "ft_s1", "(paper) 복습 없이 고치기")]:
+    for a, b, nm in [("ours", "ours_s1", "(ours) 복습과 함께 고치기"), ("samecost_tok", "samecost_s1", "(paper) 같은 비용 MeMo식"), ("ft", "ft_s1", "(paper) 복습 없이 고치기")]:
         _, ea = state_of(a)
         sb, eb = state_of(b)
         g = lambda e, k: f"{pct(e[k])}%" if e and k in e else "–"
@@ -316,8 +337,8 @@ def v15_tab():
     st = "done" if all(x == "done" for x in new) else ("run" if any(x in ("run", "done") for x in new) else "wait")
     html_ = f"""<section id="t-v1.5" class="tab" hidden>
     <div class="card"><div class="vh"><span class="vbadge">v1.5</span> {chip(st)}</div><h2>학습 비용을 바꿔도 같은가</h2>
-      <p class="lead"><b>보고 싶은 것.</b> v1.0에서는 다시 외우기의 35% 비용에서 (ours)와 같은 비용 MeMo식이 갈리지 않았다(97.4% 대 96.4%). 비용을 낮추면 MeMo식은 그 비용을 사실 5,186개 전체에 나눠 써서 바뀐 사실 1,358개를 덜 본다. 비용을 낮추고 높여 가며 같은 짝을 다시 잰다.</p>
-      <p class="cond"><b>같은 조건.</b> v1.0과 같다. 짝마다 두 행의 학습 예시 수가 같다. 결과 전에 "판정하지 않고 적기만 한다"고 정했다.</p></div>
+      <p class="lead"><b>보고 싶은 것.</b> v1.0에서는 다시 외우기의 약 30% FLOPs에서 (ours)와 MeMo식이 갈리지 않았다(97.4% 대 96.4%). 비용을 낮추면 MeMo식은 그 비용을 사실 5,186개 전체에 나눠 써서 바뀐 사실 1,358개를 덜 본다. 비용을 낮추고 높여 가며 같은 짝을 다시 잰다.</p>
+      <p class="cond"><b>같은 조건.</b> v1.0과 같다. 짝마다 두 행의 학습 토큰 수(FLOPs)가 같다. 결과 전에 "판정하지 않고 적기만 한다"고 정했다.</p></div>
     <div class="card"><h2>결과: 바뀐 답 사례의 여러 단계 정답률</h2><div class="sub">높을수록 좋다. 점에 마우스를 올리면 값이 보인다</div>{ch1}
       <h3>원래 답 사례 (바뀌지 않은 사실로 답해야 맞음)</h3>{ch2}
       <div class="tw" style="margin-top:16px"><table><thead><tr><th>짝</th><th>학습 비용</th><th>상태</th><th>(ours) 바뀐 답</th><th>MeMo식 바뀐 답</th><th>차이 (95% 구간)</th><th>(ours) 원래 답</th><th>MeMo식 원래 답</th></tr></thead><tbody>{body}</tbody></table></div></div>
@@ -330,7 +351,7 @@ def v15_tab():
 # ------------------------------------------------------------------ v1.6: 여러 번에 나눠 들어올 때
 V16_ROWS = [
     ("seq_ft", "(paper) 번마다 바뀐 사실만 이어서 학습, 복습 없음", "", "복습 없이 고치기"),
-    ("seq_samecost", "(paper) 번마다 지금 유효한 사실 전체에서 (ours)와 같은 수의 예시를 뽑아 학습 (같은 비용의 MeMo식)", "", "같은 비용 MeMo식"),
+    ("seq_samecost", "(paper) 번마다 지금 유효한 사실 전체에서 (ours)와 같은 토큰 수(같은 FLOPs)만큼 뽑아 학습 (같은 비용의 MeMo식)", "", "같은 비용 MeMo식"),
     ("retrain", "(paper) 참고값: 다 들어온 뒤 한 번 처음부터 다시 외우기 (v1.0의 값)", "100%", "다시 외우기 (참고)"),
     ("seq_ours", "(ours) 번마다 바뀐 사실을 복습과 함께 고침", "", "복습과 함께 고치기"),
 ]
@@ -379,7 +400,7 @@ def v16_tab():
               f'<h3>바뀌지 않은 사실 (원래 답 사례 600개의 단계)</h3>{ch("hop_unedited", "정답률 %")}')
     sts = [r["state"] for r in rows if r["key"] != "retrain"]
     st = "done" if all(x == "done" for x in sts) else ("run" if any(x in ("run", "done") for x in sts) or any(S.values()) else "wait")
-    ex = """<div class="ex"><div class="exk">이 버전에서 달라지는 것</div><p>v1.0에서는 바뀐 사실 1,358개가 한꺼번에 들어왔다. 여기서는 10번에 나눠 들어온다. 한 사례의 사슬에 같이 나오는 편집은 같은 번에 넣는다. 예를 들어 The French Lieutenant's Woman의 저자가 William Gibson으로 바뀐다는 편집이 어느 번에 들어오면, 그 번에 그것을 고친다. 번마다 쓰는 학습 비용은 (ours)와 같은 비용 MeMo식이 같다.</p></div>"""
+    ex = """<div class="ex"><div class="exk">이 버전에서 달라지는 것</div><p>v1.0에서는 바뀐 사실 1,358개가 한꺼번에 들어왔다. 여기서는 10번에 나눠 들어온다. 한 사례의 사슬에 같이 나오는 편집은 같은 번에 넣는다. 예를 들어 The French Lieutenant's Woman의 저자가 William Gibson으로 바뀐다는 편집이 어느 번에 들어오면, 그 번에 그것을 고친다. 번마다 쓰는 학습 FLOPs는 (ours)와 같은 비용 MeMo식이 같다.</p></div>"""
     tab = version_tab("v1.6", st, "바뀐 사실이 여러 번에 나눠 들어오면",
                       "실제로는 사실이 조금씩 바뀐다. 바뀐 사실 1,358개를 10번에 나눠 차례로 넣는다. 번마다 같은 학습 비용을 쓸 때 (ours)가 MeMo식보다 다 들어온 뒤의 여러 단계 질문을 더 맞히는가.",
                       rows, v16_criteria(rows), ex)
@@ -398,10 +419,12 @@ def _done(rows, keys):
 def v10_note(rows):
     if not _done(rows, ["ours", "samecost", "retrain"]):
         return ""
+    R = {r["key"]: r for r in rows}
     p = paired("ours", "retrain", "edited")
-    return f"""<div class="interp"><b>읽는 법.</b> 같은 비용 MeMo식도 바뀐 뒤의 사실 전체를 다시 보므로, 바뀐 사실과 바뀌지 않은 사실을 둘 다 학습한다. 이 비용(다시 외우기의 35%)에서는 두 방법 모두 바뀐 사실을 거의 다 외웠다. 기억에 단계 질문을 바로 물으면 (ours) 99.7%, MeMo식 99.5%다. 그래서 여러 단계 정답률도 97.4% 대 96.4%로 차이를 가를 수 없었다. 다시 외우기와도 차이가 {p[0]:+}점(구간 {p[1]:+} ~ {p[2]:+})으로 가를 수 없다.
+    tok = (f"토큰을 맞춘 MeMo식은 {R['samecost_tok']['ed']}%였다." if R["samecost_tok"]["ed"] is not None else "토큰을 맞춘 MeMo식 행은 대기열 맨 앞에서 차례를 기다린다.")
+    return f"""<div class="interp"><b>읽는 법.</b> 처음에는 비용을 학습 예시 수로 맞췄다. 그런데 방법마다 예시 길이가 달라, 같은 예시 수에서 MeMo식이 토큰을 23% 더 썼다(FLOPs로 다시 외우기의 35.0% 대 (ours) 28.5%). 그렇게 더 쓰고도 96.4%로 (ours) 97.4%보다 낮았지만 차이는 구간 안이었다. {tok}
+      <br>같은 비용 MeMo식도 바뀐 뒤의 사실 전체를 다시 보므로, 바뀐 사실과 바뀌지 않은 사실을 둘 다 학습한다. 이 비용에서는 두 방법 모두 바뀐 사실을 거의 다 외웠다(기억에 단계 질문을 바로 물으면 (ours) 99.7%, MeMo식 99.5%). 두 방법이 서로 다르게 답한 36개 사례 가운데 30개는 진 쪽의 기억도 단계 사실을 다 갖고 있었다. 이 정도 차이는 묻는 모델이 질문을 나눠 잇는 과정의 흔들림이다. 다시 외우기와도 차이가 {p[0]:+}점(구간 {p[1]:+} ~ {p[2]:+})으로 가를 수 없다.
       <br>차이가 난다면 비용이 더 낮을 때다. 비용이 낮으면 MeMo식은 그 비용을 사실 5,186개 전체에 나눠 써서 바뀐 사실 1,358개를 덜 보게 된다. 그래서 v1.5에서 비용을 낮춰 같은 짝을 다시 잰다. 바뀐 사실이 여러 번에 나눠 조금씩 들어오는 경우는 v1.6에서 잰다.</div>"""
-    return ""
 
 
 def v11_note(rows):
@@ -445,8 +468,10 @@ def page():
     v10_state_all = "done" if n_done == len(rows) else ("run" if any(r["state"] in ("run", "done") for r in rows) else "wait")
     ours = next(r for r in rows if r["key"] == "ours")
     same = next(r for r in rows if r["key"] == "samecost")
-    v10_line = (f"같은 비용에서 (ours) {ours['ed']}% 대 MeMo식 {same['ed']}% (바뀐 답 사례)" if ours["ed"] is not None and same["ed"] is not None
-                else f"{len(rows)}행 가운데 {n_done}행 끝")
+    stok = next(r for r in rows if r["key"] == "samecost_tok")
+    v10_line = (f"같은 FLOPs에서 (ours) {ours['ed']}% 대 MeMo식 {stok['ed']}% (바뀐 답 사례)" if ours["ed"] is not None and stok["ed"] is not None
+                else (f"(ours) {ours['ed']}% 대 MeMo식 {same['ed']}%였으나 MeMo식이 토큰을 23% 더 썼다. 토큰을 맞춰 다시 돌린다" if ours["ed"] is not None and same["ed"] is not None
+                      else f"{len(rows)}행 가운데 {n_done}행 끝"))
     rows11 = v10_state(V11_ROWS)
     m11 = [r for r in rows11 if r["key"].startswith("merge_")]
     st11 = "done" if all(r["state"] == "done" for r in m11) else ("run" if any(r["state"] in ("run", "done") for r in m11) else "plan")
@@ -466,7 +491,7 @@ def page():
         ("v1.1", "MeMo가 실제로 쓰는 갱신 방식과", "(ours) 대 (paper) 바뀐 사실로 따로 학습한 모델을 원래 모델과 합치기 (MeMo, WikiBigEdit의 LoRA-Merge)", st11, line11),
         ("v1.2", "바뀌는 양이 많아지면", "바뀌는 몫 26%, 49%, 62%(편집 1,000, 3,000, 6,334개)에서 (ours) 대 다시 외우기. 어디서부터 다시 외우기가 나은가", st12, line12),
         ("v1.3", "외운 모델이 저장소도 읽으면", "(ours) 외운 답만 대 (ours) 외운 모델이 문장 5개를 읽고 답함 대 (paper) 찾아 읽기만", st13, line13),
-        ("v1.5", "학습 비용을 바꿔도 같은가", "비용 네 수준(다시 외우기의 약 7%~51%)에서 (ours) 대 (paper) 같은 비용 MeMo식. 같은 조건에서 seed만 바꾼 반복도 함께", st15, line15),
+        ("v1.5", "학습 비용을 바꿔도 같은가", "FLOPs 네 수준(다시 외우기의 약 6%~45%)에서 (ours) 대 (paper) 같은 비용 MeMo식. 같은 조건에서 seed만 바꾼 반복도 함께", st15, line15),
         ("v1.6", "바뀐 사실이 여러 번에 나눠 들어오면", "바뀐 사실을 10번에 나눠 넣으며 (ours) 대 (paper) 같은 비용 MeMo식 대 (paper) 복습 없이 고치기", st16, line16),
         ("v1.4", "실제 세상의 변경을 시점 순서대로", "WikiBigEdit의 2024년 Wikidata 변경을 시점 순서대로 넣으며 (ours) 대 (paper) 이어서 학습, 합치기, 찾아 읽기", "hold", "보류. 받아 보니 한 시점의 사실이 다음 시점에 다시 바뀌는 경우가 2만 7천 개 가운데 71개뿐이고, 바뀌기 전 값이 들어 있지 않다. 외운 값을 고치기보다 새 사실을 더하기를 재는 벤치마크라서, 정정이 조금씩 들어오는 경우는 v1.6이 MQuAKE-Remastered 안에서 잰다"),
     ]
