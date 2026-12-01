@@ -33,8 +33,8 @@ def tag(name):
 
 
 def chip(state):
-    lab = {"done": "끝", "run": "진행 중", "plan": "계획", "wait": "기다림", "ok": "통과", "no": "미달", "na": "아직 모름"}[state]
-    cls = {"done": "ok", "run": "part", "plan": "base", "wait": "base", "ok": "ok", "no": "no", "na": "base"}[state]
+    lab = {"done": "끝", "run": "진행 중", "plan": "계획", "wait": "기다림", "hold": "보류", "ok": "통과", "no": "미달", "na": "아직 모름"}[state]
+    cls = {"done": "ok", "run": "part", "plan": "base", "wait": "base", "hold": "base", "ok": "ok", "no": "no", "na": "base"}[state]
     return f'<span class="chip {cls}">{lab}</span>'
 
 
@@ -468,7 +468,7 @@ def page():
         ("v1.3", "외운 모델이 저장소도 읽으면", "(ours) 외운 답만 대 (ours) 외운 모델이 문장 5개를 읽고 답함 대 (paper) 찾아 읽기만", st13, line13),
         ("v1.5", "학습 비용을 바꿔도 같은가", "비용 네 수준(다시 외우기의 약 7%~51%)에서 (ours) 대 (paper) 같은 비용 MeMo식. 같은 조건에서 seed만 바꾼 반복도 함께", st15, line15),
         ("v1.6", "바뀐 사실이 여러 번에 나눠 들어오면", "바뀐 사실을 10번에 나눠 넣으며 (ours) 대 (paper) 같은 비용 MeMo식 대 (paper) 복습 없이 고치기", st16, line16),
-        ("v1.4", "실제 세상의 변경을 시점 순서대로", "WikiBigEdit의 2024년 Wikidata 변경을 여덟 시점에 차례로 넣으며 (ours) 대 (paper) 이어서 학습, 합치기, 찾아 읽기", "plan", "벤치마크 준비 전"),
+        ("v1.4", "실제 세상의 변경을 시점 순서대로", "WikiBigEdit의 2024년 Wikidata 변경을 시점 순서대로 넣으며 (ours) 대 (paper) 이어서 학습, 합치기, 찾아 읽기", "hold", "보류. 받아 보니 한 시점의 사실이 다음 시점에 다시 바뀌는 경우가 2만 7천 개 가운데 71개뿐이고, 바뀌기 전 값이 들어 있지 않다. 외운 값을 고치기보다 새 사실을 더하기를 재는 벤치마크라서, 정정이 조금씩 들어오는 경우는 v1.6이 MQuAKE-Remastered 안에서 잰다"),
     ]
     VERS.sort(key=lambda x: [int(t) for t in x[0][1:].split(".")])
     ex_box = """<div class="ex"><div class="exk">예시 (MQuAKE-Remastered의 한 사례)</div>
