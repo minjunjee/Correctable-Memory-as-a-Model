@@ -464,6 +464,34 @@
     "hi": 0.74
    }
   },
+  "sleep-end_all-s1-closed": {
+   "mh_32k": {
+    "acc": 0.18,
+    "n": 100,
+    "lo": 0.11,
+    "hi": 0.26
+   },
+   "sh_32k": {
+    "acc": 0.72,
+    "n": 100,
+    "lo": 0.63,
+    "hi": 0.81
+   }
+  },
+  "sleep-end_all-s1-store": {
+   "mh_32k": {
+    "acc": 0.59,
+    "n": 100,
+    "lo": 0.49,
+    "hi": 0.68
+   },
+   "sh_32k": {
+    "acc": 0.97,
+    "n": 100,
+    "lo": 0.93,
+    "hi": 1.0
+   }
+  },
   "sleep-end_all-store": {
    "mh_32k": {
     "acc": 0.58,
@@ -698,6 +726,34 @@
     "n": 100,
     "lo": 0.72,
     "hi": 0.87
+   }
+  },
+  "sleep-inc_noreplay-s1-closed": {
+   "mh_32k": {
+    "acc": 0.39,
+    "n": 100,
+    "lo": 0.3,
+    "hi": 0.49
+   },
+   "sh_32k": {
+    "acc": 0.82,
+    "n": 100,
+    "lo": 0.74,
+    "hi": 0.89
+   }
+  },
+  "sleep-inc_noreplay-s1-store": {
+   "mh_32k": {
+    "acc": 0.42,
+    "n": 100,
+    "lo": 0.33,
+    "hi": 0.52
+   },
+   "sh_32k": {
+    "acc": 0.86,
+    "n": 100,
+    "lo": 0.79,
+    "hi": 0.92
    }
   },
   "sleep-inc_noreplay-store": {

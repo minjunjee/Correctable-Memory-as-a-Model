@@ -21,10 +21,14 @@
 | `sleep-end-s1-store` | 99 | 96 | – | – | 82 | 64 | – | – |
 | `sleep-end-s2-closed` | 99 | – | – | – | 77 | – | – | – |
 | `sleep-end-s2-store` | 99 | – | – | – | 86 | – | – | – |
+| `sleep-end_all-s1-closed` | – | 72 | – | – | – | 18 | – | – |
+| `sleep-end_all-s1-store` | – | 97 | – | – | – | 59 | – | – |
 | `sleep-inc-s1-closed` | 99 | 97 | – | – | 75 | 61 | – | – |
 | `sleep-inc-s1-store` | 98 | 96 | – | – | 77 | 57 | – | – |
 | `sleep-inc-s2-closed` | 100 | – | – | – | 79 | – | – | – |
 | `sleep-inc-s2-store` | 99 | – | – | – | 85 | – | – | – |
 | `sleep-inc-stop-closed` | – | 97 | – | – | – | 61 | – | – |
 | `sleep-inc-stop-store` | – | 97 | – | – | – | 58 | – | – |
+| `sleep-inc_noreplay-s1-closed` | – | 82 | – | – | – | 39 | – | – |
+| `sleep-inc_noreplay-s1-store` | – | 86 | – | – | – | 42 | – | – |
 | `store_think` | – | – | – | – | 69 | – | – | – |
