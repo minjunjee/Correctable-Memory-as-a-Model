@@ -227,6 +227,13 @@ class Mem:
         rng.shuffle(ls)
         return self.qa_ex(prompt_for(self.tok, rng.choice(self.qa[t]["qs"]), ls), self.qa[t]["a"])
 
+    def read_conflict(self, t, old_ev, pool):
+        """후보 E: 새 근거 문장과 옛 근거 문장이 함께 든 쪽지를 주고 새 값으로 답하게 하는 읽기 예시."""
+        rng = self.rng
+        ls = [t, old_ev] + rng.sample(pool, rng.choice([0, 2]))
+        rng.shuffle(ls)
+        return self.qa_ex(prompt_for(self.tok, rng.choice(self.qa[t]["qs"]), ls), self.qa[t]["a"])
+
     def full(self, ts):
         ts = self.has(ts)
         nq = sum(len(self.qa[t]["qs"]) for t in ts)
@@ -455,6 +462,14 @@ def stage_stream(args):
                 pc, kc = mem.closed(packet), mem.closed(kept)
                 return ([pc[i % len(pc)] for i in mem.rng.sample(range(max(nn_, len(pc))), nn_)] + mem.rng.sample(kc, nr_) + [mem.read1(packet + kept) for _ in range(n_r)] +
                         [mem.text1(t) for t in mem.rng.sample(packet, min(len(packet), n_t))] + [mem.text1(t) for t in mem.rng.sample(kept, n_t)])
+        elif args.method == "conf":   # (ours 후보 E) 읽기 예시의 절반을 "옛 문장과 새 문장이 함께 든 쪽지 -> 새 값"으로
+            oldev = {f["ev"]: f["ev_old"] for f in facts if f["kind"] == "update"}
+            def build():
+                pc, kc = mem.closed(packet), mem.closed(kept)
+                hr = n_r // 2
+                return (mem.rng.sample(pc, min(len(pc), n_new)) + mem.rng.sample(kc, n_rep) +
+                        [mem.read_conflict(t, oldev[t], kept) for t in (mem.rng.choice(packet) for _ in range(hr))] + [mem.read1(packet + kept) for _ in range(n_r - hr)] +
+                        [mem.text1(t) for t in mem.rng.sample(packet, min(len(packet), n_t))] + [mem.text1(t) for t in mem.rng.sample(kept, n_t)])
         elif args.method == "ul":   # (ours 후보 D) 옛 답 누르기: 자료는 Mix-review와 같고, 바뀐 사실의 질문·답에 옛 답이 갈라지는 토큰을 붙인다
             old_of = {f["ev"]: f["a_old"] for f in facts if f["kind"] == "update"}
             def build():
@@ -506,7 +521,7 @@ def stage_stream(args):
                 e2, t2, f2 = mem.fit(lambda: match_flops(mem, mixb(wrong, 0.5), tgt / 2 - probe_fl, pw), E)
                 ex, tk, fl = e1 + e2, t1 + t2, f1 + f2
             else:
-                pool = {"mix": pc_all, "ft": pc_all, "nbr": pc_all, "typ": pc_all, "ul": pc_all, "mixr": pc_all, "uniform": lambda: mem.closed1(*(lambda t: (t, mem.rng.choice(mem.qa[t]["qs"])))(mem.rng.choice(allf)))}[args.method]
+                pool = {"mix": pc_all, "ft": pc_all, "nbr": pc_all, "typ": pc_all, "ul": pc_all, "mixr": pc_all, "conf": pc_all, "uniform": lambda: mem.closed1(*(lambda t: (t, mem.rng.choice(mem.qa[t]["qs"])))(mem.rng.choice(allf)))}[args.method]
                 ex, tk, fl = mem.fit(lambda: match_flops(mem, build(), tgt, pool), E)
         row = {"month": m, "examples": ex, "tokens": tk, "flops": fl, "probe_flops": probe_fl if build else 0}
         if args.read_eval != "none":   # v3.2: 같은 기억이 저장소에서 찾은 문장 5개를 읽고 답한다
