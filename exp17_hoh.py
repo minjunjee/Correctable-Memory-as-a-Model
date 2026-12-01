@@ -633,16 +633,26 @@ def stage_read(args):
         else:
             store = cur if args.store == "current" else sorted(set(cur) | {f["ev_old"] for f in facts if f["kind"] == "update"})
             bm = BM25(store)
-            notes = lambda qs: [[mem.render(store[i]) for i in ix] for ix in bm.top(qs, args.k).tolist()]
+            if args.qx_pfx:   # v3.12 후보 K: 기억이 문서 없이 낸 답을 검색어에 덧붙인다 (그 달의 기억 예측)
+                qx = {}
+                for sp in args.read_splits.split(","):
+                    pp = os.path.join(run_dir(args), f"preds_{args.qx_pfx}_{sp}_m{m}.jsonl")
+                    if os.path.exists(pp):
+                        for d in jl(pp):
+                            qx[d["id"]] = d["pred"]
+                idq = {f["q"]: f["id"] for f in facts}
+                notes = lambda qs: [[mem.render(store[i]) for i in ix] for ix in bm.top([q + " " + qx.get(idq.get(q), "") for q in qs], args.k).tolist()]
+            else:
+                notes = lambda qs: [[mem.render(store[i]) for i in ix] for ix in bm.top(qs, args.k).tolist()]
         row = {"month": m}
         sps = args.read_splits.split(",")   # 탐색에서는 dev만 재서 시험용 값을 미리 보지 않는다 (12월 2일 04:25 독립 검토의 지적)
         for sp in sps:
             res, preds = evaluate(mem, facts, m, sp, notes)
             row[sp] = res
-            wjl(os.path.join(run_dir(args), f"preds_read_{args.store}{'_dated' if args.dated else ''}{rtag(args)}_{sp}_m{m}.jsonl"), preds)
+            wjl(os.path.join(run_dir(args), f"preds_read_{args.store}{'_dated' if args.dated else ''}{rtag(args)}{'_qx' if args.qx_pfx else ''}_{sp}_m{m}.jsonl"), preds)
         log.append(row)
         print("read", args.store, m, json.dumps({sp: {k: row[sp].get(k) for k in ("sofar_new", "sofar_outdated", "pending_old", "filler")} for sp in sps if sp == "dev"}), flush=True)
-    json.dump({"name": f"read_{args.store}", "k": args.k, "per_month": log}, open(os.path.join(run_dir(args), f"stream_read_{args.store}{'_dated' if args.dated else ''}{rtag(args)}.json"), "w"), indent=1)
+    json.dump({"name": f"read_{args.store}", "k": args.k, "per_month": log}, open(os.path.join(run_dir(args), f"stream_read_{args.store}{'_dated' if args.dated else ''}{rtag(args)}{'_qx' if args.qx_pfx else ''}.json"), "w"), indent=1)
 
 
 def stage_retrain(args):
@@ -665,7 +675,8 @@ if __name__ == "__main__":
     ap.add_argument("--split", default="dev", choices=["dev", "test"])
     ap.add_argument("--both_splits", action="store_true")
     ap.add_argument("--store", default="current", choices=["current", "append", "oracle", "none"])
-    ap.add_argument("--read_splits", default="dev,test")   # read 단계에서 잴 묶음. 로그에는 dev 값만 찍는다
+    ap.add_argument("--read_splits", default="dev,test")
+    ap.add_argument("--qx_pfx", default=None)   # v3.12: 검색어에 덧붙일 기억 예측의 이름 (예: ft_s0.5_m6_readappend)   # read 단계에서 잴 묶음. 로그에는 dev 값만 찍는다
     ap.add_argument("--name", default="")
     ap.add_argument("--shard", type=int, default=0)
     ap.add_argument("--nshard", type=int, default=1)

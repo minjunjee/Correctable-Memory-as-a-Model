@@ -25,7 +25,8 @@ ap.add_argument("--k", type=int, default=5)
 ap.add_argument("--rule", default="agree", choices=["agree", "clash", "clashcal"])
 ap.add_argument("--full", action="store_true")
 ap.add_argument("--read_pfx", default=None)   # v3.6: 다른 모델이 읽은 답 (예: read_append_r9B_dev). 없으면 같은 기억 + 읽기
-ap.add_argument("--out_tag", default="")      # 결과 파일 이름 꼬리 (예: _r9B)   # 정식 처음 기억(runs/exp17). 없으면 작은 처음 기억(runs/exp17/small)
+ap.add_argument("--out_tag", default="")
+ap.add_argument("--qx", action="store_true")   # v3.12: 근거 확인 쪽지도 기억의 답을 덧붙인 검색어로 찾는다      # 결과 파일 이름 꼬리 (예: _r9B)   # 정식 처음 기억(runs/exp17). 없으면 작은 처음 기억(runs/exp17/small)
 args = ap.parse_args()
 args.small = not args.full
 
@@ -48,7 +49,12 @@ for m in range(1, args.months + 1):
         cur = world_at(facts, m)
         store = sorted(set(cur) | {f["ev_old"] for f in facts if f["kind"] == "update"})
         bm = BM25(store)
-        notes = {f["id"]: " ".join(store[i] for i in ix) for f, ix in zip(ev, bm.top([f["q"] for f in ev], args.k).tolist())}
+        if args.qx:
+            al_ = rd(os.path.join(D, f"preds_{args.name}_{args.split}_m{m}.jsonl"))
+            qs_ = [f["q"] + " " + al_[f["id"]]["pred"] for f in ev]
+        else:
+            qs_ = [f["q"] for f in ev]
+        notes = {f["id"]: " ".join(store[i] for i in ix) for f, ix in zip(ev, bm.top(qs_, args.k).tolist())}
     alone = rd(os.path.join(D, f"preds_{args.name}_{args.split}_m{m}.jsonl"))
     read = rd(os.path.join(D, f"preds_{args.read_pfx or f'{args.name}_{args.split}_read_append'}_m{m}.jsonl"))
     if args.rule == "clashcal":
