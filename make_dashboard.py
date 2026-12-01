@@ -340,6 +340,20 @@ def data():
                                     "em_lo": p1(v["vs_memo15_em"]["lo"]) if v.get("vs_memo15_em") else None,
                                     "em_hi": p1(v["vs_memo15_em"]["hi"]) if v.get("vs_memo15_em") else None})
             mu["pairs"].sort(key=lambda r: (not r["ref"], -r["ours"]))
+    if E("exp14_hk.json"):   # 묻는 모델을 Claude Haiku 5.5로 바꾼 행 (논문의 조건이 아니다)
+        hk, cl = J("exp14_hk.json"), (J("exp14_repro_claude.json") if E("exp14_repro_claude.json") else {})
+        hl = {"idk": "(paper) 기억 없음: 기억이 무엇을 물어도 모른다고 답함", "store08": "(paper) 찾아 읽기: 문단을 찾아 학습 전의 0.8B가 읽음",
+              "ours_readfb": "(mixed) 읽는 0.8B + MeMo식으로 13만 쌍을 외운 0.8B", "memo08_all": "(paper) MeMo의 방법 그대로, 모델만 0.8B로 (2 epoch)",
+              "memo15": "(paper) MeMo가 공개한 기억 모델 (1.5B)", "memo08_all_store": "(mixed) 읽는 0.8B + MeMo의 66만 쌍을 외운 0.8B (3 epoch)"}
+        mu["hk"] = []
+        for nm in ("idk", "store08", "ours_readfb", "memo08_all", "memo15", "memo08_all_store"):
+            v = hk.get(f"{nm}_q500")
+            if not v:
+                continue
+            c = v.get("vs_memo15")
+            mu["hk"].append({"name": hl[nm], "acc": round(100 * v["mean"], 1), "em": round(100 * v["vs_memo15_em"]["ours"], 1) if v.get("vs_memo15_em") else None,
+                             "diff": p1(c["diff"]) if c else None, "lo": p1(c["lo"]) if c else None, "hi": p1(c["hi"]) if c else None,
+                             "q32": round(100 * cl[f"{nm}_q500"]["mean"], 1) if f"{nm}_q500" in cl else None, "ref": nm == "memo15"})
     if E("exp14_trace.json"):
         tl = {"memo15": "(paper) MeMo가 공개한 기억 모델 (1.5B)", "store08": "(paper) 찾아 읽기: 학습 전의 0.8B가 읽음",
               "memo08_all": "(paper) MeMo의 방법 그대로, 모델만 0.8B로 (2 epoch)", "memo08_single": "(paper) MeMo의 방법에서 문서를 엮은 쌍을 뺌 (13만 쌍)",
@@ -696,7 +710,13 @@ function compare() {
     ${M.pairs.map((r) => `<tr${r.ref ? ' style="background:var(--accent-bg)"' : ""}><td style="font-weight:600">${tn(r.name)}</td><td class="n">${r.runs.map((x) => x + "%").join(", ")}</td><td class="n">${r.ours}%</td><td class="n">${r.diff == null ? "기준" : (r.diff > 0 ? "+" : "") + r.diff}</td><td class="n">${r.diff == null ? "" : (r.lo > 0 ? "+" : "") + r.lo + " ~ " + (r.hi > 0 ? "+" : "") + r.hi}</td><td class="n">${r.cl == null ? "없음" : r.cl + "%"}</td><td class="n">${r.cl_diff == null ? "" : (r.cl_diff > 0 ? "+" : "") + r.cl_diff + " (" + (r.cl_lo > 0 ? "+" : "") + r.cl_lo + " ~ " + (r.cl_hi > 0 ? "+" : "") + r.cl_hi + ")"}</td><td class="n">${r.em}%</td><td class="n">${r.em_diff == null ? "" : (r.em_diff > 0 ? "+" : "") + r.em_diff + " (" + (r.em_lo > 0 ? "+" : "") + r.em_lo + " ~ " + (r.em_hi > 0 ? "+" : "") + r.em_hi + ")"}</td><td class="n">${r.gem == null ? "아직 없음" : r.gem + "%"}</td></tr>`).join("")}
     </tbody></table></div>` : `<p style="font-size:13px;color:var(--ink2);margin:10px 0 0"><span class="chip part">도는 중</span> 우리 쪽 첫 행이 돌고 있다.</p>`}
     <p style="font-size:13px;color:var(--ink2);margin:10px 0 0;max-width:96ch">우리 쪽 행은 시험 문항의 근거 묶음으로 만든 자료를 쓰지 않는다. 논문은 그 자료(문서를 엮은 53만 쌍)를 뺀 MeMo 1.5B가 24.17%라고 적었다. 같은 문항으로 잰 값은 아니다. 행은 한 줄씩 차례로 돌고 있어서 표가 늘어난다.</p>
-    ${trc}` : `<p style="font-size:13px;color:var(--ink2);margin:14px 0 0"><span class="chip part">도는 중</span> 논문과 같은 조건(Qwen2.5-32B가 묻고 Gemini가 채점)으로 MeMo의 값을 다시 얻는 실행이 돌고 있다. 끝나면 여기에 표가 생긴다.</p>`;
+    ${trc}${hkt}` : `<p style="font-size:13px;color:var(--ink2);margin:14px 0 0"><span class="chip part">도는 중</span> 논문과 같은 조건(Qwen2.5-32B가 묻고 Gemini가 채점)으로 MeMo의 값을 다시 얻는 실행이 돌고 있다. 끝나면 여기에 표가 생긴다.</p>`;
+  const hkt = (M.hk || []).length ? `<h2 style="margin-top:20px">묻는 모델을 Claude Haiku 5.5로 바꾸면</h2>
+    <div class="sub">빨리 돌려 보는 용도로 묻는 모델을 Qwen2.5-32B에서 Claude Haiku 5.5로 바꿨다. 평가 코드와 문항(짝수 번째 500문항)은 같다. 여섯 행을 한꺼번에 돌려 58분이 걸렸다(32B로는 다섯 시간쯤). 채점도 Claude Haiku 5.5다. 높을수록 좋다. 논문의 조건이 아니므로 논문의 표와 나란히 놓으면 안 된다</div>
+    <div class="tw"><table><thead><tr><th>기억 노릇을 하는 것</th><th>Haiku가 묻고 채점</th><th>글자 맞춤</th><th>MeMo 1.5B와의 차이 (95% 구간)</th><th>32B가 물었을 때 (같은 Haiku 채점)</th></tr></thead><tbody>
+    ${M.hk.map((r) => `<tr${r.ref ? ' style="background:var(--accent-bg)"' : ""}><td style="font-weight:600">${tn(r.name)}</td><td class="n">${r.acc}%</td><td class="n">${r.em == null ? "" : r.em + "%"}</td><td class="n">${r.diff == null ? "기준" : (r.diff > 0 ? "+" : "") + r.diff + " (" + (r.lo > 0 ? "+" : "") + r.lo + " ~ " + (r.hi > 0 ? "+" : "") + r.hi + ")"}</td><td class="n">${r.q32 == null ? "없음" : r.q32 + "%"}</td></tr>`).join("")}
+    </tbody></table></div>
+    <p style="font-size:13px;color:var(--ink2);margin:10px 0 0;max-width:96ch">Haiku가 물으면 모든 행이 12~18점 오른다. 큰 차이의 순서는 32B가 물을 때와 같다. 기억이 없으면 26%로 35점 낮고, 찾아 읽기와 읽는 0.8B 행은 MeMo보다 10점쯤 낮으며, MeMo와 같은 자료를 쓴 두 행은 MeMo와 같은 수준이다. 작은 차이는 바뀐다. 32B가 물을 때 찾아 읽기보다 4~8점 높던 (mixed) 13만 쌍 행이 Haiku 아래서는 찾아 읽기와 같다. 그래서 Haiku로 돌린 결과는 5점이 넘는 차이의 방향을 보는 데만 쓴다. 행마다 한 번 돌린 값이다.</p>` : "";
   const dr = M.direct ? `<h2 style="margin-top:20px">여러 사실을 이어야 하는 질문을 그대로 물었을 때</h2>
     <div class="sub">이번에는 나누지 않은 원래 질문을 기억에 한 번에 물었다. 예: "When was the person who Messi's goals in Copa del Rey compared to get signed by Barcelona?" 답 안에 최종 정답이 글자로 들어 있으면 맞다. 설계용 ${M.direct_n}문항이다. 높을수록 좋다</div>
     <div class="bars" style="grid-template-columns:minmax(0,330px) minmax(0,1fr) 56px">${M.direct.map((r) => `<div class="nm">${tn(r.name)}</div>${bar(r.acc, r.memo ? "g" : "")}<div class="v">${r.acc}%</div>`).join("")}</div>

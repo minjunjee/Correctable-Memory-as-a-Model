@@ -88,7 +88,11 @@ def judge(trace_path, limit):
         output = output[:limit]
     # 아래는 MeMo의 eval_msq_trng_structured_multi_step.py에서 채점과 요약을 하는 부분과 같다
     question_to_no = {item["question"]: item.get("question_no", "") for item in output}
-    data_pairs = [{"question": item["question"], "ans1": item.get("model_final_response", "No answer"), "ans2": item["groundtruth"]} for item in output]
+    # 최종 답이 빈 문항은 DeepEval이 받지 않아 채점 전체가 멈춘다. MeMo의 코드는 이 경우를 막지 않는다. "No answer"로 바꿔 넣어 틀린 것으로 채점되게 한다
+    empty = sum(1 for item in output if not str(item.get("model_final_response") or "").strip())
+    if empty:
+        print(f"최종 답이 빈 문항 {empty}개를 'No answer'로 바꿔 채점한다", flush=True)
+    data_pairs = [{"question": item["question"], "ans1": str(item.get("model_final_response") or "").strip() or "No answer", "ans2": item["groundtruth"]} for item in output]
     eval_results = du.run_evaluation_multi_answer(client=None, client_model_name=MODEL, data_pairs=data_pairs, run_id="eval-msq-multi-turn-v2")
     eval_output = []
     for res in eval_results:

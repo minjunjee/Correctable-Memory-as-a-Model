@@ -210,9 +210,11 @@ def stage_report(args):
     # 논문과 같은 조건의 실행이 남긴 채점 요약을 모은다. repro는 논문과 같은 채점(Gemini), repro_local은 채점 모델만 32B로 바꾼 임시 채점이다.
     # 12월 1일 10:40 KST부터 OpenRouter의 잔액이 없어 Gemini 채점이 막혔고, 그 뒤의 행은 임시 채점만 있다.
     # repro_claude는 같은 답 기록을 Claude Haiku 5.5로 채점한 것이다 (judge_claude.py). 이것도 논문의 채점이 아니다.
+    # hk는 묻는 모델을 Claude Haiku 5.5로 바꿔 돌린 행이다 (run_exp14_hk_batch.sh). 논문의 조건이 아니다.
     for sub, ref_key, out_name, label in [("repro", "memo15_q1000", "exp14_repro.json", "Gemini 채점"),
                                           ("repro_local", "memo15_q500", "exp14_repro_local.json", "32B 임시 채점"),
-                                          ("repro_claude", "memo15_q500", "exp14_repro_claude.json", "Claude Haiku 5.5 채점")]:
+                                          ("repro_claude", "memo15_q500", "exp14_repro_claude.json", "Claude Haiku 5.5 채점"),
+                                          ("hk", "memo15_q500", "exp14_hk.json", "Claude Haiku 5.5가 묻고 채점")]:
         rep, base = {}, os.path.join(RUN, sub)
         for name in sorted(os.listdir(base)) if os.path.isdir(base) else []:
             for f in sorted(os.listdir(os.path.join(base, name))):
@@ -224,7 +226,7 @@ def stage_report(args):
                 run = {"acc": sm["overall_accuracy"], "n": sm["total_evaluated"], "by_hop": {k: v["accuracy"] for k, v in sm["hop_accuracy"].items()},
                        "scores": {x["input"]: x["score"] for x in d.get("logged_output", [])}}   # 질문 글로 맞춘다. 문항 번호는 한 개가 겹쳐 나온다
                 tr_path = os.path.join(base, name, f.replace("deepeval_summary.json", ".json"))
-                if sub == "repro_local" and os.path.exists(tr_path):
+                if sub in ("repro_local", "hk") and os.path.exists(tr_path):
                     # 채점 모델에 기대지 않는 확인: 최종 답에 정답 문자열이 글자로 들어 있는가
                     gold = {it["q"]: [norm(a) for a in it["answers"]] for it in jl(os.path.join(RUN, "items.jsonl"))}
                     run["em"] = {x["question"]: float(any(a and a in norm(str(x.get("model_final_response") or "")) for a in gold.get(x["question"], [])))
