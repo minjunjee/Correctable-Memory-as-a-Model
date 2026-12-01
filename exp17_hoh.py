@@ -418,6 +418,23 @@ def rtag(args):
     return f"_r{r.split('-')[-1]}" if r else ""
 
 
+def filter_store(store, dm, thr=0.5, cand=20):
+    """v3.17 (paper) 기준선: 기억 없이 날짜와 중복만으로 저장소를 거른다. 2024-06보다 새 날짜인 문장마다 BM25로 비슷한 문장 cand개를 찾고,
+    그 가운데 더 오래된 날짜이고 낱말 겹침(Jaccard)이 thr 이상인 문장을 뺀다. 저장소 관리자가 수정 날짜로 옛 판을 지우는 일을 흉내 낸다."""
+    from exp13_factcons import BM25
+    newer = [x for x in store if dm.get(x, K0_DATE) > K0_DATE]
+    if not newer:
+        return list(store)
+    bm = BM25(store)
+    drop = set()
+    for x, ix in zip(newer, bm.top(newer, cand).tolist()):
+        for i in ix:
+            y = store[i]
+            if y != x and dm.get(y, K0_DATE) < dm.get(x, K0_DATE) and jacc(x, y) >= thr:
+                drop.add(y)
+    return [x for x in store if x not in drop]
+
+
 def date_map(facts):
     return {f["ev"]: MONTHS[f["month"] - 1] for f in facts if f["kind"] == "update"}
 
@@ -651,6 +668,8 @@ def stage_read(args):
             notes = lambda qs: [[gold[q]] for q in qs]
         else:
             store = cur if args.store == "current" else sorted(set(cur) | {f["ev_old"] for f in facts if f["kind"] == "update"})
+            if args.store == "filtered":   # v3.17: 날짜와 중복으로 거른 저장소 (기억 없음)
+                store = filter_store(store, date_map(facts))
             if args.retriever == "dense":   # v3.14: 밀집 검색기
                 from exp17_dense import DenseRet
                 bm = DenseRet(store)
@@ -697,7 +716,7 @@ if __name__ == "__main__":
     ap.add_argument("--months", type=int, default=6)
     ap.add_argument("--split", default="dev", choices=["dev", "test"])
     ap.add_argument("--both_splits", action="store_true")
-    ap.add_argument("--store", default="current", choices=["current", "append", "oracle", "none"])
+    ap.add_argument("--store", default="current", choices=["current", "append", "oracle", "none", "filtered"])
     ap.add_argument("--read_splits", default="dev,test")
     ap.add_argument("--qx_pfx", default=None)
     ap.add_argument("--resample", action="store_true")

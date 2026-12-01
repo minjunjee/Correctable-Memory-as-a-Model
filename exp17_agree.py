@@ -14,7 +14,7 @@
 결과: runs/exp17/small/(--full이면 runs/exp17/)preds_<이름>_<split>_<규칙>_m<달>.jsonl (exp17_pair.py로 짝지어 견줄 수 있다)
 """
 import argparse, json, os
-from exp17_hoh import whole, load_facts, world_at, wjl, run_dir, date_map, K0_DATE, jacc
+from exp17_hoh import whole, load_facts, world_at, wjl, run_dir, date_map, K0_DATE, jacc, filter_store
 from exp13_factcons import BM25
 
 ap = argparse.ArgumentParser()
@@ -28,7 +28,8 @@ ap.add_argument("--read_pfx", default=None)   # v3.6: 다른 모델이 읽은 �
 ap.add_argument("--out_tag", default="")
 ap.add_argument("--qx", action="store_true")
 ap.add_argument("--retriever", default="bm25", choices=["bm25", "dense"])
-ap.add_argument("--date_guard", action="store_true")   # v3.15 후보 L: 기억의 답을 뒷받침하는 문장보다 더 새 날짜의 거의 같은 문장이 쪽지에 있으면 뒷받침을 무시   # v3.14: 근거 확인 쪽지를 같은 검색기로   # v3.12: 근거 확인 쪽지도 기억의 답을 덧붙인 검색어로 찾는다      # 결과 파일 이름 꼬리 (예: _r9B)   # 정식 처음 기억(runs/exp17). 없으면 작은 처음 기억(runs/exp17/small)
+ap.add_argument("--date_guard", action="store_true")
+ap.add_argument("--store", default="append", choices=["append", "filtered"])   # v3.17: 근거 확인 쪽지를 날짜와 중복으로 거른 저장소에서   # v3.15 후보 L: 기억의 답을 뒷받침하는 문장보다 더 새 날짜의 거의 같은 문장이 쪽지에 있으면 뒷받침을 무시   # v3.14: 근거 확인 쪽지를 같은 검색기로   # v3.12: 근거 확인 쪽지도 기억의 답을 덧붙인 검색어로 찾는다      # 결과 파일 이름 꼬리 (예: _r9B)   # 정식 처음 기억(runs/exp17). 없으면 작은 처음 기억(runs/exp17/small)
 args = ap.parse_args()
 args.small = not args.full
 
@@ -51,6 +52,8 @@ for m in range(1, args.months + 1):
     if args.rule == "agree":
         cur = world_at(facts, m)
         store = sorted(set(cur) | {f["ev_old"] for f in facts if f["kind"] == "update"})
+        if args.store == "filtered":
+            store = filter_store(store, DM)
         if args.retriever == "dense":
             from exp17_dense import DenseRet
             bm = DenseRet(store)
