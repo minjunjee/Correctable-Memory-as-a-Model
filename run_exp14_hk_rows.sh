@@ -3,6 +3,7 @@
 # MeMo의 평가 코드는 그대로이고, 묻는 모델의 주소(4225)에 serve_claude_lm.py가 떠서 요청을 Anthropic SDK로 넘긴다.
 # 답 기록은 runs/exp14/hk/<이름>/ 에 쓰고(32B가 물은 runs/exp14/repro/ 와 섞지 않는다), 끝나면 Claude Haiku 5.5로 채점한다(judge_claude.py).
 # 비용은 serve_claude_lm.py가 세고, BUDGET(달러)을 넘으면 요청을 거절한다. 그때는 그 행을 버리고 멈춘다.
+# 환경 변수: BUDGET(달러), THINKING(adaptive가 기본. disabled면 묻는 모델의 생각을 끈다), SUB(답 기록을 둘 폴더 이름. 기본 hk), NQ, CONC
 # 사용: BUDGET=10 nohup bash run_exp14_hk_rows.sh "<이름>|<반복 번호>|<기억의 종류>|<인자>" ... >> logs/exp14/hk_rows.log 2>&1 &
 #   기억의 종류: shim (serve_memory.py에 인자를 준다, GPU 6) / vllm (MeMo가 공개한 1.5B를 vllm으로 띄운다, GPU 7. 인자는 쓰지 않는다)
 cd "$(dirname "$0")"
@@ -27,7 +28,7 @@ SMPID=""
 stop_sm() { [ -n "$SMPID" ] && kill $SMPID 2>/dev/null; SMPID=""; sleep 3; }
 
 if ! ready 4225; then
-  ( set -a; . "$ROOT/.env"; set +a; exec $PY $ROOT/serve_claude_lm.py --port 4225 --budget ${BUDGET:-10} ) > $LOG/claude_lm.log 2>&1 &
+  ( set -a; . "$ROOT/.env"; set +a; exec $PY $ROOT/serve_claude_lm.py --port 4225 --budget ${BUDGET:-10} --thinking ${THINKING:-adaptive} ) > $LOG/claude_lm.log 2>&1 &
   LMPID=$!
   for i in $(seq 1 20); do ready 4225 && break; sleep 2; done
 fi
@@ -36,8 +37,8 @@ echo "$(now) 묻는 모델 서버 준비됨: $(curl -s localhost:4225/stats)"
 
 for spec in "$@"; do
   NAME=${spec%%|*}; REST=${spec#*|}; R=${REST%%|*}; REST=${REST#*|}; KIND=${REST%%|*}; ARGS=${REST#*|}
-  OUT=$D/runs/exp14/hk/$NAME; mkdir -p $OUT
-  TR=$OUT/${NAME}_q${NQ}_run${R}.json; EL=$LOG/hk_${NAME}_q${NQ}_run${R}.log
+  OUT=$D/runs/exp14/${SUB:-hk}/$NAME; mkdir -p $OUT
+  TR=$OUT/${NAME}_q${NQ}_run${R}.json; EL=$LOG/${SUB:-hk}_${NAME}_q${NQ}_run${R}.log
   if [ -e $TR ]; then echo "$(now) $NAME 반복 $R 의 답 기록이 이미 있다"; continue; fi
   C0=$(stat cost)
   for try in 1 2; do

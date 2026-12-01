@@ -14,7 +14,7 @@ Anthropic의 공식 SDK로 Claude에 넘기고, 답을 같은 형식으로 돌�
   python serve_claude_lm.py --port 4225 --budget 10
   curl -s localhost:4225/stats
 """
-import argparse, json, os, threading, time
+import argparse, json, os, re, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import anthropic
@@ -33,6 +33,27 @@ def save():
     os.replace(tmp, ARGS.usage_file)
 
 
+def normalize_json(text):
+    """답이 JSON인데 문자열 안에 줄바꿈 같은 제어 문자가 그대로 들어 있으면, 내용은 그대로 두고 올바른 JSON으로 다시 적는다.
+    평가 코드는 그런 답을 읽지 못해 그 문항을 처음부터 다시 돌린다. 그 밖의 답은 건드리지 않는다."""
+    t = text.strip()
+    if t.startswith("```"):
+        t = re.sub(r"^```(?:json)?\s*", "", t)
+        t = re.sub(r"\s*```$", "", t).strip()
+    try:
+        json.loads(t)
+        return text
+    except Exception:
+        pass
+    try:
+        obj = json.loads(t, strict=False)
+    except Exception:
+        return text
+    with LOCK:
+        STATS["json_fixed"] = STATS.get("json_fixed", 0) + 1
+    return json.dumps(obj, ensure_ascii=False)
+
+
 class Handler(BaseHTTPRequestHandler):
     def _send(self, obj, code=200):
         body = json.dumps(obj).encode()
@@ -48,7 +69,7 @@ class Handler(BaseHTTPRequestHandler):
             self._send({"object": "list", "data": [{"id": ARGS.model, "object": "model", "owned_by": "anthropic"}]})
         elif path == "/stats":
             with LOCK:
-                self._send(dict(STATS, budget=ARGS.budget, model=ARGS.model))
+                self._send(dict(STATS, budget=ARGS.budget, model=ARGS.model, thinking=ARGS.thinking))
         else:
             self._send({"error": {"message": "not found"}}, 404)
 
@@ -67,8 +88,10 @@ class Handler(BaseHTTPRequestHandler):
             return self._send({"error": {"message": "stream은 받지 않는다"}}, 400)
         system = "\n\n".join(str(m.get("content", "")) for m in req.get("messages", []) if m.get("role") == "system")
         messages = [{"role": m["role"], "content": m["content"]} for m in req.get("messages", []) if m.get("role") in ("user", "assistant")]
-        kwargs = {"model": ARGS.model, "max_tokens": int(req.get("max_tokens") or 4096) + ARGS.think_room,
+        kwargs = {"model": ARGS.model, "max_tokens": int(req.get("max_tokens") or 4096) + (ARGS.think_room if ARGS.thinking == "adaptive" else 0),
                   "output_config": {"effort": ARGS.effort}, "messages": messages}
+        if ARGS.thinking == "disabled":
+            kwargs["thinking"] = {"type": "disabled"}
         if system:
             kwargs["system"] = system
         try:
@@ -86,7 +109,7 @@ class Handler(BaseHTTPRequestHandler):
             with LOCK:
                 STATS["errors"] += 1
             return self._send({"error": {"message": f"connection: {e}", "code": 503}}, 503)
-        text = "".join(b.text for b in msg.content if b.type == "text")
+        text = normalize_json("".join(b.text for b in msg.content if b.type == "text"))
         pi, po = PRICE[ARGS.model]
         with LOCK:
             STATS["ok"] += 1
@@ -113,6 +136,7 @@ if __name__ == "__main__":
     ap.add_argument("--model", default="claude-haiku-5-5", choices=sorted(PRICE))
     ap.add_argument("--effort", default="medium")            # claude-haiku-5-5의 기본값
     ap.add_argument("--think_room", type=int, default=4096)   # 생각에 쓸 token의 여유
+    ap.add_argument("--thinking", default="adaptive", choices=["adaptive", "disabled"])   # disabled: 생각을 끈다 (더 빠르고 싸다)
     ap.add_argument("--budget", type=float, required=True)    # 달러. 넘으면 요청을 거절한다
     ap.add_argument("--concurrency", type=int, default=64)
     ap.add_argument("--usage_file", default="/data/minjun_dev/Introduction_LLM/Correctable-Memory-as-a-Model/runs/exp14/claude_lm_usage.json")
@@ -121,7 +145,7 @@ if __name__ == "__main__":
         STATS.update(json.load(open(ARGS.usage_file)))
     CLIENT = anthropic.Anthropic(max_retries=6, timeout=100.0)
     GATE = threading.BoundedSemaphore(ARGS.concurrency)
-    print("serving", ARGS.model, "on", ARGS.port, "budget", ARGS.budget, "spent so far", round(STATS["cost"], 3), flush=True)
+    print("serving", ARGS.model, "thinking", ARGS.thinking, "on", ARGS.port, "budget", ARGS.budget, "spent so far", round(STATS["cost"], 3), flush=True)
     srv = ThreadingHTTPServer(("localhost", ARGS.port), Handler)
     srv.daemon_threads = True
     try:

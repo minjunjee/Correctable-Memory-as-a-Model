@@ -98,7 +98,7 @@ def data():
 
     # ---- 공개 벤치마크. 선행 수치는 docs/prior-numbers.md에서 옮긴 것이다. 순서는 6K, 32K, 64K, 262K이고 None은 없는 칸이다.
     N = None
-    pub = lambda name, model, sh, mh: {"name": name, "model": model, "sh": sh, "mh": mh}
+    pub = lambda name, model, sh, mh: {"name": "(paper) " + name, "model": model, "sh": sh, "mh": mh}
     groups = [
         {"name": "벤치마크를 낸 원 논문의 표", "note": "MemoryAgentBench, ICLR 2026, arXiv 2507.05257v4. 본 표는 가장 긴 목록만 싣는다", "rows": [
             pub("목록 전체를 prompt에 넣고 읽기", "GPT-5-mini", [N, N, N, 78.0], [N, N, N, 28.0]),
@@ -122,18 +122,18 @@ def data():
         def ours(key, name, model, sh_key=None):
             cell = lambda k, t: [p1(R[k][f"{t}_{z}"]["acc"]) if k in R and f"{t}_{z}" in R[k] else None for z in sz]
             return {"name": name, "model": model, "sh": cell(sh_key or key, "sh"), "mh": cell(key, "mh"), "key": key}
-        base = [ours("lc9", "목록 전체를 prompt에 넣고 읽기", "9B"), ours("lc08", "목록 전체를 prompt에 넣고 읽기", "0.8B"),
-                ours("rag9", "낱말이 겹치는 10문장을 찾아 읽기 (BM25)", "9B"), ours("rag08", "낱말이 겹치는 10문장을 찾아 읽기 (BM25)", "0.8B"),
-                ours("chain_rag", "여러 단계 질문을 한 단계씩 나눠 묻고 찾아 읽기. 값이 바뀐 옛 문장을 빼지 않음", "9B가 묻고 0.8B가 읽음", "rag08")]
-        mine = [ours("store", "저장만 (학습 없음): 값이 바뀐 옛 문장은 저장소에서 빼고, 찾아 읽고 답함", "9B가 묻고 0.8B가 읽음"),
-                ours("store_oracle", "위와 같되, 어느 문장이 옛 문장인지를 정답으로 알려 줌", "9B가 묻고 0.8B가 읽음"),
-                ours("chain_store9", "위의 '저장만'에서 읽는 모델을 9B로 바꿈", "9B가 묻고 9B가 읽음"),
-                ours("sleep-end-closed", "외우기: 목록을 한 번에 학습한 뒤, 목록 없이 답함", "9B가 묻고 0.8B가 답함"),
-                ours("sleep-inc-closed", "나눠 외우기: 목록을 네 토막으로 나눠 차례로 학습. 앞에서 외운 사실의 값이 뒤 토막에서 바뀌면 복습과 함께 고침. 목록 없이 답함", "9B가 묻고 0.8B가 답함"),
-                ours("sleep-inc_noreplay-closed", "나눠 외우기에서 복습을 뺌", "9B가 묻고 0.8B가 답함"),
-                ours("sleep-end_all-closed", "옛 값과 새 값을 가리지 않고 전부 학습 (고치는 장치가 없을 때)", "9B가 묻고 0.8B가 답함"),
-                ours("sleep-end-store", "한 번에 외운 모델이 저장소도 찾아 읽고 답함", "9B가 묻고 0.8B가 읽음"),
-                ours("sleep-inc-store", "나눠 외운 모델이 저장소도 찾아 읽고 답함", "9B가 묻고 0.8B가 읽음")]
+        base = [ours("lc9", "(paper) 목록 전체를 prompt에 넣고 읽기", "9B"), ours("lc08", "(paper) 목록 전체를 prompt에 넣고 읽기", "0.8B"),
+                ours("rag9", "(paper) 낱말이 겹치는 10문장을 찾아 읽기 (BM25)", "9B"), ours("rag08", "(paper) 낱말이 겹치는 10문장을 찾아 읽기 (BM25)", "0.8B"),
+                ours("chain_rag", "(paper) 여러 단계 질문을 한 단계씩 나눠 묻고 찾아 읽기. 값이 바뀐 옛 문장을 빼지 않음", "9B가 묻고 0.8B가 읽음", "rag08")]
+        mine = [ours("store", "(ours) 저장만 (학습 없음): 값이 바뀐 옛 문장은 저장소에서 빼고, 찾아 읽고 답함", "9B가 묻고 0.8B가 읽음"),
+                ours("store_oracle", "(ours) 위와 같되, 어느 문장이 옛 문장인지를 정답으로 알려 줌", "9B가 묻고 0.8B가 읽음"),
+                ours("chain_store9", "(ours) 위의 '저장만'에서 읽는 모델을 9B로 바꿈", "9B가 묻고 9B가 읽음"),
+                ours("sleep-end-closed", "(ours) 외우기: 목록을 한 번에 학습한 뒤, 목록 없이 답함", "9B가 묻고 0.8B가 답함"),
+                ours("sleep-inc-closed", "(ours) 나눠 외우기: 목록을 네 토막으로 나눠 차례로 학습. 앞에서 외운 사실의 값이 뒤 토막에서 바뀌면 복습과 함께 고침. 목록 없이 답함", "9B가 묻고 0.8B가 답함"),
+                ours("sleep-inc_noreplay-closed", "(ours) 나눠 외우기에서 복습을 뺌", "9B가 묻고 0.8B가 답함"),
+                ours("sleep-end_all-closed", "(paper) 기존 방식을 흉내 냄: 옛 값과 새 값을 가리지 않고 전부 외움 (고치는 장치가 없을 때)", "9B가 묻고 0.8B가 답함"),
+                ours("sleep-end-store", "(ours) 한 번에 외운 모델이 저장소도 찾아 읽고 답함", "9B가 묻고 0.8B가 읽음"),
+                ours("sleep-inc-store", "(ours) 나눠 외운 모델이 저장소도 찾아 읽고 답함", "9B가 묻고 0.8B가 읽음")]
         keep = lambda rows: [r for r in rows if any(v is not None for v in r["sh"] + r["mh"])]
         groups.append({"name": "기존 방식을 우리 모델로 다시 돌린 것", "note": "벤치마크 repo의 지시문 원문을 줬다. 문장 단위로 저장했다", "rows": keep(base)})
         groups.append({"name": "우리 방법", "note": "6K는 지시문을 정하는 데 쓴 길이라 성적으로 치지 않는다", "rows": keep(mine), "ours": True})
@@ -285,26 +285,31 @@ def data():
         ["MEMOIR", "LLaMA-3-8B", "0.94", "0.85", "1.00", "arXiv 2506.07899 Table 1"],
         ["HoReN", "LLaMA-3.1-8B", "0.99", "0.93", "0.99", "arXiv 2605.08143 Table 1, preprint"],
         ["AlphaEdit, 2,000개", "LLaMA3-8B", "0.94", "0.91", "0.33 (편집 전 0.32)", "arXiv 2410.02355 Table 1"]]
+    D["edit"] = [["(paper) " + r[0]] + r[1:] for r in D["edit"]]
     D["memo"] = [["정답 문서를 바로 줬을 때 (상한)", "62.83"], ["MeMo, 기억 모델 14B", "48.30"], ["MeMo, 기억 모델 1.5B", "42.90"], ["HippoRAG2", "42.17"],
                  ["NV-Embed-V2로 찾아 읽기", "37.47"], ["BM25로 찾아 읽기", "20.00"], ["문서 없이", "17.03"]]
+    D["memo"] = [["(paper) " + n, v] for n, v in D["memo"]]
     # ---- 실험 14: MuSiQue에서 MeMo와
     mu = {"ours": [], "repro": []}
     if E("exp14_memo_musique.json"):
         r14 = J("exp14_memo_musique.json")
-        names = {"noctx": "기억 없음: 묻는 9B가 혼자 답함", "store08": "우리, 저장만: 문단을 찾아 0.8B가 읽음 (학습 없음)",
-                 "memo15": "MeMo가 공개한 기억 모델 (1.5B, 66만 쌍으로 학습)", "store9": "우리, 저장만: 문단을 찾아 9B가 읽음 (학습 없음)"}
+        names = {"noctx": "(paper) 기억 없음: 묻는 9B가 혼자 답함", "store08": "(paper) 찾아 읽기: 문단을 찾아 학습 전의 0.8B가 읽음",
+                 "memo15": "(paper) MeMo가 공개한 기억 모델 (1.5B, 66만 쌍으로 학습)", "store9": "(paper) 찾아 읽기: 문단을 찾아 9B가 읽음"}
         for k in ("noctx", "store08", "memo15", "store9"):
             v = next((x for x in r14.values() if x["row"] == k), None)
             if v:
                 mu["ours"].append({"name": names[k], "acc": p1(v["acc"]), "lo": p1(v["lo"]), "hi": p1(v["hi"]), "n": v["n"], "memo": k == "memo15"})
     if E("exp14_repro.json"):
-        labels = {"memo15": "MeMo가 공개한 기억 모델 (1.5B)", "memo08_all": "우리 0.8B를 MeMo와 같은 66만 쌍으로 학습 (2 epoch 모델)",
-                  "memo08_single": "우리 0.8B를 문서 하나에서 만든 13만 쌍으로만 학습", "store08": "우리, 저장만: 문단을 찾아 0.8B가 읽음",
-                  "memo08_single_store": "13만 쌍으로 학습한 0.8B + 저장소", "memo08_all_store": "66만 쌍으로 학습한 0.8B + 저장소"}
-        labels.update({"ours_readfb": "우리: 읽도록 학습한 0.8B가 문단을 찾아 읽고, 모른다고 하면 13만 쌍을 외운 0.8B가 답함",
-                       "ours_read": "우리: 읽도록 학습한 0.8B가 문단을 찾아 읽고, 모르면 모른다고 함",
-                       "memo08_all_store": "읽도록 학습한 0.8B가 문단을 찾아 읽고, 모른다고 하면 66만 쌍을 외운 0.8B(3 epoch 모델)가 답함",
-                       "ours_read_b": "우리: 읽도록 학습한 0.8B(두 번째 모델)가 문단을 찾아 읽고, 모르면 모른다고 함"})
+        labels = {"memo15": "(paper) MeMo가 공개한 기억 모델 (1.5B)",
+                  "memo08_all": "(paper) MeMo의 방법 그대로, 모델만 0.8B로: 같은 66만 쌍을 외움 (2 epoch 모델)",
+                  "memo08_single": "(paper) MeMo의 방법에서 문서를 엮은 쌍을 뺌: 0.8B가 13만 쌍만 외움",
+                  "store08": "(paper) 찾아 읽기: 문단을 찾아 학습 전의 0.8B가 읽음",
+                  "idk": "(paper) 기억 없음: 기억이 무엇을 물어도 모른다고 답함",
+                  "memo08_single_store": "(mixed) 13만 쌍을 외운 0.8B + 저장소",
+                  "ours_readfb": "(mixed) 읽도록 학습한 0.8B가 문단을 찾아 읽고, 모른다고 하면 MeMo식으로 13만 쌍을 외운 0.8B가 답함",
+                  "memo08_all_store": "(mixed) 읽도록 학습한 0.8B가 문단을 찾아 읽고, 모른다고 하면 MeMo의 66만 쌍을 외운 0.8B(3 epoch 모델)가 답함",
+                  "ours_read": "(ours) 읽도록 학습한 0.8B가 문단을 찾아 읽고, 모르면 모른다고 함",
+                  "ours_read_b": "(ours) 읽도록 학습한 0.8B(두 번째 모델)가 문단을 찾아 읽고, 모르면 모른다고 함"}
         mu["pairs"] = []
         gem = {}
         for k, v in J("exp14_repro.json").items():
@@ -336,10 +341,10 @@ def data():
                                     "em_hi": p1(v["vs_memo15_em"]["hi"]) if v.get("vs_memo15_em") else None})
             mu["pairs"].sort(key=lambda r: (not r["ref"], -r["ours"]))
     if E("exp14_trace.json"):
-        tl = {"memo15": "MeMo가 공개한 기억 모델 (1.5B)", "ours_readfb": "우리: 읽는 0.8B + 13만 쌍을 외운 0.8B", "store08": "우리, 저장만: 문단을 찾아 학습 전의 0.8B가 읽음",
-              "memo08_all": "우리 0.8B를 MeMo와 같은 66만 쌍으로 학습 (2 epoch)", "memo08_all_store": "읽는 0.8B + 66만 쌍을 외운 0.8B (3 epoch)",
-              "ours_read_b": "우리: 읽는 0.8B(두 번째 모델), 모르면 모른다고 함",
-              "memo08_single": "우리 0.8B를 13만 쌍으로만 학습", "ours_read": "우리: 읽는 0.8B, 모르면 모른다고 함"}
+        tl = {"memo15": "(paper) MeMo가 공개한 기억 모델 (1.5B)", "store08": "(paper) 찾아 읽기: 학습 전의 0.8B가 읽음",
+              "memo08_all": "(paper) MeMo의 방법 그대로, 모델만 0.8B로 (2 epoch)", "memo08_single": "(paper) MeMo의 방법에서 문서를 엮은 쌍을 뺌 (13만 쌍)",
+              "ours_readfb": "(mixed) 읽는 0.8B + MeMo식으로 13만 쌍을 외운 0.8B", "memo08_all_store": "(mixed) 읽는 0.8B + MeMo의 66만 쌍을 외운 0.8B (3 epoch)",
+              "ours_read_b": "(ours) 읽는 0.8B(두 번째 모델), 모르면 모른다고 함", "ours_read": "(ours) 읽는 0.8B, 모르면 모른다고 함"}
         mu["trace"] = []
         for tag, v in J("exp14_trace.json").items():
             nm, run = tag.replace("local:", "").rsplit("_q", 1)[0], tag.rsplit("_run", 1)[1]
@@ -347,23 +352,23 @@ def data():
                                 "if_any": p1(v["acc_if_any"] / 100), "if_none": p1(v["acc_if_none"] / 100), "asks": round(v["asks"], 1)})
     if E("exp14_direct_dev.json"):
         dd = J("exp14_direct_dev.json")
-        dn = [("memo15", "MeMo가 공개한 기억 모델 (1.5B, 66만 쌍으로 학습)", True),
-              ("all3_wrapper", "우리 0.8B를 MeMo와 같은 66만 쌍으로 학습 (3 epoch)", False),
-              ("link_bare", "우리 0.8B: 13만 쌍 + 시험 문항 없이 이은 문단 쌍에서 만든 질문 1만 개", False),
-              ("single_bare", "우리 0.8B를 문서 하나에서 만든 13만 쌍으로만 학습", False),
-              ("rdrb_read", "읽도록 학습한 0.8B가 문단 3개를 찾아 읽음 (두 번째 모델)", False),
-              ("rdr_read", "읽도록 학습한 0.8B가 문단 3개를 찾아 읽음 (첫 모델)", False)]
+        dn = [("memo15", "(paper) MeMo가 공개한 기억 모델 (1.5B, 66만 쌍으로 학습)", True),
+              ("all3_wrapper", "(paper) MeMo의 방법 그대로, 모델만 0.8B로: 같은 66만 쌍을 외움 (3 epoch)", False),
+              ("link_bare", "(mixed) 13만 쌍에, 시험 문항 없이 이은 문단 쌍에서 만든 질문 1만 개를 더 외운 0.8B", False),
+              ("single_bare", "(paper) MeMo의 방법에서 문서를 엮은 쌍을 뺌: 0.8B가 13만 쌍만 외움", False),
+              ("rdrb_read", "(ours) 읽도록 학습한 0.8B가 문단 3개를 찾아 읽음 (두 번째 모델)", False),
+              ("rdr_read", "(ours) 읽도록 학습한 0.8B가 문단 3개를 찾아 읽음 (첫 모델)", False)]
         mu["direct"] = [{"name": n, "acc": p1(dd["rows"][k]["all"]), "memo": m} for k, n, m in dn if k in dd["rows"]]
         mu["direct_n"] = dd["n"]
     if E("exp14_hops_dev.json"):
         h = J("exp14_hops_dev.json")
-        hn = [("memo15", "MeMo가 공개한 기억 모델 (1.5B, 66만 쌍으로 학습)", True),
-              ("rdr_read+all3_bare", "읽도록 학습한 0.8B가 3문단을 찾아 읽고, 모른다고 하면 66만 쌍을 외운 0.8B가 답함", False),
-              ("rdr_read+single_bare", "우리: 읽도록 학습한 0.8B가 3문단을 찾아 읽고, 모른다고 하면 13만 쌍을 외운 0.8B가 답함", False),
-              ("all3_bare", "우리 0.8B를 MeMo와 같은 66만 쌍으로 학습 (3 epoch, 문단 없이 답함)", False),
-              ("store", "저장만: 3문단을 찾아 학습 전의 0.8B가 읽음", False),
-              ("ours_read", "실패한 첫 시도: 이미 외운 질문으로 읽기를 가르친 0.8B", False),
-              ("single_bare", "13만 쌍으로 외우게만 한 0.8B (문단 없이 답함)", False)]
+        hn = [("memo15", "(paper) MeMo가 공개한 기억 모델 (1.5B, 66만 쌍으로 학습)", True),
+              ("rdr_read+all3_bare", "(mixed) 읽도록 학습한 0.8B가 3문단을 찾아 읽고, 모른다고 하면 MeMo의 66만 쌍을 외운 0.8B가 답함", False),
+              ("rdr_read+single_bare", "(mixed) 읽도록 학습한 0.8B가 3문단을 찾아 읽고, 모른다고 하면 MeMo식으로 13만 쌍을 외운 0.8B가 답함", False),
+              ("all3_bare", "(paper) MeMo의 방법 그대로, 모델만 0.8B로: 66만 쌍을 외움 (3 epoch, 문단 없이 답함)", False),
+              ("store", "(paper) 찾아 읽기: 3문단을 찾아 학습 전의 0.8B가 읽음", False),
+              ("ours_read", "(mixed) 실패한 첫 시도: 13만 쌍을 외운 0.8B에 읽기를 이어서 가르침", False),
+              ("single_bare", "(paper) MeMo의 방법에서 문서를 엮은 쌍을 뺌: 13만 쌍만 외운 0.8B (문단 없이 답함)", False)]
         mu["hops"] = [{"name": n, "acc": p1(h["rows"][k]), "memo": m} for k, n, m in hn if k in h["rows"]]
         mu["hops_n"] = h["n"]
     D["exps"].append(["14", "MuSiQue에서 MeMo와 같은 문항으로 견주면", "일부 통과",
@@ -419,6 +424,8 @@ h2 { font-size:15px; font-weight:800; margin:0; letter-spacing:-.01em; }
 .st { display:grid; grid-template-columns:minmax(0, 130px) 92px minmax(0, 150px) minmax(0, 1fr); gap:6px 14px; align-items:baseline; padding:9px 0; border-top:1px solid var(--line); }
 .st:first-of-type { border-top:0; }
 .st .nm { font-weight:700; } .st .val { font-weight:800; font-variant-numeric:tabular-nums; } .st .ds { color:var(--ink2); font-size:12.5px; }
+.tg { font-weight:800; } .tg-ours { color:var(--accent); } .tg-paper { color:var(--muted); } .tg-mixed { color:var(--warn); }
+.lg { font-size:12.5px; color:var(--ink2); margin:0 0 12px; line-height:1.7; }
 .chip { display:inline-block; font-size:11.5px; font-weight:800; padding:1px 8px; border-radius:6px; white-space:nowrap; }
 .chip.ok { color:var(--good); background:var(--good-bg); } .chip.part { color:var(--warn); background:var(--warn-bg); } .chip.no { color:var(--bad); background:var(--bad-bg); } .chip.base { color:var(--ink2); background:var(--soft); }
 .sec { padding:20px 24px; margin-bottom:16px; }
@@ -488,6 +495,9 @@ JS = r"""
 const D = __DATA__;
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+// 이름 앞의 (ours) (paper) (mixed)를 굵게 칠한다. 글자는 그대로 둔다
+const tn = (s) => esc(s).replace(/^\((ours|paper|mixed)\)/, '<b class="tg tg-$1">($1)</b>');
+const LEGEND = `<p class="lg"><b class="tg tg-ours">(ours)</b> 우리 방법 &nbsp;·&nbsp; <b class="tg tg-paper">(paper)</b> 기존 방법. 논문에 실린 숫자이거나, 기존 방법을 우리가 다시 돌린 것 &nbsp;·&nbsp; <b class="tg tg-mixed">(mixed)</b> 우리 것에 기존 방법을 섞은 것. 새로움이 적다</p>`;
 const VC = {"통과":"ok", "일부 통과":"part", "기준 미달":"no", "음성":"no", "기준선":"base", "진행 중":"base"};
 const NS = {"6K": 455, "32K": 2310, "64K": 4580, "262K": 18332};
 const bar = (v, cls, ref) => `<div class="bar" title="${v}%"><div class="f ${cls||""}" style="width:${Math.max(0, Math.min(100, v))}%"></div>${ref!=null?`<div class="ref" style="left:${ref}%" title="문장을 보여 줬을 때 ${ref}%"></div>`:""}</div>`;
@@ -550,15 +560,15 @@ function benchCard() {
   const SZ = ["6K", "32K", "64K", "262K"], f = (v) => v == null ? "–" : v.toFixed(0);
   const lastOf = (m) => { let k = -1; m[0].forEach((v, i) => { if (v != null && m[1][i] != null && i > 0) k = i; }); return k; };
   const pair = (a, b) => `<div class="v" style="font-size:17px"><span style="font-size:11.5px;font-weight:600;color:var(--muted)">한 단계</span> ${a}<small>%</small> <span style="font-size:11.5px;font-weight:600;color:var(--muted);margin-left:6px">여러 단계</span> ${b}<small>%</small></div>`;
-  const tile = (k, m, i) => `<div class="tile"><div class="k">${k}</div>${pair(f(m[0][i]), f(m[1][i]))}<div class="k" style="margin-top:2px">문장 ${NS[SZ[i]].toLocaleString()}개 목록 (${SZ[i]})</div></div>`;
+  const tile = (k, m, i) => `<div class="tile"><div class="k">${tn(k)}</div>${pair(f(m[0][i]), f(m[1][i]))}<div class="k" style="margin-top:2px">문장 ${NS[SZ[i]].toLocaleString()}개 목록 (${SZ[i]})</div></div>`;
   const ks = lastOf(B.store), ke = lastOf(B["sleep-end-closed"]), ki = lastOf(B["sleep-inc-closed"]);
-  let t = tile("우리, 저장만: 학습 없이 저장소에 넣고 찾아 읽음", B.store, ks);
-  if (ke > 0) t += tile("우리, 외우기: 목록을 학습한 뒤 목록 없이 답함", B["sleep-end-closed"], ke);
-  if (ki > 0) t += tile("우리, 나눠 외우기: 외운 사실의 값이 도중에 바뀌면 고침", B["sleep-inc-closed"], ki);
-  t += `<div class="tile"><div class="k">벤치마크 원 논문 표의 최고: GPT-5-mini가 목록 전체를 읽음</div>${pair(78, 28)}<div class="k" style="margin-top:2px">문장 18,332개 목록 (262K)</div></div>`;
-  t += `<div class="tile"><div class="k">그 뒤에 나온 논문의 최고: CMC (preprint)</div>${pair(95, 61)}<div class="k" style="margin-top:2px">문장 18,332개 목록 (262K)</div></div>`;
+  let t = tile("(ours) 저장만: 학습 없이 저장소에 넣고 찾아 읽음", B.store, ks);
+  if (ke > 0) t += tile("(ours) 외우기: 목록을 학습한 뒤 목록 없이 답함", B["sleep-end-closed"], ke);
+  if (ki > 0) t += tile("(ours) 나눠 외우기: 외운 사실의 값이 도중에 바뀌면 고침", B["sleep-inc-closed"], ki);
+  t += `<div class="tile"><div class="k">${tn("(paper) 벤치마크 원 논문 표의 최고: GPT-5-mini가 목록 전체를 읽음")}</div>${pair(78, 28)}<div class="k" style="margin-top:2px">문장 18,332개 목록 (262K)</div></div>`;
+  t += `<div class="tile"><div class="k">${tn("(paper) 그 뒤에 나온 논문의 최고: CMC (preprint)")}</div>${pair(95, 61)}<div class="k" style="margin-top:2px">문장 18,332개 목록 (262K)</div></div>`;
   const run = D.running && D.running.length ? `<p style="margin:12px 0 0;font-size:12.5px;color:var(--ink2)"><span class="chip part">지금 도는 실험</span> ${D.running.map(esc).join(" · ")}</p>` : "";
-  return `<div class="card sec"><h2>공개 벤치마크에서 기존 방법과 견주면</h2><div class="sub">2026-12-01 새벽에 추가했다. 모든 길이와 방법의 표는 "기존 방법과 비교" 탭에 있다</div>${benchIntro()}
+  return `<div class="card sec"><h2>공개 벤치마크에서 기존 방법과 견주면</h2><div class="sub">2026-12-01 새벽에 추가했다. 모든 길이와 방법의 표는 "기존 방법과 비교" 탭에 있다</div>${LEGEND}${benchIntro()}
     <div class="tiles" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr))">${t}</div>
     <p style="font-size:13px;color:var(--ink2);margin:12px 0 0;max-width:96ch">칸마다 목록의 길이가 다르니 같은 길이끼리만 견줘야 한다. 나눠 외우기는 아직 가장 긴 목록까지 돌리지 못했다. 여러 단계 질문의 점수에는 큰 LLM(9B)이 질문을 얼마나 잘 나눠 묻는지도 섞여 있다.</p>${run}</div>`;
 }
@@ -615,14 +625,15 @@ function perf() {
     <div class="bars">${D.sleeps.map((s) => `<div class="nm">${esc(s.name)}</div>${bar(s.read, "g")}<div class="v">${s.read}%</div>`).join("")}</div></div>`;
   const co = `<div class="card sec"><h2>외운 사실의 값이 바뀌었을 때 고치기</h2><div class="sub">값을 바꾼 사실 201개 가운데 150개와, 바꾸지 않은 사실 600개로 쟀다. 문장 없이 묻는다. 처음 외울 때의 학습 방법을 셋으로 바꿔 되풀이했다. 파란 줄이 이 연구의 방법이다</div>
     <div class="tw"><table><thead><tr><th>처음 외울 때</th><th>경우</th><th>새 값으로 답함<span class="dir">높을수록 좋다</span></th><th>옛 값으로 답함<span class="dir">낮을수록 좋다</span></th><th>바꾸지 않은 사실<span class="dir">떨어지면 나쁘다</span></th><th>외우지 않은 문장을<br>보여 줬을 때</th><th>학습 예시 수</th></tr></thead><tbody>
-    ${D.corr.map((c) => c.rows.map((r, i) => `<tr${r.key === "corr_replay" ? ' style="background:var(--accent-bg)"' : ""}>${i === 0 ? `<td rowspan="${c.rows.length}" style="font-weight:700;background:var(--panel)">${esc(c.suite)}</td>` : ""}<td>${esc(r.name)}</td><td class="n">${r.new}%</td><td class="n">${r.old}%</td><td class="n">${r.kept}%</td><td class="n">${r.read == null ? "" : r.read + "%"}</td><td class="n">${r.ex ? r.ex.toLocaleString() : ""}</td></tr>`).join("")).join("")}
+    ${D.corr.map((c) => c.rows.map((r, i) => `<tr${r.key === "corr_replay" ? ' style="background:var(--accent-bg)"' : ""}>${i === 0 ? `<td rowspan="${c.rows.length}" style="font-weight:700;background:var(--panel)">${esc(c.suite)}</td>` : ""}<td>${tn(r.name)}</td><td class="n">${r.new}%</td><td class="n">${r.old}%</td><td class="n">${r.kept}%</td><td class="n">${r.read == null ? "" : r.read + "%"}</td><td class="n">${r.ex ? r.ex.toLocaleString() : ""}</td></tr>`).join("")).join("")}
     </tbody></table></div></div>`;
   const sc = `<div class="two">${lineChart("값이 바뀌는 사실을 1,000개까지 늘리면: 바뀐 사실에 새 값으로 답한 비율", "new", "가로는 그때까지 값을 바꾼 사실 수다. 사실 2,109개 가운데 200개씩 다섯 번에 나눠 고쳤다. 높을수록 좋다")}${lineChart("같은 실험에서: 한 번도 바꾸지 않은 사실의 정답률", "never", "바꾸지 않은 사실 300개. 시작은 97.0%다. 내려가면 고치는 학습이 다른 기억을 망가뜨린 것이다")}</div>`;
   const rt = D.route.corr_replay ? `<div class="two"><div class="card sec"><h2>답할 때 외운 것과 저장소 가운데 고르기</h2><div class="sub">고친 뒤의 모델, 질문 1,361개의 정답률. 외운 사실과 외우지 않은 사실이 섞여 있다. 모델이 답의 첫 token에 준 확률이 95%를 넘을 때만 외운 답을 쓴다</div>
     <div class="bars">${[["늘 외운 것으로 답함", "weights_only"], ["늘 저장소에서 찾아 읽음", "store_only"], ["확신할 때만 외운 답을 씀", "routed"], ["둘 중 하나라도 맞음 (완벽히 골랐을 때)", "either"]].map(([n, k]) => `<div class="nm">${n}</div>${bar(D.route.corr_replay.all[k])}<div class="v">${D.route.corr_replay.all[k]}%</div>`).join("")}</div></div>
     <div class="card sec"><h2>여러 단계 질문 (MuSiQue)</h2><div class="sub">사실 둘에서 넷을 이어야 하는 질문 200개의 정답률. 기억 모델에 한 단계씩 차례로 묻고 앞의 답을 다음 질문에 넣는다. 맨 위가 상한이다</div>
-    <div class="bars">${D.hop.map((r) => `<div class="nm">${esc(r.name)}</div>${bar(r.final, "o")}<div class="v">${r.final}%</div>`).join("")}</div></div></div>` : "";
-  return co + sc + sl + rd + rt;
+    <div class="bars">${D.hop.map((r) => `<div class="nm">${tn(r.name)}</div>${bar(r.final, "o")}<div class="v">${r.final}%</div>`).join("")}</div></div></div>` : "";
+  const note = `<div class="card sec" style="padding-bottom:6px"><p class="lg" style="margin:0 0 6px">이 탭의 그림은 모두 <b class="tg tg-ours">(ours)</b>, 곧 우리 방법을 고쳐 가며 잰 것이다. 기존 방법과 나란히 놓은 값은 "기존 방법과 비교" 탭에 있다.</p></div>`;
+  return note + co + sc + sl + rd + rt;
 }
 
 function paper() {
@@ -640,7 +651,7 @@ function compare() {
   const best = (t, i) => Math.max(...all.map((r) => r[t][i]).filter((v) => v != null));
   const bsh = SZ.map((_, i) => best("sh", i)), bmh = SZ.map((_, i) => best("mh", i));
   const body = D.bench.map((g) => `<tr><td colspan="10" style="background:var(--bg);font-weight:800;font-size:12.5px">${esc(g.name)} <span style="font-weight:400;color:var(--ink2)">· ${esc(g.note)}</span></td></tr>` +
-    g.rows.map((r) => `<tr${g.ours ? ' style="background:var(--accent-bg)"' : ""}><td style="font-weight:${g.ours ? 700 : 500};min-width:230px">${esc(r.name)}</td><td style="color:var(--ink2);font-size:12px">${esc(r.model)}</td>${r.sh.map((v, i) => cell(v, bsh[i])).join("")}${r.mh.map((v, i) => cell(v, bmh[i])).join("")}</tr>`).join("")).join("");
+    g.rows.map((r) => `<tr${g.ours ? ' style="background:var(--accent-bg)"' : ""}><td style="font-weight:${g.ours ? 700 : 500};min-width:230px">${tn(r.name)}</td><td style="color:var(--ink2);font-size:12px">${esc(r.model)}</td>${r.sh.map((v, i) => cell(v, bsh[i])).join("")}${r.mh.map((v, i) => cell(v, bmh[i])).join("")}</tr>`).join("")).join("");
   const tbl = `<div class="card sec"><h2>값이 바뀌는 사실을 묻는 공개 벤치마크</h2><div class="sub">무엇을 재는 과제인지부터</div>${benchIntro()}
     <h2 style="margin-top:22px">방법마다, 목록의 길이마다</h2>
     <div class="sub">칸은 100문항의 정답률(%)이고 높을수록 좋다. 답이 모델의 출력 안에 들어 있으면 맞다고 본다. 파란 숫자는 그 열의 최고값이다. –는 그 길이에서 보고되지 않았거나 아직 돌리지 않은 칸이다. "9B"는 Qwen3.5-9B, "0.8B"는 기억 모델인 Qwen3.5-0.8B다</div>
@@ -649,10 +660,10 @@ function compare() {
     <p style="color:var(--ink2);font-size:13px;margin:14px 0 0;max-width:96ch"><b style="color:var(--ink)">견줄 때 조심할 것.</b> 원 논문과 뒤 논문의 값은 논문의 표에서 읽은 것이고, 쓰는 모델과 저장하는 단위가 우리와 다르다. 조건이 같은 비교는 아래 두 묶음("기존 방식을 우리 모델로 다시 돌린 것"과 "우리 방법") 사이에서만 된다. 여러 단계 질문의 점수에는 묻는 큰 LLM이 질문을 얼마나 잘 나누는지가 섞여 있다. 이 벤치마크는 문장이 정해진 틀로 만들어져 있어서, LLM 없이 틀을 읽는 규칙만으로도 높은 값이 나온다는 보고가 있다. 가장 긴 목록의 여러 단계 문항 3분의 1은 공개된 정답이 "가장 뒤 번호의 값"을 따라가서는 나오지 않는다는 보고도 있다(arXiv 2610.09193).</p></div>`;
   const pick = (key, t, i) => { const r = all.find((x) => x.key === key); return r ? r[t][i] : null; };
   const bars = (t, i, title) => {
-    const rows = [["원 논문 표의 최고 (GPT-5-mini)", t === "sh" ? 78.0 : 28.0, "g"], ["그 뒤 논문의 최고 (CMC)", t === "sh" ? 95.0 : 61.0, "g"],
-      ["다시 돌린 기존 방식: 찾아 읽기 (9B)", pick("rag9", t, i), "o"], ["다시 돌린 기존 방식: 나눠 묻고 찾아 읽기", pick("chain_rag", t, i), "o"],
-      ["우리, 저장만", pick("store", t, i), ""]].filter((r) => r[1] != null);
-    return `<div class="card sec"><h2>${title}</h2><div class="sub">가장 긴 목록(문장 18,332개)에서 100문항의 정답률</div><div class="bars">${rows.map(([n, v, c]) => `<div class="nm">${n}</div>${bar(v, c)}<div class="v">${v.toFixed(0)}%</div>`).join("")}</div></div>`;
+    const rows = [["(paper) 원 논문 표의 최고 (GPT-5-mini)", t === "sh" ? 78.0 : 28.0, "g"], ["(paper) 그 뒤 논문의 최고 (CMC)", t === "sh" ? 95.0 : 61.0, "g"],
+      ["(paper) 다시 돌린 기존 방식: 찾아 읽기 (9B)", pick("rag9", t, i), "o"], ["(paper) 다시 돌린 기존 방식: 나눠 묻고 찾아 읽기", pick("chain_rag", t, i), "o"],
+      ["(ours) 저장만", pick("store", t, i), ""]].filter((r) => r[1] != null);
+    return `<div class="card sec"><h2>${title}</h2><div class="sub">가장 긴 목록(문장 18,332개)에서 100문항의 정답률</div><div class="bars">${rows.map(([n, v, c]) => `<div class="nm">${tn(n)}</div>${bar(v, c)}<div class="v">${v.toFixed(0)}%</div>`).join("")}</div></div>`;
   };
   const has262 = pick("store", "sh", 3) != null || pick("rag9", "sh", 3) != null;
   const two = has262 ? `<div class="two">${bars("sh", 3, "가장 긴 목록에서: 한 단계 질문")}${bars("mh", 3, "가장 긴 목록에서: 여러 단계 질문")}</div>` : "";
@@ -661,47 +672,48 @@ function compare() {
     <div class="tw"><table><thead><tr><th>목록의 문장 수</th><th>값이 바뀌는 사실</th><th>"바꾼다"고 한 것 가운데 맞은 비율</th><th>진짜 바뀐 것 가운데 찾은 비율</th><th>잘못 뺀 문장</th><th>빼지 못한 옛 문장</th></tr></thead><tbody>${g}</tbody></table></div></div>` : "";
   const ed = `<div class="card sec"><h2>weight를 직접 고치는 방법들과</h2><div class="sub">외운 사실을 고치는 다른 계열의 연구다. 아래는 ZsRE라는 data에서 사실 1,000개를 하나씩 차례로 고친 뒤의 값이고 논문의 표에서 읽었다. 1에 가까울수록 좋다. 우리 값과는 data, 모델 크기, 재는 방식이 달라서 나란히 놓을 수만 있다. 같은 data에서 잰 비교는 아직 없다</div>
     <div class="tw"><table><thead><tr><th>방법</th><th>모델</th><th>고친 그 질문</th><th>표현을 바꾼 질문</th><th>상관없는 질문</th><th>출처</th></tr></thead><tbody>
-    ${D.edit.map((r) => `<tr><td style="font-weight:600">${esc(r[0])}</td><td style="color:var(--ink2)">${esc(r[1])}</td><td class="n">${r[2]}</td><td class="n">${r[3]}</td><td class="n">${r[4]}</td><td style="color:var(--muted);font-size:12px">${esc(r[5])}</td></tr>`).join("")}
-    <tr style="background:var(--accent-bg)"><td style="font-weight:700">우리: 201개를 복습과 함께 한 번에 고침</td><td style="color:var(--ink2)">Qwen3.5-0.8B</td><td class="n">재지 않음</td><td class="n">0.96</td><td class="n">바꾸지 않은 사실 0.90 → 0.88</td><td style="color:var(--muted);font-size:12px">실험 4, MuSiQue 문장</td></tr>
-    <tr style="background:var(--accent-bg)"><td style="font-weight:700">우리: 1,000개를 다섯 번에 나눠 고침</td><td style="color:var(--ink2)">Qwen3.5-0.8B</td><td class="n">재지 않음</td><td class="n">0.81 ~ 0.93</td><td class="n">바꾸지 않은 사실 0.97 → 0.88 ~ 0.95</td><td style="color:var(--muted);font-size:12px">실험 11, seed 셋</td></tr>
+    ${D.edit.map((r) => `<tr><td style="font-weight:600">${tn(r[0])}</td><td style="color:var(--ink2)">${esc(r[1])}</td><td class="n">${r[2]}</td><td class="n">${r[3]}</td><td class="n">${r[4]}</td><td style="color:var(--muted);font-size:12px">${esc(r[5])}</td></tr>`).join("")}
+    <tr style="background:var(--accent-bg)"><td style="font-weight:700">${tn("(ours) 201개를 복습과 함께 한 번에 고침")}</td><td style="color:var(--ink2)">Qwen3.5-0.8B</td><td class="n">재지 않음</td><td class="n">0.96</td><td class="n">바꾸지 않은 사실 0.90 → 0.88</td><td style="color:var(--muted);font-size:12px">실험 4, MuSiQue 문장</td></tr>
+    <tr style="background:var(--accent-bg)"><td style="font-weight:700">${tn("(ours) 1,000개를 다섯 번에 나눠 고침")}</td><td style="color:var(--ink2)">Qwen3.5-0.8B</td><td class="n">재지 않음</td><td class="n">0.81 ~ 0.93</td><td class="n">바꾸지 않은 사실 0.97 → 0.88 ~ 0.95</td><td style="color:var(--muted);font-size:12px">실험 11, seed 셋</td></tr>
     </tbody></table></div>
     <p style="color:var(--ink2);font-size:13px;margin:14px 0 0;max-width:96ch">"상관없는 질문" 칸의 뜻이 다르다. WISE, MEMOIR, HoReN의 값은 상관없는 질문에 고치기 전과 같은 답을 내는 비율이라, 틀린 답이 그대로 틀려도 1이다. 우리 값은 바꾸지 않은 사실의 정답률이다. 또 위 논문들은 정답을 입력에 넣어 주고 다음 token을 맞히는지로 재고, 우리는 모델이 스스로 만든 답으로 잰다. 스스로 만든 답으로 재면 Llama-3-8B에 1,000개를 고친 뒤 AlphaEdit 0.19, WISE 0.04, GRACE 0.06이라는 보고가 있다(arXiv 2512.04753 Table 1).</p></div>`;
   const M = D.musique || {ours: [], repro: []};
   const trc = (M.trace || []).length ? `<h2 style="margin-top:20px">차이가 어디서 나는가: 기억이 답을 내놓았는가</h2>
     <div class="sub">위 실행들의 기록에서, 기억이 한 답 어디에든 최종 정답이 글자로 나온 문항을 셌다. 같은 500문항이다. "나왔을 때 정답률"은 그런 문항 가운데 묻는 모델이 끝까지 맞힌 비율이다. 정답률은 위 표와 같은 임시 채점(32B)의 값이다</div>
     <div class="tw"><table><thead><tr><th>기억 노릇을 하는 것</th><th>정답률</th><th>기억의 답에 정답이 나온 문항: 첫 물음에서</th><th>어느 물음에서든</th><th>나왔을 때 정답률</th><th>안 나왔을 때 정답률</th><th>문항당 물은 횟수</th></tr></thead><tbody>
-    ${M.trace.map((r) => `<tr><td style="font-weight:600">${esc(r.name)}</td><td class="n">${r.acc}%</td><td class="n">${r.first}%</td><td class="n">${r.any}%</td><td class="n">${r.if_any}%</td><td class="n">${r.if_none}%</td><td class="n">${r.asks}</td></tr>`).join("")}
+    ${M.trace.map((r) => `<tr><td style="font-weight:600">${tn(r.name)}</td><td class="n">${r.acc}%</td><td class="n">${r.first}%</td><td class="n">${r.any}%</td><td class="n">${r.if_any}%</td><td class="n">${r.if_none}%</td><td class="n">${r.asks}</td></tr>`).join("")}
     </tbody></table></div>
     <p style="font-size:13px;color:var(--ink2);margin:10px 0 0;max-width:96ch">정답이 기억의 답에 나오기만 하면 묻는 모델이 끝까지 맞히는 비율은 우리 쪽이 MeMo보다 낮지 않다. 차이는 기억이 답을 한 번도 내놓지 못한 문항의 수에서 난다. 그런 문항에서 우리 쪽의 외운 모델은 모른다고 하지 않고 없는 이름을 지어내서 답하고, 묻는 모델은 그 이름을 따라가다 물음을 다 쓴다.</p>` : "";
   const rp = M.repro.length ? `<h2 style="margin-top:20px">논문과 같은 조건으로 다시 잰 것</h2>
     <div class="sub">MeMo의 공개 평가 코드를 그대로 썼다. Qwen2.5-32B가 묻고, Gemini-2.5-Flash-Lite가 채점한다. 논문의 값은 기억 모델 1.5B에서 42.90 ± 1.39, 14B에서 48.30 ± 1.25다. 반복마다의 정답률과 평균이다</div>
     <div class="tw"><table><thead><tr><th>기억 노릇을 하는 것</th><th>문항 수</th><th>반복마다의 정답률</th><th>평균</th></tr></thead><tbody>
-    ${M.repro.map((r) => `<tr><td style="font-weight:600">${esc(r.name)}</td><td class="n">${r.nq.toLocaleString()}</td><td class="n">${r.runs.map((x) => x + "%").join(", ")}</td><td class="n">${r.mean}%</td></tr>`).join("")}
+    ${M.repro.map((r) => `<tr><td style="font-weight:600">${tn(r.name)}</td><td class="n">${r.nq.toLocaleString()}</td><td class="n">${r.runs.map((x) => x + "%").join(", ")}</td><td class="n">${r.mean}%</td></tr>`).join("")}
     </tbody></table></div>
     <h2 style="margin-top:20px">같은 500문항에서 MeMo 1.5B와</h2>
     <div class="sub">위와 같은 평가 코드로, 1,000문항 가운데 짝수 번째 500문항만 돌렸다. 높을수록 좋다. "차이"는 MeMo 1.5B(두 반복의 평균)에서 뺀 값이고, 구간은 문항을 다시 뽑아 구한 95% 구간이다. 구간이 0을 걸치면 어느 쪽이 높다고 말할 수 없다. 같은 것을 두 번 돌려도 4.5점이 달랐으므로 한 번만 돌린 행은 그만큼 흔들린다</div>
     <p style="font-size:13px;color:var(--ink2);margin:8px 0 10px;max-width:96ch"><span class="chip part">임시 채점</span> 10시 40분부터 채점에 쓰는 OpenRouter 계정의 잔액이 떨어져 Gemini로 채점할 수 없게 됐다. 그래서 이 표는 채점 모델만 Qwen2.5-32B로 바꿔 다시 채점한 값이다. 채점 지시문과 절차는 그대로다. Gemini 채점이 있는 세 실행으로 견주면 두 채점은 문항의 90~96%에서 같고, 32B 채점이 2.8~3.0점씩 높게 나온다. 마지막 칸이 Gemini로 채점한 값이다. 답 기록은 모두 저장해 두었으므로 잔액이 생기면 Gemini로 다시 채점한다. "Claude Haiku 5.5 채점" 칸은 같은 답 기록을 같은 지시문으로, 채점 모델만 Claude Haiku 5.5로 바꿔 채점한 값이다. 세 채점 가운데 가장 후하다. "글자 맞춤" 칸은 채점 모델 없이, 최종 답에 정답이 글자로 들어 있는 문항의 비율만 센 것이다. 채점 모델이 한쪽에 후한지 확인하려고 같이 적는다. 맨 윗줄(우리 쪽이 MeMo보다 높게 나온 행)의 차이는 32B 채점에서만 구간이 0을 넘고, Claude 채점과 글자 맞춤에서는 0을 걸친다</p>
     ${(M.pairs || []).length ? `<div class="tw"><table><thead><tr><th>기억 노릇을 하는 것</th><th>반복마다의 정답률 (32B 채점)</th><th>평균</th><th>MeMo 1.5B와의 차이</th><th>95% 구간</th><th>Claude Haiku 5.5 채점</th><th>그 차이와 구간</th><th>글자 맞춤으로 본 정답률</th><th>그 차이와 구간</th><th>Gemini 채점</th></tr></thead><tbody>
-    ${M.pairs.map((r) => `<tr${r.ref ? ' style="background:var(--accent-bg)"' : ""}><td style="font-weight:600">${esc(r.name)}</td><td class="n">${r.runs.map((x) => x + "%").join(", ")}</td><td class="n">${r.ours}%</td><td class="n">${r.diff == null ? "기준" : (r.diff > 0 ? "+" : "") + r.diff}</td><td class="n">${r.diff == null ? "" : (r.lo > 0 ? "+" : "") + r.lo + " ~ " + (r.hi > 0 ? "+" : "") + r.hi}</td><td class="n">${r.cl == null ? "없음" : r.cl + "%"}</td><td class="n">${r.cl_diff == null ? "" : (r.cl_diff > 0 ? "+" : "") + r.cl_diff + " (" + (r.cl_lo > 0 ? "+" : "") + r.cl_lo + " ~ " + (r.cl_hi > 0 ? "+" : "") + r.cl_hi + ")"}</td><td class="n">${r.em}%</td><td class="n">${r.em_diff == null ? "" : (r.em_diff > 0 ? "+" : "") + r.em_diff + " (" + (r.em_lo > 0 ? "+" : "") + r.em_lo + " ~ " + (r.em_hi > 0 ? "+" : "") + r.em_hi + ")"}</td><td class="n">${r.gem == null ? "아직 없음" : r.gem + "%"}</td></tr>`).join("")}
+    ${M.pairs.map((r) => `<tr${r.ref ? ' style="background:var(--accent-bg)"' : ""}><td style="font-weight:600">${tn(r.name)}</td><td class="n">${r.runs.map((x) => x + "%").join(", ")}</td><td class="n">${r.ours}%</td><td class="n">${r.diff == null ? "기준" : (r.diff > 0 ? "+" : "") + r.diff}</td><td class="n">${r.diff == null ? "" : (r.lo > 0 ? "+" : "") + r.lo + " ~ " + (r.hi > 0 ? "+" : "") + r.hi}</td><td class="n">${r.cl == null ? "없음" : r.cl + "%"}</td><td class="n">${r.cl_diff == null ? "" : (r.cl_diff > 0 ? "+" : "") + r.cl_diff + " (" + (r.cl_lo > 0 ? "+" : "") + r.cl_lo + " ~ " + (r.cl_hi > 0 ? "+" : "") + r.cl_hi + ")"}</td><td class="n">${r.em}%</td><td class="n">${r.em_diff == null ? "" : (r.em_diff > 0 ? "+" : "") + r.em_diff + " (" + (r.em_lo > 0 ? "+" : "") + r.em_lo + " ~ " + (r.em_hi > 0 ? "+" : "") + r.em_hi + ")"}</td><td class="n">${r.gem == null ? "아직 없음" : r.gem + "%"}</td></tr>`).join("")}
     </tbody></table></div>` : `<p style="font-size:13px;color:var(--ink2);margin:10px 0 0"><span class="chip part">도는 중</span> 우리 쪽 첫 행이 돌고 있다.</p>`}
     <p style="font-size:13px;color:var(--ink2);margin:10px 0 0;max-width:96ch">우리 쪽 행은 시험 문항의 근거 묶음으로 만든 자료를 쓰지 않는다. 논문은 그 자료(문서를 엮은 53만 쌍)를 뺀 MeMo 1.5B가 24.17%라고 적었다. 같은 문항으로 잰 값은 아니다. 행은 한 줄씩 차례로 돌고 있어서 표가 늘어난다.</p>
     ${trc}` : `<p style="font-size:13px;color:var(--ink2);margin:14px 0 0"><span class="chip part">도는 중</span> 논문과 같은 조건(Qwen2.5-32B가 묻고 Gemini가 채점)으로 MeMo의 값을 다시 얻는 실행이 돌고 있다. 끝나면 여기에 표가 생긴다.</p>`;
   const dr = M.direct ? `<h2 style="margin-top:20px">여러 사실을 이어야 하는 질문을 그대로 물었을 때</h2>
     <div class="sub">이번에는 나누지 않은 원래 질문을 기억에 한 번에 물었다. 예: "When was the person who Messi's goals in Copa del Rey compared to get signed by Barcelona?" 답 안에 최종 정답이 글자로 들어 있으면 맞다. 설계용 ${M.direct_n}문항이다. 높을수록 좋다</div>
-    <div class="bars" style="grid-template-columns:minmax(0,330px) minmax(0,1fr) 56px">${M.direct.map((r) => `<div class="nm">${esc(r.name)}</div>${bar(r.acc, r.memo ? "g" : "")}<div class="v">${r.acc}%</div>`).join("")}</div>
+    <div class="bars" style="grid-template-columns:minmax(0,330px) minmax(0,1fr) 56px">${M.direct.map((r) => `<div class="nm">${tn(r.name)}</div>${bar(r.acc, r.memo ? "g" : "")}<div class="v">${r.acc}%</div>`).join("")}</div>
     <p style="font-size:13px;color:var(--ink2);margin:10px 0 0;max-width:96ch">MeMo와 우리의 차이는 여기서 난다. 논문의 절차에서 Qwen2.5-32B는 첫 물음에 이런 질문을 그대로 던지는 일이 많고, MeMo의 기억 모델은 거기에 바로 답한다. 다시 잰 MeMo의 기록에서 정답 처리된 문항의 54~55%는 첫 물음의 답에 이미 최종 정답이 들어 있었다. MeMo는 이 능력을 문서 여러 개를 엮은 질문 53만 쌍으로 학습해서 얻었고, 그 53만 쌍은 시험 문항마다의 근거 문단끼리 묶어서 만든 것이다. 우리 쪽 모델은 문단 하나로 답할 수 있는 질문만 배웠다.</p>` : "";
   const mq = M.ours.length ? `<div class="card sec"><h2>MuSiQue에서 MeMo와 같은 문항으로</h2>
     <div class="sub">MeMo가 쓴 MuSiQue 문항이다. 사실 둘에서 넷을 이어야 답이 나온다. 예: "When was the person who Messi's goals in Copa del Rey compared to get signed by Barcelona?" 정답은 "June 1982". 문서는 문단 3,598개다. 아래는 그 가운데 200문항을 Qwen3.5-9B가 한 단계씩 나눠 묻게 하고, 정답이 답 안에 글자로 들어 있으면 맞다고 본 값이다. 높을수록 좋다. 가는 선은 95% 구간이다</div>
-    <div class="bars" style="grid-template-columns:minmax(0,330px) minmax(0,1fr) 56px">${M.ours.map((r) => `<div class="nm">${esc(r.name)}</div><div class="bar" title="${r.acc}% (95% 구간 ${r.lo}~${r.hi})"><div class="f ${r.memo ? "g" : ""}" style="width:${r.acc}%"></div><div style="position:absolute;top:5px;height:2px;background:var(--ink);left:${r.lo}%;width:${r.hi - r.lo}%"></div></div><div class="v">${r.acc}%</div>`).join("")}</div>
+    <div class="bars" style="grid-template-columns:minmax(0,330px) minmax(0,1fr) 56px">${M.ours.map((r) => `<div class="nm">${tn(r.name)}</div><div class="bar" title="${r.acc}% (95% 구간 ${r.lo}~${r.hi})"><div class="f ${r.memo ? "g" : ""}" style="width:${r.acc}%"></div><div style="position:absolute;top:5px;height:2px;background:var(--ink);left:${r.lo}%;width:${r.hi - r.lo}%"></div></div><div class="v">${r.acc}%</div>`).join("")}</div>
     ${M.hops ? `<h2 style="margin-top:20px">한 단계씩 따로 물었을 때</h2>
     <div class="sub">위는 묻는 모델이 질문을 나눠 가며 끝까지 답한 정답률이고, 아래는 묻는 모델을 빼고 잰 것이다. MuSiQue에 딸린 정답 하위 질문 ${M.hops_n}개를 기억에 하나씩 물었다. 사실 하나를 묻는 질문이다. 정답이 답 안에 글자로 들어 있으면 맞다. 규칙을 정하는 데 쓴 설계용 문항이다</div>
-    <div class="bars" style="grid-template-columns:minmax(0,330px) minmax(0,1fr) 56px">${M.hops.map((r) => `<div class="nm">${esc(r.name)}</div>${bar(r.acc, r.memo ? "g" : "")}<div class="v">${r.acc}%</div>`).join("")}</div>
+    <div class="bars" style="grid-template-columns:minmax(0,330px) minmax(0,1fr) 56px">${M.hops.map((r) => `<div class="nm">${tn(r.name)}</div>${bar(r.acc, r.memo ? "g" : "")}<div class="v">${r.acc}%</div>`).join("")}</div>
     <p style="font-size:13px;color:var(--ink2);margin:10px 0 0;max-width:96ch">근거 문단은 80.5%가 찾아진다. 찾아져도 학습 전의 0.8B는 63%만 읽어 낸다. 읽도록 학습시킨 0.8B는 답을 할 때 83.5%가 맞지만 43%의 질문에 모른다고 한다. 그때 외운 모델의 답을 쓰면 합쳐서 61.0%다. 우리 쪽은 0.8B 둘이고 시험 문항의 정답 묶음을 쓰지 않았다. MeMo는 1.5B 하나이고 그 묶음으로 만든 data로 학습했다.</p>` : ""}
     ${dr}
     <p style="font-size:13px;color:var(--ink2);margin:14px 0 0;max-width:96ch"><b style="color:var(--ink)">읽는 법.</b> 초록 막대가 MeMo다. 맨 위의 200문항 막대는 우리 쪽에서 묻는 모델(9B)과 채점(글자 맞춤)을 따로 정해 잰 것이고, 논문과 같은 조건의 값은 맨 아래 표에 있다. 사실 하나를 묻는 질문에서는 우리 쪽이 MeMo와 같은 수준이고, 여러 사실을 이어야 하는 질문을 한 번에 물으면 MeMo가 20점 넘게 앞선다. MeMo의 학습 data 가운데 80%는 시험 문항의 근거 문단 묶음 안에서 만든 것이고, 그것을 빼면 논문의 값이 42.90에서 24.17로 내린다. 같은 66만 쌍을 0.8B에 외우게 하면 MeMo의 1.5B에 가까워지고, 문단을 찾아 읽는 0.8B를 앞에 두면 같거나 조금 높아진다(맨 아래 표). 시험 문항 정보 없이 문단 쌍을 골라 질문 1만 개를 만들어 외우게 한 시험에서는 오르지 않았다.</p>${rp}</div>` : "";
   const mm = mq + `<div class="card sec"><h2>작은 모델을 기억으로 쓰는 방법과: MeMo</h2><div class="sub">이 연구가 출발점으로 삼은 논문이다(arXiv 2605.15156). 묻는 큰 LLM(Qwen2.5-32B)은 그대로 두고, 기억 모델(Qwen2.5-14B)을 문서로 만든 질문과 답으로 학습시킨다. 아래는 그 논문 Table 2와 4의 MuSiQue 정답률이다. 1,000문항에 문서 5,296개이고 LLM이 채점한다. 우리의 MuSiQue 값(17%에서 22%)은 300문항, 0.8B 기억 모델, 큰 LLM 없이 잰 것이라 아직 견줄 수 없다. MeMo에는 외운 사실을 고치는 실험이 없다</div>
-    <div class="bars">${D.memo.map(([n, v]) => `<div class="nm">${esc(n)}</div>${bar(parseFloat(v), "g")}<div class="v">${v}%</div>`).join("")}</div></div>`;
-  return mq ? (mm + tbl + two + gate + ed) : (tbl + two + gate + ed + mm);
+    <div class="bars">${D.memo.map(([n, v]) => `<div class="nm">${tn(n)}</div>${bar(parseFloat(v), "g")}<div class="v">${v}%</div>`).join("")}</div></div>`;
+  const lg = `<div class="card sec" style="padding-bottom:6px"><h2>이름 앞의 꼬리표</h2>${LEGEND}</div>`;
+  return lg + (mq ? (mm + tbl + two + gate + ed) : (tbl + two + gate + ed + mm));
 }
 
 const TABS = [["overview", "개요", overview], ["compare", "기존 방법과 비교", compare], ["experiments", "실험 목록", exps], ["metrics", "실험별 그림", perf], ["paper", "논문이 되려면", paper]];
