@@ -291,5 +291,19 @@ def stage_judgeL():
     print(out["판정"], out["L"], dJ)
 
 
+def stage_judge17():
+    """v3.17 (docs/exp17-hoh.md "v3.17 계획"): 기억 없이 날짜와 중복으로 거른 저장소, 그 위의 우리 규칙."""
+    nm_ = lambda s: f"ft_s0.5_test_readappend_seed{s}"
+    A = lambda suf: avg_seeds([scores(f"{nm_(s)}_{suf}") for s in SEEDS])[0]
+    F, FD = scores("read_filtered_r9B_test"), scores("read_filtered_dated_r9B_test")
+    Jf, L = A("test_agree_r9Bfiltdated"), A("test_agree_r9BdatedL")
+    d1 = {"9B + 거른 저장소": boot(Jf, F), "9B + 거른 저장소 날짜": boot(Jf, FD)}
+    ok1 = all(d["new"][1] > 0 for d in d1.values()) and d1["9B + 거른 저장소"]["ret"][0] >= -1
+    out = {"rows": {"9B + 거른 저장소": summ(F), "9B + 거른 저장소 날짜": summ(FD), "J 거른 저장소": summ(Jf), "규칙 + 거른 저장소": summ(A("test_agree_r9Bfilt")), "L 옛 문장 남은 저장소": summ(L)},
+           "판정1_거른저장소위의규칙": "남음" if ok1 else "탈락", "차이1": d1, "차이2_L_대_거른저장소": {"9B + 거른 저장소": boot(L, F), "9B + 거른 저장소 날짜": boot(L, FD)}}
+    json.dump(out, open(os.path.join(R, "v317_summary.json"), "w"), ensure_ascii=False, indent=1)
+    print(out["판정1_거른저장소위의규칙"], {k: (v["new"], v["ret"], v["new_all_last"]) for k, v in out["rows"].items()})
+
+
 if __name__ == "__main__":
-    {"rules": stage_rules, "judge": stage_judge, "rules9": stage_rules9, "judge9": stage_judge9, "judgeJ": stage_judgeJ, "judgeL": stage_judgeL}[sys.argv[1]]()
+    {"rules": stage_rules, "judge": stage_judge, "rules9": stage_rules9, "judge9": stage_judge9, "judgeJ": stage_judgeJ, "judgeL": stage_judgeL, "judge17": stage_judge17}[sys.argv[1]]()

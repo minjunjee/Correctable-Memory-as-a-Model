@@ -891,9 +891,14 @@ def v35_card():
                  ("(ours) 후보 J: 답하지 못한 질문만 날짜 붙은 쪽지로 (v3.10)", SJ["J"], 5.88e15, ""),
                  ("(ours) 후보 L: J + 날짜로 낡은 뒷받침 거르기 (v3.15)", SL0["L"], 5.88e15, "o"),
                  ("(paper) 9B + 깨끗한 저장소 읽기 (지울 문장을 안다고 가정한 참고값)", R7["read_current_r9B_test"], 0, "")]
+        S17 = J(os.path.join(RUN17, "v317_summary.json"))
+        if S17:
+            items += [("(paper) 9B + 날짜와 중복으로 거른 저장소 (기억 없음, v3.17)", S17["rows"]["9B + 거른 저장소"], 0, ""),
+                      ("(paper) 9B + 거른 저장소의 날짜 붙은 쪽지 (기억 없음)", S17["rows"]["9B + 거른 저장소 날짜"], 0, ""),
+                      ("(ours) 거른 저장소 위의 후보 J: 근거 확인 규칙 + 고친 0.8B 기억", S17["rows"]["J 거른 저장소"], 5.88e15, "o")]
         rows = "".join(f'<tr{" class=\"hl\"" if c else ""}><td class="nm2">{tag(lab)}</td><td class="n">{fl(f_) if f_ else "0"}</td><td>{bar(r["new"], "o" if lab.startswith("(ours)") else "")}<span class="sm">{r["new"]}%</span></td><td>{bar(r["ret"])}<span class="sm">{r["ret"]}%</span></td><td class="n">{r["new_all_last"]}%</td></tr>' for lab, r, f_, c in items)
         glance = f"""<div class="card"><h2>한눈에 보기: 옛 문서를 지우지 못한 저장소 위에서 9B가 답할 때, 고친 0.8B 기억이 얼마나 돕나 (시험용, seed 3개)</h2>
-      <div class="sub">정식 처음 기억, 여섯 달, 시험용 질문(바뀐 사실 900개, 바뀌지 않은 사실 1,000개). 학습 FLOPs는 0.8B 기억을 여섯 달 동안 고친 양이다(9B는 학습하지 않음). 9B의 질문당 추론 FLOPs는 4.1×10<sup>12</sup>이고, 0.8B 기억에 한 번 더 묻는 비용은 그 2%다. 막대: 들어온 달의 새 답(바뀐 사실에서 새 값을 말함, 높을수록 좋음)과 유지(다른 사실을 계속 맞힘, 높을수록 좋음)</div>
+      <div class="sub">읽는 법(12월 2일 06:53 독립 검토 반영): 날짜가 없어 옛 판을 가려낼 수 없는 저장소에서는 고친 기억의 몫이 크다(9B 47.1%에서 72.7%). 날짜가 있으면 먼저 날짜와 중복으로 저장소를 거르는 것이 맞고(기억 없이 76.6 ~ 77.9%), 그 위에 기억을 얹으면 80.7%가 된다. 깨끗한 저장소와 구별되지 않는 것은 들어온 달의 새 답뿐이며, 후보 L은 시험용 오류 분석을 보고 만들어 재현 표본으로 다시 판정한다. 학습 질문을 정답을 알려 주고 만든 한계는 v3.18에서 확인 중. 정식 처음 기억, 여섯 달, 시험용 질문(바뀐 사실 900개, 바뀌지 않은 사실 1,000개). 학습 FLOPs는 0.8B 기억을 여섯 달 동안 고친 양이다(9B는 학습하지 않음). 9B의 질문당 추론 FLOPs는 4.1×10<sup>12</sup>이고, 0.8B 기억에 한 번 더 묻는 비용은 그 2%다. 막대: 들어온 달의 새 답(바뀐 사실에서 새 값을 말함, 높을수록 좋음)과 유지(다른 사실을 계속 맞힘, 높을수록 좋음)</div>
       <div class="tw"><table class="rt"><thead><tr><th>방법</th><th>학습 FLOPs</th><th style="min-width:160px">들어온 달의 새 답</th><th style="min-width:160px">유지</th><th>여섯 달 뒤 바뀐 사실 전체</th></tr></thead><tbody>{rows}</tbody></table></div></div>"""
     S11 = J(os.path.join(RUN17, "v311_summary.json"))
     if S11 and S11.get("reader"):
