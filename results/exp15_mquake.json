@@ -189,6 +189,25 @@
   },
   "asker_cost_usd": 0.8806579000000001
  },
+ "ours_r1e1": {
+  "model": "ours_r1e1",
+  "read": false,
+  "n_tests": 3010,
+  "hop_edited": 0.9824927052938724,
+  "hop_unedited": 0.9802233597021871,
+  "chain_all_hops_edited": 0.959,
+  "chain_all_hops_unedited": 0.9587064676616915,
+  "multihop_edited": 0.932,
+  "multihop_edited_per_question": 0.8343333333333334,
+  "multihop_unedited": 0.9646766169154228,
+  "multihop_unedited_per_question": 0.927860696517413,
+  "asker_usage": {
+   "in": 14404256,
+   "out": 637489,
+   "failed": 0
+  },
+  "asker_cost_usd": 0.8795850500000001
+ },
  "retrain-read": {
   "model": "retrain",
   "read": true,
@@ -426,6 +445,20 @@
    "budget_from": "ours",
    "match": "mix"
   },
+  "samecost_r1e1": {
+   "mode": "samecost",
+   "name": "samecost_r1e1",
+   "examples": 25273,
+   "tokens": 1171431,
+   "flops": 5418149466941568,
+   "padded_tokens": 1200758,
+   "sec": 233,
+   "epochs": 1,
+   "seed": 0,
+   "replay": 2.0,
+   "budget_from": "ours_r1e1",
+   "match": "mix"
+  },
   "seq_ft-dry": {
    "mode": "seq_ft",
    "name": "seq_ft",
@@ -487,6 +520,141 @@
     }
    ],
    "dry": true
+  },
+  "seq_ours": {
+   "mode": "seq_ours",
+   "name": "seq_ours",
+   "examples": 131168,
+   "tokens": 5760155,
+   "flops": 26634128894975616,
+   "sec": 1281,
+   "steps": 10,
+   "epochs_per_step": 4,
+   "seed": 0,
+   "replay": 2.0,
+   "per_step": [
+    {
+     "step": 1,
+     "edits": 136,
+     "examples": 13120,
+     "tokens": 576109,
+     "flops": 2663845473795456,
+     "sec": 125,
+     "hop_sofar": 0.9951,
+     "hop_first": 0.9951,
+     "hop_now": 0.9951,
+     "hop_unedited": 0.9875
+    },
+    {
+     "step": 2,
+     "edits": 148,
+     "examples": 14320,
+     "tokens": 627033,
+     "flops": 2899277427242880,
+     "sec": 149,
+     "hop_sofar": 0.9975,
+     "hop_first": 0.9951,
+     "hop_now": 1.0,
+     "hop_unedited": 0.9851
+    },
+    {
+     "step": 3,
+     "edits": 125,
+     "examples": 12104,
+     "tokens": 533471,
+     "flops": 2466728078642304,
+     "sec": 120,
+     "hop_sofar": 0.9906,
+     "hop_now": 0.9915,
+     "hop_first": 0.9951,
+     "hop_unedited": 0.9843
+    },
+    {
+     "step": 4,
+     "edits": 136,
+     "examples": 13168,
+     "tokens": 578632,
+     "flops": 2675509390654464,
+     "sec": 125,
+     "hop_sofar": 0.9821,
+     "hop_now": 0.9961,
+     "hop_first": 0.9951,
+     "hop_unedited": 0.9836
+    },
+    {
+     "step": 5,
+     "edits": 134,
+     "examples": 12848,
+     "tokens": 561603,
+     "flops": 2596734395427456,
+     "sec": 124,
+     "hop_sofar": 0.9843,
+     "hop_first": 0.9803,
+     "hop_now": 0.9895,
+     "hop_unedited": 0.982
+    },
+    {
+     "step": 6,
+     "edits": 146,
+     "examples": 14240,
+     "tokens": 625842,
+     "flops": 2893798224670464,
+     "sec": 136,
+     "hop_sofar": 0.9899,
+     "hop_now": 1.0,
+     "hop_first": 0.9951,
+     "hop_unedited": 0.9883
+    },
+    {
+     "step": 7,
+     "edits": 138,
+     "examples": 13136,
+     "tokens": 575008,
+     "flops": 2658747733192704,
+     "sec": 129,
+     "hop_sofar": 0.9794,
+     "hop_now": 0.9968,
+     "hop_first": 0.9901,
+     "hop_unedited": 0.9914
+    },
+    {
+     "step": 8,
+     "edits": 125,
+     "examples": 12024,
+     "tokens": 529115,
+     "flops": 2446578100272768,
+     "sec": 116,
+     "hop_sofar": 0.9895,
+     "hop_first": 1.0,
+     "hop_now": 1.0,
+     "hop_unedited": 0.9843
+    },
+    {
+     "step": 9,
+     "edits": 136,
+     "examples": 13168,
+     "tokens": 578137,
+     "flops": 2673225383475072,
+     "sec": 130,
+     "hop_sofar": 0.9867,
+     "hop_now": 1.0,
+     "hop_first": 0.9852,
+     "hop_unedited": 0.982
+    },
+    {
+     "step": 10,
+     "edits": 134,
+     "examples": 13040,
+     "tokens": 575205,
+     "flops": 2659684687602048,
+     "sec": 127,
+     "hop_sofar": 0.985,
+     "hop_now": 0.9906,
+     "hop_first": 0.9655,
+     "hop_unedited": 0.9867
+    }
+   ],
+   "dry": false
   },
   "seq_samecost-dry": {
    "mode": "seq_samecost",
