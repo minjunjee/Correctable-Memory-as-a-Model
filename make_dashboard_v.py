@@ -772,6 +772,10 @@ def agree_point(name, rule="agree"):
     pend = [whole(x["pred"], F[x["id"]]["a_old"]) for x in P if F[x["id"]]["kind"] == "update" and F[x["id"]]["month"] > 2]
     fill = [whole(x["pred"], F[x["id"]]["a"]) for x in P if F[x["id"]]["kind"] == "filler"]
     a_, r_ = v3x_point(d, "dev"), v3x_point(d, "dev_read_append")
+    if rule.endswith("_r9B"):   # 9B가 읽은 답과 합친 규칙: 추론 FLOPs는 0.8B 기억 혼자 + 9B 읽기
+        d9 = J(os.path.join(RUN17, "small", "stream_read_append_r9B.json"))
+        l9 = [r for r in d9["per_month"] if r["month"] == 2][0]["dev"] if d9 else None
+        r_ = (0, 0, 0, 0, 0, (l9["eval_flops"] / (l9["n"]["sofar_new"] + l9["n"]["pending_old"] + l9["n"]["filler"])) if l9 else 0)
     return (round(100 * sum(arr) / 2, 1), round(100 * (sum(pend) / len(pend) + sum(fill) / len(fill)) / 2, 1), round(100 * sum(old) / 2, 1),
             a_[3], a_[4], (a_[5] or 0) + (r_[5] or 0))
 
@@ -851,6 +855,13 @@ def v3x_reading():
             ("(ours) 규칙 + 고르게 다시 학습한 기억", agree_point("uniform_s0.5_readappend")),
             ("(ours) 규칙 + Mix-review 복습 몫 0 기억", agree_point("mixr_rho0_s0.5_readappend")),
             ("(ours) 규칙 + 복습 없이 고친 기억", agree_point("ft_s0.5_readappend")),
+        ]),
+        ("v3.6 탐색: 쪽지를 9B(학습하지 않음)가 읽고, 0.8B 기억(복습 없이 고침, 배수 0.5)이 규칙으로 거든다. 9B 읽기의 질문당 추론 FLOPs는 2 × 매개변수 수 × 토큰으로 셌다", [
+            ("(paper) 9B + 읽기 (옛 문장이 남은 저장소)", rd("append_r9B")),
+            ("(paper) 9B + 날짜 붙은 쪽지 읽기 (HoH 논문이 시험한 방식)", rd("append_dated_r9B")),
+            ("(paper) ClashEval 보정: 0.8B 기억 혼자의 답과 9B 읽기의 답", agree_point("ft_s0.5_readappend_p", "clashcal_r9B")),
+            ("(ours) 규칙: 0.8B 기억 혼자의 답이 쪽지에 있으면 그 답, 아니면 9B 읽기의 답", agree_point("ft_s0.5_readappend_p", "agree_r9B")),
+            ("(paper) 9B + 깨끗한 저장소 읽기 (지울 옛 문장을 안다고 가정한 참고값)", rd("current_r9B")),
         ]),
         ("v3.4 탐색: 가장 가까운 선행 방법 ClashEval(NeurIPS 2024 D&B)과 같은 두 답으로 견줌. 두 답 가운데 답 토큰의 평균 확률(보정판은 그 확률의 백분위)이 높은 쪽을 고른다", [
             ("(paper) ClashEval 확률 비교 + 복습 없이 고친 기억", agree_point("ft_s0.5_readappend_p", "clash")),
