@@ -870,6 +870,16 @@ def v35_card():
             dec += f'<p class="note">{chip("na") if pre else chip("ok" if ok else "no")} <b>{E(d["label"])}</b>: {E(pre)}{E(d["판정"])}. ' + "; ".join(f"{E(a)} {E(str(b))}" for a, b in d.items() if a.startswith("기준") or a == "선의_유지") + "</p>"
         out += f"""<div class="card"><h2>{E(title)}</h2><div class="sub">{E(sub)}</div>
       <div class="tw"><table class="rt"><thead><tr><th>방법</th><th>학습 FLOPs<br><span class="sm">여섯 달 합, seed 0</span></th><th>학습 데이터<br><span class="sm">예시 수</span></th><th>추론 FLOPs<br><span class="sm">질문당</span></th><th>seed</th><th>들어온 달의 새 답<br><span class="sm">높을수록 좋음</span></th><th>옛 답만 말함<br><span class="sm">낮을수록 좋음</span></th><th>유지<br><span class="sm">높을수록 좋음</span></th><th>6달 뒤 바뀐 사실 전체의 새 답<br><span class="sm">앞 달에 고친 것을 잊었는지, 판정에는 쓰지 않음</span></th></tr></thead><tbody>{rows}</tbody></table></div>{dec}</div>"""
+    SJ = J(os.path.join(RUN17, "v310_summary.json"))
+    if SJ:
+        j, o = SJ["J"], SJ["O"]
+        dO = SJ["vs_O"]
+        out += f"""<div class="card"><h2>v3.10 정식 판정: 기억이 답하지 못한 질문만 9B가 날짜 붙은 쪽지로 읽음 (후보 J)</h2>
+      <div class="sub">조건은 v3.7과 같다. 근거 확인은 날짜 없는 쪽지로 하고, 기억 혼자의 답이 쪽지에 없을 때만 9B가 날짜 붙은 같은 쪽지를 읽은 답을 쓴다. 학습은 v3.5와 같다(학습 FLOPs 5.88×10<sup>15</sup>, 예시 약 16,600개). 기준(결과 전에 적음): 새 답이 (paper) 행 모두보다 높고, v3.7 (ours)보다 여섯 달 뒤 바뀐 사실 전체가 높으며(구간 0 위), 들어온 달과 유지가 1점 넘게 낮지 않다</div>
+      <div class="tw"><table class="rt"><thead><tr><th>방법</th><th>들어온 달의 새 답</th><th>옛 답만</th><th>유지</th><th>여섯 달 뒤 바뀐 사실 전체</th></tr></thead><tbody>
+      <tr><td class="nm2">{tag("(ours) v3.7: 근거 확인 규칙 + 9B 읽기 + 복습 없이 고친 0.8B 기억")}</td><td class="n">{o["new"]}%</td><td class="n">{o["old"]}%</td><td class="n">{o["ret"]}%</td><td class="n">{o["new_all_last"]}%</td></tr>
+      <tr class="hl"><td class="nm2">{tag("(ours) 후보 J: 위와 같되 기억이 답하지 못한 질문만 날짜 붙은 쪽지로")}</td><td class="n big2">{j["new"]}%</td><td class="n">{j["old"]}%</td><td class="n">{j["ret"]}%</td><td class="n big2">{j["new_all_last"]}%</td></tr>
+      </tbody></table></div><p class="note">{chip("ok" if SJ["판정"] == "남음" else "no")} 판정: {E(SJ["판정"])}. v3.7 (ours) 대비 여섯 달 뒤 전체 {dO["new_all_last"][0]:+} ({dO["new_all_last"][1]:+} ~ {dO["new_all_last"][2]:+}), 들어온 달 {dO["new"][0]:+} ({dO["new"][1]:+} ~ {dO["new"][2]:+}), 유지 {dO["ret"][0]:+}. 9B + 깨끗한 저장소(지울 문장을 안다고 가정, 75.3%)와 들어온 달의 새 답이 구별되지 않는다(-0.9, 구간 -3.1 ~ +1.4).</p></div>"""
     rt = J(os.path.join(RUN17, "train_retrain.json"))
     if rt:
         t = rt["eval"]["test"]
