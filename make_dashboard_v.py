@@ -156,6 +156,36 @@ def v10_criteria(rows):
     return out
 
 
+def v12_tab():
+    """편집 수마다 world, retrain, samecost, ours의 바뀐 답 사례 정답률과 학습 비용."""
+    shares = [("1000", "26%", RUN15), ("3000", "49%", os.path.join(RUN15, "e3000")), ("6334", "62%", os.path.join(RUN15, "e6334"))]
+    keys = [("world", "(paper) 고치지 않음"), ("retrain", "(paper) 처음부터 다시 외우기"), ("samecost", "(paper) 같은 비용 MeMo식"), ("ours", "(ours) 복습과 함께 고치기")]
+    head = "".join(f"<th>{E(n)}개 편집 (바뀌는 몫 {sh})</th>" for n, sh, _ in shares)
+    body, any_res, all_res = "", False, True
+    for k, nm in keys:
+        cells = ""
+        for n, sh, d in shares:
+            ev, trn, base = J(os.path.join(d, f"eval_{k}.json")), J(os.path.join(d, f"train_{k}.json")), J(os.path.join(d, "train_retrain.json"))
+            if ev and "multihop_edited" in ev:
+                any_res = True
+                c = f" · 비용 {round(100 * trn['examples'] / base['examples'])}%" if trn and base and k not in ("world",) else ""
+                cells += f'<td class="n"><b>{pct(ev["multihop_edited"])}%</b><span class="sm"> / 원래 답 {pct(ev.get("multihop_unedited"))}%{c}</span></td>'
+            else:
+                all_res = False
+                cells += '<td class="n">–</td>'
+        hl = ' class="hl"' if k == "ours" else ""
+        body += f"<tr{hl}><td class=\"nm2\">{tag(nm)}</td>{cells}</tr>"
+    st = "done" if all_res else ("run" if any_res or os.path.exists(os.path.join(LOG15, "train_e3000_world.log")) or os.path.exists(os.path.join(LOG15, "train_e6334_world.log")) else "plan")
+    html_ = f"""<section id="t-v1.2" class="tab" hidden>
+    <div class="card"><div class="vh"><span class="vbadge">v1.2</span> {chip(st)}</div><h2>바뀌는 사실이 많아지면</h2>
+      <p class="lead"><b>보고 싶은 것.</b> 외운 사실 가운데 바뀌는 몫이 26%, 49%, 62%로 늘 때, 조금씩 고치기(ours)가 언제까지 다시 외우기에 견줄 만하고 언제부터 다시 외우기가 나은가. 지난 FactConsolidation에서는 10%쯤에서는 고치기가, 절반쯤에서는 다시 외우기가 나았다.</p>
+      <p class="cond"><b>같은 조건.</b> v1.0과 같다. 편집 수마다 사례 묶음이 달라서 세상 사실 외우기부터 따로 한다. 숫자는 바뀐 답 사례의 여러 단계 정답률이고, 옆의 작은 글씨는 원래 답 사례의 정답률과 학습 비용(다시 외우기를 100%로)이다.</p></div>
+    <div class="card"><h2>결과</h2><div class="tw"><table><thead><tr><th>행</th>{head}</tr></thead><tbody>{body}</tbody></table></div>
+      <p class="note">판정하지 않고 적기만 한다. 편집 6,334개 설정은 원래 답 사례가 63개뿐이라 그 값은 흔들림이 크다.</p></div></section>"""
+    line = "편집 3,000개와 6,334개를 돌리는 중" if st == "run" else ("v1.0의 학습이 끝나는 대로 시작" if st == "plan" else "끝")
+    return html_, st, line
+
+
 def v13_criteria(rows):
     R = {r["key"]: r for r in rows}
     out = []
@@ -238,10 +268,11 @@ def page():
     o13, b13 = next(r for r in rows13 if r["key"] == "ours-read"), next(r for r in rows13 if r["key"] == "base-read")
     line13 = (f"(ours) 고치기 + 읽기 {o13['ed']}% 대 찾아 읽기만 {b13['ed']}%" if o13["ed"] is not None and b13["ed"] is not None
               else (f"찾아 읽기만 {b13['ed']}% (바뀐 답 사례). 외운 모델 쪽은 모델이 나오는 대로" if b13["ed"] is not None else "모델이 나오는 대로"))
+    v12, st12, line12 = v12_tab()
     VERS = [
         ("v1.0", "바뀐 사실을 어떻게 고치는 것이 나은가", "같은 학습 비용에서 (ours) 복습과 함께 고치기 대 (paper) MeMo식으로 전체를 다시 학습", v10_state_all, v10_line),
         ("v1.1", "MeMo가 실제로 쓰는 갱신 방식과", "(ours) 대 (paper) 바뀐 사실로 따로 학습한 모델을 원래 모델과 합치기 (MeMo, WikiBigEdit의 LoRA-Merge)", st11, line11),
-        ("v1.2", "바뀌는 양이 많아지면", "편집 100, 1,000, 3,000, 6,334개에서 (ours) 대 다시 외우기. 어디서부터 다시 외우기가 나은가", "plan", "v1.0이 끝나면 시작"),
+        ("v1.2", "바뀌는 양이 많아지면", "바뀌는 몫 26%, 49%, 62%(편집 1,000, 3,000, 6,334개)에서 (ours) 대 다시 외우기. 어디서부터 다시 외우기가 나은가", st12, line12),
         ("v1.3", "외운 모델이 저장소도 읽으면", "(ours) 외운 답만 대 (ours) 외운 모델이 문장 5개를 읽고 답함 대 (paper) 찾아 읽기만", st13, line13),
         ("v1.4", "실제 세상의 변경을 시점 순서대로", "WikiBigEdit의 2024년 Wikidata 변경을 여덟 시점에 차례로 넣으며 (ours) 대 (paper) 이어서 학습, 합치기, 찾아 읽기", "plan", "벤치마크 준비 전"),
     ]
@@ -276,8 +307,8 @@ def page():
     v13 = version_tab("v1.3", st13, "외운 모델이 저장소도 읽으면",
                       "학습 전 0.8B가 지금 유효한 사실 저장소를 찾아 읽기만 해도 높게 나왔다. 외운 모델이 같은 저장소를 읽으면 더 맞히는가. 고치지 않은 옛 기억은 읽기를 방해하는가.",
                       rows13, v13_criteria(rows13))
-    plans = v11 + v13
-    for v, q, c, s, r in [x for x in VERS[2:] if x[0] != "v1.3"]:
+    plans = v11 + v12 + v13
+    for v, q, c, s, r in [x for x in VERS[2:] if x[0] not in ("v1.2", "v1.3")]:
         plans += f"""<section id="t-{v}" class="tab" hidden><div class="card"><div class="vh"><span class="vbadge">{v}</span> {chip(s)}</div><h2>{E(q)}</h2>
           <p class="lead"><b>견줄 것.</b> {re.sub(r"\((ours|paper|mixed)\)", lambda m: f"<b class=\"tg tg-{m.group(1)}\">({m.group(1)})</b>", E(c))}</p><p><b>상태.</b> {E(r)}.</p></div></section>"""
     # ---- v0
@@ -342,6 +373,7 @@ tr.hl td { background:var(--accent-bg); } td.nm2 { min-width:260px; } td.vn a { 
 .bars .nm { font-size:13.5px; } .bars .v { font-weight:800; text-align:right; font-variant-numeric:tabular-nums; }
 .bar { position:relative; height:20px; background:var(--soft); border-radius:6px; overflow:hidden; } .bar .f { height:100%; background:var(--muted); border-radius:6px; } .bar .f.o { background:var(--accent); }
 .bar .na { position:absolute; left:8px; top:1px; font-size:12px; color:var(--muted); }
+.sm { font-weight:400; color:var(--muted); font-size:12px; }
 .crit { border-top:1px solid var(--line); padding:12px 0; } .crit:first-of-type { border-top:0; } .ct { font-size:15px; } .cv { margin-top:4px; } .cb { color:var(--muted); font-size:12.5px; margin-top:2px; }
 @media (max-width:640px) { .bars { grid-template-columns:minmax(0, 110px) minmax(0, 1fr) 52px; } .card { padding:18px 16px; } td.nm2 { min-width:200px; } }
 """

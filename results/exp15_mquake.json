@@ -55,5 +55,14 @@
    "failed": 0
   },
   "asker_cost_usd": 0.93537705
+ },
+ "_train": {
+  "world": {
+   "mode": "world",
+   "examples": 374418,
+   "sec": 3293,
+   "epochs": 6,
+   "seed": 0
+  }
  }
 }
