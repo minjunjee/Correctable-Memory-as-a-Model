@@ -130,7 +130,8 @@ def stage_gen(args):
         enc = tok([gen_prompt(tok, docs[p["a"]], docs[p["b"]], p["ents"], args.n) for p in part], return_tensors="pt", padding=True,
                   add_special_tokens=False).to("cuda")
         with torch.no_grad():
-            y = model.generate(**enc, max_new_tokens=args.max_new, do_sample=False, pad_token_id=tok.pad_token_id)
+            y = model.generate(**enc, max_new_tokens=args.max_new, do_sample=False, pad_token_id=tok.pad_token_id,
+                               eos_token_id=[tok.convert_tokens_to_ids("<|im_end|>"), tok.eos_token_id])   # 답이 끝나면 멈춘다
         for j, p in enumerate(part):
             rows.append({**p, "qa": parse(tok.decode(y[j, enc["input_ids"].shape[1]:], skip_special_tokens=True))})
         if (s // args.bs) % 5 == 0:

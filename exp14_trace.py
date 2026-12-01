@@ -4,7 +4,7 @@
   기억의 답 어디에든 최종 정답 문자열이 있었는가 (첫 물음에서 / 전체에서)
   있었을 때와 없었을 때 각각 정답 처리된 비율
 이 둘로, 점수 차이가 "기억이 답을 내놓지 못해서"인지 "내놓았는데 묻는 모델이 못 써서"인지를 가른다.
-사용: python exp14_trace.py <이름>_q<문항 수>_run<번호> ...   (runs/exp14/repro/<이름>/ 아래의 실행)
+사용: python exp14_trace.py <이름>_q<문항 수>_run<번호> ...   (runs/exp14/repro/<이름>/ 아래의 실행. 앞에 local:을 붙이면 repro_local 아래의 임시 채점)
 """
 import json, os, re, sys
 
@@ -16,8 +16,11 @@ RUN = os.path.join(ROOT, "runs", "exp14")
 
 
 def load(tag):
+    sub = "repro"
+    if tag.startswith("local:"):   # 채점 모델만 32B로 바꾼 임시 채점의 결과 (runs/exp14/repro_local)
+        sub, tag = "repro_local", tag[len("local:"):]
     name = re.match(r"(.+)_q\d+_run\d+$", tag).group(1)
-    base = os.path.join(RUN, "repro", name, tag)
+    base = os.path.join(RUN, sub, name, tag)
     tr = json.load(open(base + ".json", encoding="utf-8"))
     sm = json.load(open(base + "deepeval_summary.json", encoding="utf-8"))["logged_output"]
     ok = {r["input"]: float(r["score"]) >= 0.5 for r in sm}   # 질문 글로 맞춘다

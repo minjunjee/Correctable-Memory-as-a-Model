@@ -207,41 +207,44 @@ def stage_report(args):
                                              "hi": float(np.percentile(bs, 97.5)), "f1": float(np.mean([r["f1"] for r in rows])),
                                              "by_hop": {k: float(np.mean([r["hit"] for r in rows if r["hop"] == k])) for k in sorted({r["hop"] for r in rows})}}
     json.dump(res, open(os.path.join(ROOT, "results", "exp14_memo_musique.json"), "w"), indent=1)
-    # 논문과 같은 조건의 실행(run_memo_repro.sh)이 남긴 채점 요약을 모은다
-    rep, base = {}, os.path.join(RUN, "repro")
-    for name in sorted(os.listdir(base)) if os.path.isdir(base) else []:
-        for f in sorted(os.listdir(os.path.join(base, name))):
-            m = re.fullmatch(rf"{re.escape(name)}_q(\d+)_run(\d+)deepeval_summary\.json", f)
-            if not m:
-                continue
-            d = json.load(open(os.path.join(base, name, f)))
-            sm = d["summary"]
-            rep.setdefault(f"{name}_q{m.group(1)}", {"name": name, "n_questions": int(m.group(1)), "runs": {}})["runs"][m.group(2)] = {
-                "acc": sm["overall_accuracy"], "n": sm["total_evaluated"], "by_hop": {k: v["accuracy"] for k, v in sm["hop_accuracy"].items()},
-                "scores": {x["input"]: x["score"] for x in d.get("logged_output", [])}}   # 질문 글로 맞춘다. 문항 번호는 한 개가 겹쳐 나온다
-    for k, v in rep.items():
-        accs = [r["acc"] for r in v["runs"].values()]
-        v["mean"], v["std"] = float(np.mean(accs)), float(np.std(accs, ddof=1)) if len(accs) > 1 else None
-        print("재현", k, "반복", sorted(v["runs"]), "정답률", [round(100 * a, 2) for a in accs], "평균", round(100 * v["mean"], 2))
-    # 500문항 행을 MeMo 1.5B(1,000문항 실행에서 같은 문항만 뽑은 것)와 짝지어 견준다.
-    # 문항마다 반복들의 평균 점수를 내고, 문항을 다시 뽑는 bootstrap으로 차이의 95% 구간을 구한다.
-    ref = rep.get("memo15_q1000")
-    if ref:
-        rng = np.random.default_rng(0)
+    # 논문과 같은 조건의 실행이 남긴 채점 요약을 모은다. repro는 논문과 같은 채점(Gemini), repro_local은 채점 모델만 32B로 바꾼 임시 채점이다.
+    # 12월 1일 10:40 KST부터 OpenRouter의 잔액이 없어 Gemini 채점이 막혔고, 그 뒤의 행은 임시 채점만 있다.
+    for sub, ref_key, out_name, label in [("repro", "memo15_q1000", "exp14_repro.json", "Gemini 채점"),
+                                          ("repro_local", "memo15_q500", "exp14_repro_local.json", "32B 임시 채점")]:
+        rep, base = {}, os.path.join(RUN, sub)
+        for name in sorted(os.listdir(base)) if os.path.isdir(base) else []:
+            for f in sorted(os.listdir(os.path.join(base, name))):
+                m = re.fullmatch(rf"{re.escape(name)}_q(\d+)_run(\d+)deepeval_summary\.json", f)
+                if not m:
+                    continue
+                d = json.load(open(os.path.join(base, name, f)))
+                sm = d["summary"]
+                rep.setdefault(f"{name}_q{m.group(1)}", {"name": name, "n_questions": int(m.group(1)), "runs": {}})["runs"][m.group(2)] = {
+                    "acc": sm["overall_accuracy"], "n": sm["total_evaluated"], "by_hop": {k: v["accuracy"] for k, v in sm["hop_accuracy"].items()},
+                    "scores": {x["input"]: x["score"] for x in d.get("logged_output", [])}}   # 질문 글로 맞춘다. 문항 번호는 한 개가 겹쳐 나온다
         for k, v in rep.items():
-            if v["n_questions"] != 500:
-                continue
-            qs = sorted(set.intersection(*[set(r["scores"]) for r in v["runs"].values()], *[set(r["scores"]) for r in ref["runs"].values()]))
-            ours = np.array([[float(r["scores"][q]) >= 0.5 for q in qs] for r in v["runs"].values()], dtype=float)
-            memo = np.array([[float(r["scores"][q]) >= 0.5 for q in qs] for r in ref["runs"].values()], dtype=float)
-            d = ours.mean(0) - memo.mean(0)
-            bs = d[rng.integers(0, len(d), (10000, len(d)))].mean(1)
-            v["vs_memo15"] = {"n": len(qs), "ours": float(ours.mean()), "ours_runs": ours.mean(1).tolist(), "memo15": float(memo.mean()),
-                              "memo15_runs": memo.mean(1).tolist(), "diff": float(d.mean()),
-                              "lo": float(np.percentile(bs, 2.5)), "hi": float(np.percentile(bs, 97.5))}
-            print(f"   {k}: 같은 {len(qs)}문항에서 {100 * ours.mean():.1f} (반복별 {[round(100 * x, 1) for x in ours.mean(1)]}) 대 MeMo 1.5B {100 * memo.mean():.1f} "
-                  f"(반복별 {[round(100 * x, 1) for x in memo.mean(1)]}) | 차이 {100 * d.mean():+.1f} [{100 * np.percentile(bs, 2.5):+.1f}, {100 * np.percentile(bs, 97.5):+.1f}]")
-    json.dump(rep, open(os.path.join(ROOT, "results", "exp14_repro.json"), "w"), indent=1)
+            accs = [r["acc"] for r in v["runs"].values()]
+            v["mean"], v["std"] = float(np.mean(accs)), float(np.std(accs, ddof=1)) if len(accs) > 1 else None
+            print(label, k, "반복", sorted(v["runs"]), "정답률", [round(100 * a, 2) for a in accs], "평균", round(100 * v["mean"], 2))
+        # 500문항 행을 MeMo 1.5B의 같은 문항과 짝지어 견준다.
+        # 문항마다 반복들의 평균 점수를 내고, 문항을 다시 뽑는 bootstrap으로 차이의 95% 구간을 구한다.
+        ref = rep.get(ref_key)
+        if ref:
+            rng = np.random.default_rng(0)
+            for k, v in rep.items():
+                if v["n_questions"] != 500 or v is ref:
+                    continue
+                qs = sorted(set.intersection(*[set(r["scores"]) for r in v["runs"].values()], *[set(r["scores"]) for r in ref["runs"].values()]))
+                ours = np.array([[float(r["scores"][q]) >= 0.5 for q in qs] for r in v["runs"].values()], dtype=float)
+                memo = np.array([[float(r["scores"][q]) >= 0.5 for q in qs] for r in ref["runs"].values()], dtype=float)
+                d = ours.mean(0) - memo.mean(0)
+                bs = d[rng.integers(0, len(d), (10000, len(d)))].mean(1)
+                v["vs_memo15"] = {"n": len(qs), "ours": float(ours.mean()), "ours_runs": ours.mean(1).tolist(), "memo15": float(memo.mean()),
+                                  "memo15_runs": memo.mean(1).tolist(), "diff": float(d.mean()),
+                                  "lo": float(np.percentile(bs, 2.5)), "hi": float(np.percentile(bs, 97.5))}
+                print(f"   {k}: 같은 {len(qs)}문항에서 {100 * ours.mean():.1f} (반복별 {[round(100 * x, 1) for x in ours.mean(1)]}) 대 MeMo 1.5B {100 * memo.mean():.1f} "
+                      f"(반복별 {[round(100 * x, 1) for x in memo.mean(1)]}) | 차이 {100 * d.mean():+.1f} [{100 * np.percentile(bs, 2.5):+.1f}, {100 * np.percentile(bs, 97.5):+.1f}]")
+        json.dump(rep, open(os.path.join(ROOT, "results", out_name), "w"), indent=1)
     for k, v in res.items():
         print(k, f"{100 * v['acc']:.1f} [{100 * v['lo']:.1f}, {100 * v['hi']:.1f}]", "F1", round(v["f1"], 3), {a: round(100 * b, 1) for a, b in v["by_hop"].items()})
 

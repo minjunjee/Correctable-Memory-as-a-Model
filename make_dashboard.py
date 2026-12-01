@@ -283,25 +283,33 @@ def data():
                        "ours_read": "우리: 읽도록 학습한 0.8B가 문단을 찾아 읽고, 모르면 모른다고 함",
                        "memo08_all_store": "66만 쌍을 외운 0.8B + 문단을 찾아 읽는 0.8B"})
         mu["pairs"] = []
+        gem = {}
         for k, v in J("exp14_repro.json").items():
             if v["n_questions"] < 500:   # 20문항 시험은 싣지 않는다
                 continue
             runs = [p1(v["runs"][r]["acc"]) for r in sorted(v["runs"])]
             if v["n_questions"] == 500:
-                c = v.get("vs_memo15")
-                if c:
-                    mu["pairs"].append({"name": labels.get(v["name"], v["name"]), "runs": [p1(x) for x in c["ours_runs"]], "ours": p1(c["ours"]),
-                                        "memo": p1(c["memo15"]), "diff": p1(c["diff"]), "lo": p1(c["lo"]), "hi": p1(c["hi"]), "n": c["n"]})
+                if v.get("vs_memo15"):
+                    gem[v["name"]] = p1(v["vs_memo15"]["ours"])
+                    gem["memo15"] = p1(v["vs_memo15"]["memo15"])
                 continue
             mu["repro"].append({"name": labels.get(v["name"], v["name"]), "nq": v["n_questions"], "runs": runs, "mean": round(sum(runs) / len(runs), 1)})
-        mu["pairs"].sort(key=lambda r: -r["ours"])
+        if E("exp14_repro_local.json"):
+            loc = J("exp14_repro_local.json")
+            for k, v in loc.items():
+                runs = [p1(v["runs"][r]["acc"]) for r in sorted(v["runs"])]
+                c = v.get("vs_memo15")
+                mu["pairs"].append({"name": labels.get(v["name"], v["name"]), "runs": runs, "ours": round(sum(runs) / len(runs), 1), "ref": v["name"] == "memo15",
+                                    "diff": p1(c["diff"]) if c else None, "lo": p1(c["lo"]) if c else None, "hi": p1(c["hi"]) if c else None,
+                                    "gem": gem.get(v["name"])})
+            mu["pairs"].sort(key=lambda r: (not r["ref"], -r["ours"]))
     if E("exp14_trace.json"):
         tl = {"memo15": "MeMo가 공개한 기억 모델 (1.5B)", "ours_readfb": "우리: 읽는 0.8B + 13만 쌍을 외운 0.8B", "store08": "우리, 저장만: 문단을 찾아 학습 전의 0.8B가 읽음",
               "memo08_all": "우리 0.8B를 MeMo와 같은 66만 쌍으로 학습", "memo08_all_store": "66만 쌍을 외운 0.8B + 읽는 0.8B",
               "memo08_single": "우리 0.8B를 13만 쌍으로만 학습", "ours_read": "우리: 읽는 0.8B, 모르면 모른다고 함"}
         mu["trace"] = []
         for tag, v in J("exp14_trace.json").items():
-            nm, run = tag.rsplit("_q", 1)[0], tag.rsplit("_run", 1)[1]
+            nm, run = tag.replace("local:", "").rsplit("_q", 1)[0], tag.rsplit("_run", 1)[1]
             mu["trace"].append({"name": tl.get(nm, nm) + f", 반복 {run}", "acc": p1(v["acc"] / 100), "first": p1(v["gold_in_first"] / 100), "any": p1(v["gold_in_any"] / 100),
                                 "if_any": p1(v["acc_if_any"] / 100), "if_none": p1(v["acc_if_none"] / 100), "asks": round(v["asks"], 1)})
     if E("exp14_direct_dev.json"):
@@ -329,7 +337,8 @@ def data():
                       "사실 하나를 묻는 질문에서는 MeMo 62.5%, 우리(읽는 0.8B + 외운 0.8B) 61.0%로 같은 수준이다. "
                       "여러 사실을 이어야 하는 질문을 그대로 물으면 MeMo 36.6%, 우리 15% 안팎으로 MeMo가 크게 앞선다. "
                       "논문 조건의 같은 500문항에서 우리(읽는 0.8B + 13만 쌍을 외운 0.8B)는 34.4%, MeMo는 41.2%다. 차이 −6.8점 [−11.0, −2.7]로 MeMo가 높다. "
-                      "MeMo와 같은 66만 쌍을 0.8B에 외우게 한 행을 만드는 중", "exp14-memo-musique.md"])
+                      "저장만 한 행은 임시 채점으로 29.0%(MeMo 44.1%)다. 10시 40분부터 채점 계정의 잔액이 없어 그 뒤의 행은 32B로 임시 채점한다. "
+                      "MeMo와 같은 66만 쌍을 0.8B에 외우게 한 행이 돌고 있다", "exp14-memo-musique.md"])
     D["musique"] = mu
     D["next"] = ["많이 바뀔 때 결과가 seed마다 갈리는 까닭을 찾는다. 전체의 몇 %가 바뀌면 처음부터 다시 학습하는 쪽이 나은지 잰다",
                  "MuSiQue에서 MeMo와 같은 조건으로 견준다. 재현은 됐고(두 번 평균 41.25%, 논문 42.90), 우리 쪽 행을 같은 절차로 돌리는 중이다. 여러 사실을 잇는 질문을 시험 문항의 정보 없이 만들어 외우게 하는 방법이 다음 과제다",
@@ -624,7 +633,7 @@ function compare() {
     <p style="color:var(--ink2);font-size:13px;margin:14px 0 0;max-width:96ch">"상관없는 질문" 칸의 뜻이 다르다. WISE, MEMOIR, HoReN의 값은 상관없는 질문에 고치기 전과 같은 답을 내는 비율이라, 틀린 답이 그대로 틀려도 1이다. 우리 값은 바꾸지 않은 사실의 정답률이다. 또 위 논문들은 정답을 입력에 넣어 주고 다음 token을 맞히는지로 재고, 우리는 모델이 스스로 만든 답으로 잰다. 스스로 만든 답으로 재면 Llama-3-8B에 1,000개를 고친 뒤 AlphaEdit 0.19, WISE 0.04, GRACE 0.06이라는 보고가 있다(arXiv 2512.04753 Table 1).</p></div>`;
   const M = D.musique || {ours: [], repro: []};
   const trc = (M.trace || []).length ? `<h2 style="margin-top:20px">차이가 어디서 나는가: 기억이 답을 내놓았는가</h2>
-    <div class="sub">위 실행들의 기록에서, 기억이 한 답 어디에든 최종 정답이 글자로 나온 문항을 셌다. 같은 500문항이다. "나왔을 때 정답률"은 그런 문항 가운데 묻는 모델이 끝까지 맞힌 비율이다</div>
+    <div class="sub">위 실행들의 기록에서, 기억이 한 답 어디에든 최종 정답이 글자로 나온 문항을 셌다. 같은 500문항이다. "나왔을 때 정답률"은 그런 문항 가운데 묻는 모델이 끝까지 맞힌 비율이다. 정답률은 위 표와 같은 임시 채점(32B)의 값이다</div>
     <div class="tw"><table><thead><tr><th>기억 노릇을 하는 것</th><th>정답률</th><th>기억의 답에 정답이 나온 문항: 첫 물음에서</th><th>어느 물음에서든</th><th>나왔을 때 정답률</th><th>안 나왔을 때 정답률</th><th>문항당 물은 횟수</th></tr></thead><tbody>
     ${M.trace.map((r) => `<tr><td style="font-weight:600">${esc(r.name)}</td><td class="n">${r.acc}%</td><td class="n">${r.first}%</td><td class="n">${r.any}%</td><td class="n">${r.if_any}%</td><td class="n">${r.if_none}%</td><td class="n">${r.asks}</td></tr>`).join("")}
     </tbody></table></div>
@@ -635,10 +644,11 @@ function compare() {
     ${M.repro.map((r) => `<tr><td style="font-weight:600">${esc(r.name)}</td><td class="n">${r.nq.toLocaleString()}</td><td class="n">${r.runs.map((x) => x + "%").join(", ")}</td><td class="n">${r.mean}%</td></tr>`).join("")}
     </tbody></table></div>
     <h2 style="margin-top:20px">같은 500문항에서 MeMo 1.5B와</h2>
-    <div class="sub">위와 같은 평가 코드로, 1,000문항 가운데 짝수 번째 500문항만 돌렸다. "MeMo 1.5B" 칸은 위의 두 반복에서 같은 문항만 뽑아 평균한 값이다. 차이가 0보다 크면 우리 쪽이 높다. 구간은 문항을 다시 뽑아 구한 95% 구간이고, 0을 걸치면 어느 쪽이 높다고 말할 수 없다. 같은 것을 두 번 돌려도 4.5점이 달랐으므로 한 번만 돌린 행은 그만큼 흔들린다</div>
-    ${(M.pairs || []).length ? `<div class="tw"><table><thead><tr><th>기억 노릇을 하는 것</th><th>반복마다의 정답률</th><th>평균</th><th>MeMo 1.5B</th><th>차이</th><th>95% 구간</th></tr></thead><tbody>
-    ${M.pairs.map((r) => `<tr><td style="font-weight:600">${esc(r.name)}</td><td class="n">${r.runs.map((x) => x + "%").join(", ")}</td><td class="n">${r.ours}%</td><td class="n">${r.memo}%</td><td class="n">${r.diff > 0 ? "+" : ""}${r.diff}</td><td class="n">${r.lo > 0 ? "+" : ""}${r.lo} ~ ${r.hi > 0 ? "+" : ""}${r.hi}</td></tr>`).join("")}
-    </tbody></table></div>` : `<p style="font-size:13px;color:var(--ink2);margin:10px 0 0"><span class="chip part">도는 중</span> 우리 쪽 첫 행이 돌고 있다. 한 행에 50분쯤 걸린다. 첫 실행은 기억 서버가 중간에 멈춰서 버리고 다시 돌렸다.</p>`}
+    <div class="sub">위와 같은 평가 코드로, 1,000문항 가운데 짝수 번째 500문항만 돌렸다. 높을수록 좋다. "차이"는 MeMo 1.5B(두 반복의 평균)에서 뺀 값이고, 구간은 문항을 다시 뽑아 구한 95% 구간이다. 구간이 0을 걸치면 어느 쪽이 높다고 말할 수 없다. 같은 것을 두 번 돌려도 4.5점이 달랐으므로 한 번만 돌린 행은 그만큼 흔들린다</div>
+    <p style="font-size:13px;color:var(--ink2);margin:8px 0 10px;max-width:96ch"><span class="chip part">임시 채점</span> 10시 40분부터 채점에 쓰는 OpenRouter 계정의 잔액이 떨어져 Gemini로 채점할 수 없게 됐다. 그래서 이 표는 채점 모델만 Qwen2.5-32B로 바꿔 다시 채점한 값이다. 채점 지시문과 절차는 그대로다. Gemini 채점이 있는 세 실행으로 견주면 두 채점은 문항의 90~96%에서 같고, 32B 채점이 2.8~3.0점씩 높게 나온다. 마지막 칸이 Gemini로 채점한 값이다. 답 기록은 모두 저장해 두었으므로 잔액이 생기면 Gemini로 다시 채점한다</p>
+    ${(M.pairs || []).length ? `<div class="tw"><table><thead><tr><th>기억 노릇을 하는 것</th><th>반복마다의 정답률 (32B 채점)</th><th>평균</th><th>MeMo 1.5B와의 차이</th><th>95% 구간</th><th>Gemini 채점</th></tr></thead><tbody>
+    ${M.pairs.map((r) => `<tr${r.ref ? ' style="background:var(--accent-bg)"' : ""}><td style="font-weight:600">${esc(r.name)}</td><td class="n">${r.runs.map((x) => x + "%").join(", ")}</td><td class="n">${r.ours}%</td><td class="n">${r.diff == null ? "기준" : (r.diff > 0 ? "+" : "") + r.diff}</td><td class="n">${r.diff == null ? "" : (r.lo > 0 ? "+" : "") + r.lo + " ~ " + (r.hi > 0 ? "+" : "") + r.hi}</td><td class="n">${r.gem == null ? "아직 없음" : r.gem + "%"}</td></tr>`).join("")}
+    </tbody></table></div>` : `<p style="font-size:13px;color:var(--ink2);margin:10px 0 0"><span class="chip part">도는 중</span> 우리 쪽 첫 행이 돌고 있다.</p>`}
     <p style="font-size:13px;color:var(--ink2);margin:10px 0 0;max-width:96ch">우리 쪽 행은 시험 문항의 근거 묶음으로 만든 자료를 쓰지 않는다. 논문은 그 자료(문서를 엮은 53만 쌍)를 뺀 MeMo 1.5B가 24.17%라고 적었다. 같은 문항으로 잰 값은 아니다. 행은 한 줄씩 차례로 돌고 있어서 표가 늘어난다.</p>
     ${trc}` : `<p style="font-size:13px;color:var(--ink2);margin:14px 0 0"><span class="chip part">도는 중</span> 논문과 같은 조건(Qwen2.5-32B가 묻고 Gemini가 채점)으로 MeMo의 값을 다시 얻는 실행이 돌고 있다. 끝나면 여기에 표가 생긴다.</p>`;
   const dr = M.direct ? `<h2 style="margin-top:20px">여러 사실을 이어야 하는 질문을 그대로 물었을 때</h2>
