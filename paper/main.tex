@@ -91,16 +91,16 @@ Three findings stand out.
 First, an outdated memory cannot be repaired by reading.
 Given five retrieved sentences that contain the new fact, it still answers with the old value on 19.6\% of the changed hops, and the executive answers only 58.0\% of the edited questions; when the memory is the pretrained model, before any memorization, reading the same sentences, the executive answers 93.4\%.
 Second, the two cheap weight updates fail in opposite directions.
-Merging keeps the old values (2.4--5.3\% on edited questions), and fine-tuning on the changed facts alone erases unchanged ones (36.0\% on unedited questions).
-Third, fine-tuning on the changed facts while replaying questions about unchanged facts answers 97.4\% of both kinds of questions, as many as retraining from scratch (96.8\% and 98.0\%), at 28.5\% of its training FLOPs.
+Merging leaves the old values in place (2.4--5.3\% of edited questions at the two weights we tried), and fine-tuning on the changed facts alone leaves only 36.0\% of unedited questions correct.
+Third, fine-tuning on the changed facts while replaying question--answer pairs of unchanged facts reaches 97.4\% on edited and 97.4\% on unedited questions, as high as retraining from scratch (96.8\% and 98.0\%), at 28.5\% of its training FLOPs.
 \tbd{How this compares with continued training on the whole updated collection at the same FLOPs and data, and under which conditions (small budget, many changes, changes in batches) the two differ.}
 
 \note{6문단: 기여 목록. 목록은 심사자가 표를 보듯 훑는 자리라 ACL 관례대로 bullet로 쓴다. 기여를 ``방법''이 아니라 ``잰 것과 밝힌 것''으로 적는다. 방법의 새로움을 내세우면 replay와 같은 계열이라는 반박을 바로 받는다.}
 Our contributions are:
 \begin{itemize}
 \item A testbed for correcting a memory model: the memory memorizes a fact collection, part of the collection changes, and an LLM queries the updated memory over several hops; update strategies are compared at matched training FLOPs and data (\S\ref{sec:setting}, \S\ref{sec:setup}).
-\item Evidence that the memorized facts must be corrected in the weights: an outdated memory overrides retrieved new facts, and merging a separately trained model does not install them (\S\ref{sec:read}, \S\ref{sec:merge}).
-\item A matched-cost comparison in which correction with replay matches retraining at 28.5\% of its FLOPs, together with an analysis of how the result changes with the training budget, the share of facts that change, and corrections that arrive in batches (\S\ref{sec:main}--\S\ref{sec:batches}).
+\item Evidence that, in this setting, the memorized facts must be corrected in the weights: an outdated memory often answers with its old value even when the retrieved new fact is in its prompt, and linearly merging in a separately trained memory leaves the old values in place (\S\ref{sec:read}, \S\ref{sec:merge}).
+\item A comparison of weight updates in which correction with replay reaches the accuracy of retraining at 28.5\% of its FLOPs, a comparison with continued training on the whole updated collection at matched FLOPs and data, and an analysis of how both change with the training budget, the share of facts that change, and corrections that arrive in batches (\S\ref{sec:main}--\S\ref{sec:batches}).
 \end{itemize}
 
 \section{Setting: A Memory Model Whose Facts Change}
