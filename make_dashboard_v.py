@@ -751,6 +751,31 @@ def v3x_frontier():
       <p class="note">판정 (12월 2일 02:58 KST): 후보 A ~ D 모두 선보다 1점 넘게 위에 있지 않아 탈락이다. 고르게 다시 학습(MeMo식)은 선보다 아래에 있다. 복습 몫 0.75인 Mix-review가 같은 유지에서 새 답을 23점 더 얻는다.</p></div>"""
 
 
+def agree_point(name):
+    """규칙의 예측(preds_<이름>_dev_agree_m1, m2)에서 새 답, 유지, 옛 답을 센다. 학습 FLOPs와 예시는 그 기억의 것, 추론 FLOPs는 기억 혼자와 기억 + 읽기의 합."""
+    d = s17(name)
+    ps = [os.path.join(RUN17, "small", f"preds_{name}_dev_agree_m{m}.jsonl") for m in (1, 2)]
+    if not d or not all(os.path.exists(p) for p in ps):
+        return None
+    from exp17_hoh import whole
+    F = {}
+    for l in open(os.path.join(RUN17, "facts.jsonl")):
+        f = json.loads(l)
+        F[f["id"]] = f
+    arr, old = [], []
+    for m, p in zip((1, 2), ps):
+        P = [json.loads(l) for l in open(p)]
+        U = [x for x in P if F[x["id"]]["kind"] == "update" and F[x["id"]]["month"] == m]
+        S = [x for x in P if F[x["id"]]["kind"] == "update" and F[x["id"]]["month"] <= m]   # 옛 답은 다른 행처럼 지금까지 바뀐 사실 전체에서
+        arr.append(sum(whole(x["pred"], F[x["id"]]["a"]) for x in U) / len(U))
+        old.append(sum(whole(x["pred"], F[x["id"]]["a_old"]) and not whole(x["pred"], F[x["id"]]["a"]) for x in S) / len(S))
+    pend = [whole(x["pred"], F[x["id"]]["a_old"]) for x in P if F[x["id"]]["kind"] == "update" and F[x["id"]]["month"] > 2]
+    fill = [whole(x["pred"], F[x["id"]]["a"]) for x in P if F[x["id"]]["kind"] == "filler"]
+    a_, r_ = v3x_point(d, "dev"), v3x_point(d, "dev_read_append")
+    return (round(100 * sum(arr) / 2, 1), round(100 * (sum(pend) / len(pend) + sum(fill) / len(fill)) / 2, 1), round(100 * sum(old) / 2, 1),
+            a_[3], a_[4], (a_[5] or 0) + (r_[5] or 0))
+
+
 def v3x_reading():
     """v3.2 ~ v3.3: 고친 기억이 옛 문장이 남은 저장소에서 찾은 문장 5개를 읽고 답한다."""
     def rd(name):
@@ -780,6 +805,15 @@ def v3x_reading():
             ("(paper) Mix-review 기억 + 날짜 붙은 쪽지 읽기", (lambda d: v3x_point(d, "dev_read_append") if d else None)(s17("mix_s0.5_dated_readappend"))),
             ("(ours) 후보 F 기억 혼자 (문서 없이)", (lambda d: v3x_point(d, "dev") if d else None)(s17("conf_s0.5_dated_readappend"))),
             ("(ours) 후보 F 기억 + 날짜 붙은 쪽지 읽기: 후보 E의 학습 쪽지에도 날짜를 붙임", (lambda d: v3x_point(d, "dev_read_append") if d else None)(s17("conf_s0.5_dated_readappend"))),
+            ("(ours) 후보 G 기억 + 날짜 붙은 쪽지 읽기: F에 더해, 보통 읽기 예시에 다른 사실의 더 새 문장을 섞음", (lambda d: v3x_point(d, "dev_read_append") if d else None)(s17("confh_s0.5_dated_readappend"))),
+        ]),
+        ("v3.4 탐색: 학습은 그대로 두고, 기억 혼자의 답이 쪽지에 들어 있으면 그 답을, 아니면 기억 + 읽기의 답을 쓰는 규칙 (개발용 결과를 보고 만든 규칙이라 판정은 v3.5 시험용 질문으로)", [
+            ("(paper) 학습 전 0.8B + 지금 유효한 문장만 읽기 (지울 옛 문장을 안다고 가정한 참고값)", rd("current")),
+            ("(paper) Mix-review 복습 몫 0 기억 + 읽기", (lambda d: v3x_point(d, "dev_read_append") if d else None)(s17("mixr_rho0_s0.5_readappend"))),
+            ("(ours) 규칙 + Mix-review 기억", agree_point("mix_s0.5_readappend")),
+            ("(ours) 규칙 + 고르게 다시 학습한 기억", agree_point("uniform_s0.5_readappend")),
+            ("(ours) 규칙 + Mix-review 복습 몫 0 기억", agree_point("mixr_rho0_s0.5_readappend")),
+            ("(ours) 규칙 + 복습 없이 고친 기억", agree_point("ft_s0.5_readappend")),
         ]),
     ]
     rows = ""
@@ -796,7 +830,9 @@ def v3x_reading():
     return f"""<div class="card"><h2>v3.2 ~ v3.3 고친 기억이 옛 문장이 섞인 검색 결과를 읽고 지금 값을 가려내기 (작은 처음 기억, 예산 배수 0.5, 두 달, 개발용 질문)</h2>
       <div class="sub">실제 문서 저장소에서는 바뀐 문장을 지워야 할지 모를 때가 많다. 그래서 옛 근거 문장을 지우지 않고 새 근거 문장만 더한 저장소에서 BM25로 5개를 찾아 쪽지로 준다. 고친 기억은 새 값을 알기 때문에 쪽지 안의 옛 값과 새 값을 가려낼 수 있는지 본다. 학습 행끼리 예시 수가 같고 FLOPs는 0.5% 안에서 같다. 쪽지를 읽으면 질문당 추론 FLOPs가 약 4배가 되어 따로 적는다. 후보가 남으려면 새 답이 Mix-review 기억 + 읽기와 Mix-review 기억 혼자보다 모두 높고(질문을 짝지은 95% 구간이 0을 넘음), 유지가 Mix-review 기억 + 읽기보다 1점 넘게 낮지 않아야 한다(결과 전에 정함)</div>
       <div class="tw"><table class="rt"><thead><tr><th>방법</th><th>학습 FLOPs<br><span class="sm">두 달 합</span></th><th>학습 데이터<br><span class="sm">예시 수</span></th><th>추론 FLOPs<br><span class="sm">질문당</span></th><th>들어온 달의 새 답<br><span class="sm">높을수록 좋음</span></th><th>옛 답을 말함<br><span class="sm">낮을수록 좋음</span></th><th>다른 사실의 유지<br><span class="sm">2달 뒤, 높을수록 좋음</span></th></tr></thead><tbody>{rows}</tbody></table></div>
-      <p class="note">후보 E 판정 (12월 2일 03:08 KST): 탈락. 새 답은 Mix-review 기억 + 읽기보다 26점 높았지만(질문을 짝지은 95% 구간 +20.0 ~ +31.7), 유지가 8.4점 낮다. 유지를 잃은 질문의 절반은 기억 혼자서는 맞히는데 쪽지를 읽으면 다른 문장의 값을 골랐다. 섞인 쪽지 학습에서 정답이 늘 "기억이 아직 모르는 값"이라, "모르는 값을 고른다"는 지름길을 배운 것으로 본다. 후보 F는 날짜로 이 지름길을 대신할 단서를 준다.</p></div>"""
+      <p class="note">후보 E 판정 (12월 2일 03:08 KST): 탈락. 새 답은 Mix-review 기억 + 읽기보다 26점 높았지만(질문을 짝지은 95% 구간 +20.0 ~ +31.7), 유지가 8.4점 낮다. 유지를 잃은 질문의 절반은 기억 혼자서는 맞히는데 쪽지를 읽으면 다른 문장의 값을 골랐다. 섞인 쪽지 학습에서 정답이 늘 "기억이 아직 모르는 값"이라, "모르는 값을 고른다"는 지름길을 배운 것으로 본다. 후보 F는 날짜로 이 지름길을 대신할 단서를 준다.</p>
+      <p class="note">후보 F, G 판정 (12월 2일 03:19, 03:27 KST): 둘 다 탈락. 새 답은 86 ~ 87%로 학습 전 모델에 정답 문장 하나를 준 천장(78 ~ 81%)보다 높고 옛 답은 2% 아래로 거의 사라졌지만, 유지가 날짜 붙은 Mix-review + 읽기보다 4.5 ~ 5.8점 낮다. 날짜 붙은 행은 쪽지가 길어 학습 FLOPs가 날짜 없는 행보다 약 10% 많고, 날짜 붙은 행끼리는 0.5% 안에서 맞췄다. 섞인 쪽지로 학습하면 쪽지에서 질문에 맞는 문장을 고르는 정확도가 떨어져, 읽기 학습을 바꾸는 갈래는 멈췄다.</p>
+      <p class="note">v3.4 탐색 (개발용 결과를 본 뒤): 학습은 바꾸지 않고, 질문마다 기억에게 두 번 묻는다(문서 없이, 쪽지와 함께). 문서 없이 낸 답의 낱말이 쪽지에 모두 들어 있으면 그 답을 쓰고, 아니면 쪽지와 함께 낸 답을 쓴다. 복습 없이 고친 기억에 쓰면 새 답 83.7%, 유지 81.2%로, 지울 옛 문장을 안다고 가정한 학습 전 모델의 읽기(69.3%, 63.6%)보다도 높다. 복습 없이 고쳐 잊은 사실은 쪽지를 읽어 되찾기 때문으로 본다. 이 규칙은 개발용 질문을 보고 만들었으므로 정식 처음 기억, 여섯 달, 시험용 질문, seed 3개로 판정한다(v3.5, 기준은 결과 전에 적어 둠).</p></div>"""
 
 
 def v30_tab():
