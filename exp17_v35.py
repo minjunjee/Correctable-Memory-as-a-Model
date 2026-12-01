@@ -143,5 +143,49 @@ def stage_judge():
         print(d["label"], d["판정"], "기준1", d["기준1_새답이_모든_paper보다_높고_구간>0"], "기준2", d["기준2_맞바꿈선보다_1점넘게_위"], "선", d["선의_유지"], "유지 최고 paper 대비", d["유지가_가장_높은_paper"])
 
 
+def stage_rules9():
+    """v3.7: 0.8B 기억 혼자의 답과 9B 읽기의 답을 합친다."""
+    for mem in ("ft", "mix"):
+        for s in SEEDS:
+            if not have(mem, s):
+                continue
+            for rule in ("agree", "clashcal"):
+                if os.path.exists(os.path.join(R, f"preds_{name(mem, s)}_test_{rule}_r9B_m{M}.jsonl")):
+                    continue
+                subprocess.run([sys.executable, "exp17_agree.py", name(mem, s), "--full", "--split", "test", "--months", str(M), "--rule", rule,
+                                "--read_pfx", "read_append_r9B_test", "--out_tag", "_r9B"], check=False)
+
+
+def stage_judge9():
+    """v3.7 판정 (docs/exp17-hoh.md의 "v3.7 정식 판정 계획")."""
+    rows = {}
+    for pfx, kind, lab in [("read_append_r9B_test", "paper", "9B + 읽기 (옛 문장이 남은 저장소)"), ("read_append_dated_r9B_test", "paper", "9B + 날짜 붙은 쪽지 읽기"),
+                           ("read_current_r9B_test", "ref", "9B + 깨끗한 저장소 읽기 (참고)")]:
+        v = scores(pfx)
+        if v:
+            rows[pfx] = (kind, lab, v, 1)
+    for mem, lab in [("ft", "복습 없이 고친 0.8B 기억"), ("mix", "Mix-review 0.8B 기억")]:
+        for suf, kind, lab2 in [("test", "paper", "혼자"), ("test_clashcal_r9B", "paper", "ClashEval 보정 (기억 혼자와 9B 읽기)"), ("test_agree_r9B", "ours", "근거 확인 규칙 + 9B 읽기")]:
+            r = avg_seeds([scores(f"{name(mem, s)}_{suf}") for s in SEEDS if have(mem, s)])
+            if r:
+                rows[f"{mem}|{suf}"] = (kind, f"{lab} {lab2}", r[0], r[1])
+    out = {"rows": {k: {"tag": kind, "label": lab, "seeds": n, **summ(v)} for k, (kind, lab, v, n) in rows.items()}, "decisions": {}}
+    paper = {k: v for k, v in rows.items() if v[0] == "paper"}
+    base = rows.get("read_append_r9B_test")
+    for k, (kind, lab, v, n) in rows.items():
+        if kind != "ours":
+            continue
+        diffs = {pk: boot(v, pv[2]) for pk, pv in list(paper.items()) + [(rk, rv) for rk, rv in rows.items() if rv[0] == "ref"]}
+        c1 = all(diffs[pk]["new"][1] > 0 for pk in paper)
+        c2 = base is not None and diffs["read_append_r9B_test"]["ret"][0] >= -1
+        out["decisions"][k] = {"label": lab, "기준1_새답이_모든_paper보다_높고_구간>0": c1, "기준2_유지가_9B읽기보다_1점넘게_낮지않음": c2,
+                               "판정": "남음" if (c1 and c2) else "탈락", "차이": diffs}
+    json.dump(out, open(os.path.join(R, "v37_summary.json"), "w"), ensure_ascii=False, indent=1)
+    for k, r in out["rows"].items():
+        print(f"{r['tag']:5s} {r['label'][:52]:52s} seed {r['seeds']}  새 답 {r['new']:5.1f}  옛 답 {r['old']:5.1f}  유지 {r['ret']:5.1f}")
+    for k, d in out["decisions"].items():
+        print(d["label"], d["판정"], {pk: (x["new"], x["ret"]) for pk, x in d["차이"].items()})
+
+
 if __name__ == "__main__":
-    {"rules": stage_rules, "judge": stage_judge}[sys.argv[1]]()
+    {"rules": stage_rules, "judge": stage_judge, "rules9": stage_rules9, "judge9": stage_judge9}[sys.argv[1]]()
