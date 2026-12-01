@@ -319,16 +319,30 @@ class Mem:
         self.model.eval()
         ps = [prompt_for(self.tok, q, notes[i] if notes else []) for i, q in enumerate(qs)]
         out, fl = [None] * len(ps), 0
+        self.last_p = [None] * len(ps)   # v3.5: 답 토큰의 평균 확률 (ClashEval의 확률 비교 규칙에 쓴다)
+        stop = {self.end, self.tok.eos_token_id, self.pad}
         order = sorted(range(len(ps)), key=lambda i: len(ps[i]))
         for s in range(0, len(order), bs):
             ids = order[s:s + bs]
             enc = self.tok([ps[i] for i in ids], return_tensors="pt", padding=True, add_special_tokens=False).to("cuda")
+            lp = None
             with torch.no_grad(), torch.autocast("cuda", dtype=torch.bfloat16):
-                y = self.model.generate(**enc, max_new_tokens=24, do_sample=False, pad_token_id=self.pad, eos_token_id=[self.end, self.tok.eos_token_id])
+                try:
+                    r = self.model.generate(**enc, max_new_tokens=24, do_sample=False, pad_token_id=self.pad, eos_token_id=[self.end, self.tok.eos_token_id],
+                                            output_scores=True, return_dict_in_generate=True)
+                    y = r.sequences
+                    lp = self.model.compute_transition_scores(y, r.scores, normalize_logits=True).float().cpu()
+                except Exception as e:   # 확률을 못 구해도 답은 예전처럼 낸다
+                    print("확률 계산 실패, 답만 낸다:", repr(e)[:200], flush=True)
+                    y = self.model.generate(**enc, max_new_tokens=24, do_sample=False, pad_token_id=self.pad, eos_token_id=[self.end, self.tok.eos_token_id])
             for j, i in enumerate(ids):
                 g = y[j, enc["input_ids"].shape[1]:]
                 out[i] = self.tok.decode(g, skip_special_tokens=True).strip().split("\n")[0].strip()
                 fl += ex_flops(int(enc["attention_mask"][j].sum()) + len(g)) / 3
+                if lp is not None:
+                    gl = g.tolist()
+                    n = next((k for k, t in enumerate(gl) if t in stop), len(gl))
+                    self.last_p[i] = round(float(lp[j, :max(n, 1)].exp().mean()), 5)
         self.model.train()
         return out, fl
 
@@ -389,6 +403,7 @@ def evaluate(mem, facts, m, split, notes_fn=None):
     fill = [f for f in facts if f["kind"] == "filler" and f["split"] == "test"]
     ev = upd + fill
     ans, fl = mem.ask([f["q"] for f in ev], notes_fn([f["q"] for f in ev]) if notes_fn else None)
+    probs = getattr(mem, "last_p", [None] * len(ans))
     r = collections.defaultdict(list)
     for f, a in zip(ev, ans):
         if f["kind"] == "filler":
@@ -410,7 +425,7 @@ def evaluate(mem, facts, m, split, notes_fn=None):
     out = {k: round(float(np.mean(v)), 4) for k, v in r.items()}
     out["n"] = {k: len(v) for k, v in r.items() if not k.startswith("cohort")}
     out["eval_flops"] = fl
-    preds = [{"id": f["id"], "kind": f["kind"], "month": f["month"], "pred": a} for f, a in zip(ev, ans)]
+    preds = [{"id": f["id"], "kind": f["kind"], "month": f["month"], "pred": a, "p": p_} for f, a, p_ in zip(ev, ans, probs)]
     return out, preds
 
 
