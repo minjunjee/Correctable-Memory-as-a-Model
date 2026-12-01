@@ -67,6 +67,14 @@ V11_ROWS = [
 ]
 
 
+V13_ROWS = [
+    ("base-read", "(paper) 학습 전 0.8B가 지금 유효한 사실 저장소에서 문장 5개를 찾아 읽고 답함", "0", "찾아 읽기만"),
+    ("world-read", "(paper) 옛 사실을 외운 모델이 바뀐 저장소를 읽음 (고치지 않음)", "고치는 비용 0", "옛 기억 + 읽기"),
+    ("retrain-read", "(paper) 다시 외운 모델이 저장소를 읽음", "", "다시 외우기 + 읽기"),
+    ("ours-read", "(ours) 복습과 함께 고친 모델이 저장소를 읽음", "", "고치기 + 읽기"),
+]
+
+
 def v10_state(spec=None):
     spec = spec or V10_ROWS
     rows, tr = [], {}
@@ -148,6 +156,20 @@ def v10_criteria(rows):
     return out
 
 
+def v13_criteria(rows):
+    R = {r["key"]: r for r in rows}
+    out = []
+    p = paired("ours-read", "base-read", "edited")
+    out.append(("외우기가 찾아 읽기에 더하는 것이 있는가",
+                f"(ours) 고치기 + 읽기 {R['ours-read']['ed']}% 대 찾아 읽기만 {R['base-read']['ed']}%, 차이 {p[0]:+} (95% 구간 {p[1]:+} ~ {p[2]:+})" if p else "행이 다 끝나면 채워진다",
+                ("ok" if p[1] > 0 else "no") if p else "na", "바뀐 답 사례에서 (ours) 고치기 + 읽기가 높고 구간이 0을 넘으면 통과"))
+    p = paired("world-read", "base-read", "edited")
+    out.append(("고치지 않은 옛 기억이 읽기를 방해하는가",
+                f"옛 기억 + 읽기 {R['world-read']['ed']}% 대 찾아 읽기만 {R['base-read']['ed']}%, 차이 {p[0]:+} (95% 구간 {p[1]:+} ~ {p[2]:+})" if p else "행이 다 끝나면 채워진다",
+                ("ok" if p[2] < 0 else "no") if p else "na", "옛 기억 + 읽기가 낮고 구간이 0 아래면 방해한다고 본다"))
+    return out
+
+
 def v11_criteria(rows):
     R = {r["key"]: r for r in rows}
     best = max([k for k in ("merge_a0.25", "merge_a0.5") if R[k]["ed"] is not None], key=lambda k: R[k]["ed"], default=None)
@@ -211,11 +233,16 @@ def page():
     o11, b11 = next(r for r in rows11 if r["key"] == "ours"), [r for r in m11 if r["ed"] is not None]
     line11 = (f"(ours) {o11['ed']}% 대 합치기 {max(r['ed'] for r in b11)}% (바뀐 답 사례)" if o11["ed"] is not None and b11
               else ("다시 외우기가 끝나면 GPU 5에서 시작" if st11 == "plan" else "도는 중"))
+    rows13 = v10_state(V13_ROWS)
+    st13 = "done" if all(r["state"] == "done" for r in rows13) else ("run" if any(r["state"] in ("run", "done") for r in rows13 if r["key"] != "base-read") else "plan")
+    o13, b13 = next(r for r in rows13 if r["key"] == "ours-read"), next(r for r in rows13 if r["key"] == "base-read")
+    line13 = (f"(ours) 고치기 + 읽기 {o13['ed']}% 대 찾아 읽기만 {b13['ed']}%" if o13["ed"] is not None and b13["ed"] is not None
+              else (f"찾아 읽기만 {b13['ed']}% (바뀐 답 사례). 외운 모델 쪽은 모델이 나오는 대로" if b13["ed"] is not None else "모델이 나오는 대로"))
     VERS = [
         ("v1.0", "바뀐 사실을 어떻게 고치는 것이 나은가", "같은 학습 비용에서 (ours) 복습과 함께 고치기 대 (paper) MeMo식으로 전체를 다시 학습", v10_state_all, v10_line),
         ("v1.1", "MeMo가 실제로 쓰는 갱신 방식과", "(ours) 대 (paper) 바뀐 사실로 따로 학습한 모델을 원래 모델과 합치기 (MeMo, WikiBigEdit의 LoRA-Merge)", st11, line11),
         ("v1.2", "바뀌는 양이 많아지면", "편집 100, 1,000, 3,000, 6,334개에서 (ours) 대 다시 외우기. 어디서부터 다시 외우기가 나은가", "plan", "v1.0이 끝나면 시작"),
-        ("v1.3", "외운 모델이 저장소도 읽으면", "(ours) 외운 답만 대 (ours) 외운 모델이 문장 5개를 읽고 답함 대 (paper) 찾아 읽기만", "plan", "v1.0이 끝나면 시작"),
+        ("v1.3", "외운 모델이 저장소도 읽으면", "(ours) 외운 답만 대 (ours) 외운 모델이 문장 5개를 읽고 답함 대 (paper) 찾아 읽기만", st13, line13),
         ("v1.4", "실제 세상의 변경을 시점 순서대로", "WikiBigEdit의 2024년 Wikidata 변경을 여덟 시점에 차례로 넣으며 (ours) 대 (paper) 이어서 학습, 합치기, 찾아 읽기", "plan", "벤치마크 준비 전"),
     ]
     ex_box = """<div class="ex"><div class="exk">예시 (MQuAKE-Remastered의 한 사례)</div>
@@ -246,8 +273,11 @@ def page():
                       "MeMo는 새 문서가 들어오면 그 문서로 기억 모델을 따로 학습한 뒤 원래 모델과 합친다. 같은 일을 하면 우리 방법(복습과 함께 고치기)보다 나은가.",
                       rows11, v11_criteria(rows11))
     # ---- v1.1 ~ v1.4
-    plans = v11
-    for v, q, c, s, r in VERS[2:]:
+    v13 = version_tab("v1.3", st13, "외운 모델이 저장소도 읽으면",
+                      "학습 전 0.8B가 지금 유효한 사실 저장소를 찾아 읽기만 해도 높게 나왔다. 외운 모델이 같은 저장소를 읽으면 더 맞히는가. 고치지 않은 옛 기억은 읽기를 방해하는가.",
+                      rows13, v13_criteria(rows13))
+    plans = v11 + v13
+    for v, q, c, s, r in [x for x in VERS[2:] if x[0] != "v1.3"]:
         plans += f"""<section id="t-{v}" class="tab" hidden><div class="card"><div class="vh"><span class="vbadge">{v}</span> {chip(s)}</div><h2>{E(q)}</h2>
           <p class="lead"><b>견줄 것.</b> {re.sub(r"\((ours|paper|mixed)\)", lambda m: f"<b class=\"tg tg-{m.group(1)}\">({m.group(1)})</b>", E(c))}</p><p><b>상태.</b> {E(r)}.</p></div></section>"""
     # ---- v0
