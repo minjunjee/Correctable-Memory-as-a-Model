@@ -218,6 +218,8 @@ def stage_train(args):
             return closed(nt) + text_ex(nt) + read_ex(nt + has(kept_texts), nq) + rng.sample(oc, min(len(oc), 2 * nq)) + \
                 text_ex(rng.sample(has(kept_texts), min(len(has(kept_texts)), len(nt))))
         epochs = args.epochs_fix
+    elif args.mode == "editonly":   # v1.1: 학습 전 0.8B에서 바뀐 사실만 외운 모델. world와 합치는 데 쓴다 (MeMo가 새 문서를 넣는 방식)
+        build, epochs = (lambda: full(new_texts)), args.epochs
     elif args.mode == "samecost":   # ours와 같은 수의 예시를 F1 전체에서 고르게 뽑아 이어서 학습한다
         budget = json.load(open(os.path.join(RUN, "train_ours.json")))["examples"]
         def build():
@@ -406,6 +408,26 @@ def stage_eval(args):
     print("eval done", json.dumps(res, ensure_ascii=False), flush=True)
 
 
+def stage_merge(args):
+    """v1.1: world 모델과 editonly 모델의 weight를 섞는다. merge_a<알파> = (1-알파) * world + 알파 * editonly.
+    MeMo는 새 문서로 따로 학습한 기억 모델을 원래 모델과 합친다. WikiBigEdit의 LoRA-Merge는 알파 0.25로 섞는다."""
+    import torch
+    a = torch.load(os.path.join(CKPT, "world.pt"), map_location="cpu")
+    b = torch.load(os.path.join(CKPT, "editonly.pt"), map_location="cpu")
+    for alpha in args.alphas:
+        m = {k: ((1 - alpha) * a[k].float() + alpha * b[k].float()).to(torch.bfloat16) for k in a}
+        torch.save(m, os.path.join(CKPT, f"merge_a{alpha:g}.pt"))
+        print("merged", alpha, flush=True)
+    t = J_(os.path.join(RUN, "train_editonly.json"))
+    for alpha in args.alphas:
+        json.dump({"mode": f"merge_a{alpha:g}", "examples": t["examples"], "sec": t["sec"], "alpha": alpha},
+                  open(os.path.join(RUN, f"train_merge_a{alpha:g}.json"), "w"), indent=1)
+
+
+def J_(p):
+    return json.load(open(p, encoding="utf-8"))
+
+
 def stage_report(args):
     out = {}
     for f in sorted(os.listdir(RUN)):
@@ -423,7 +445,8 @@ def stage_report(args):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("stage", choices=["prep", "genqa", "train", "eval", "report"])
+    ap.add_argument("stage", choices=["prep", "genqa", "train", "merge", "eval", "report"])
+    ap.add_argument("--alphas", type=float, nargs="*", default=[0.25, 0.5])
     ap.add_argument("--edit_num", type=int, default=1000)
     ap.add_argument("--mode", default="world")
     ap.add_argument("--model", default="world")
@@ -438,4 +461,7 @@ if __name__ == "__main__":
     ap.add_argument("--lr", type=float, default=2e-5)
     ap.add_argument("--seed", type=int, default=0)
     args = ap.parse_args()
-    {"prep": stage_prep, "genqa": stage_genqa, "train": stage_train, "eval": stage_eval, "report": stage_report}[args.stage](args)
+    if args.edit_num != 1000:   # 편집 수가 다르면 사례 묶음이 달라서 따로 둔다 (v1.2)
+        RUN = os.path.join(RUN, f"e{args.edit_num}")
+        CKPT = os.path.join(CKPT, f"e{args.edit_num}")
+    {"prep": stage_prep, "genqa": stage_genqa, "train": stage_train, "merge": stage_merge, "eval": stage_eval, "report": stage_report}[args.stage](args)
