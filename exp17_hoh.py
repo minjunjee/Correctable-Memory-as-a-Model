@@ -125,6 +125,14 @@ def stage_prep(args):
 
 
 # ---------------------------------------------------------------- 9B 학습 질문 (답을 알려 줌)
+def qa_prompt_unaware(tok, fact, n=6):
+    """v3.18: 정답을 알려 주지 않는다. 9B가 문장의 서로 다른 사실을 골라 질문과 답을 쓴다."""
+    u = (f"Sentence: {fact}\n\n"
+         f"Write {n} questions, each about a different fact stated in the sentence, with its short answer copied exactly from the sentence. "
+         "Each question must name the subject explicitly, must be understandable without the sentence, and must not contain its answer.\n"
+         'Output one JSON object and nothing else, like {"qa": [{"q": "...", "a": "..."}, ...]}.')
+    return tok.apply_chat_template([{"role": "user", "content": u}], tokenize=False, add_generation_prompt=True, enable_thinking=False)
+
 def texts_and_answers(facts):
     items = {}
     for f in facts:
@@ -143,7 +151,7 @@ def stage_genqa(args):
     items = texts_and_answers(facts)
     texts = sorted(items)[args.shard::args.nshard]
     t0, qa = time.time(), {}
-    if SUF and os.path.exists(os.path.join(RUN0, "qa.jsonl")):   # 재현: 처음 표본에서 이미 만든 질문은 다시 쓴다 (바뀌지 않는 사실)
+    if SUF and not args.unaware and os.path.exists(os.path.join(RUN0, "qa.jsonl")):   # 재현: 처음 표본에서 이미 만든 질문은 다시 쓴다 (바뀌지 않는 사실)
         old = {r["text"]: r for r in jl(os.path.join(RUN0, "qa.jsonl")) if r["qs"]}
         qa = {t: old[t] for t in texts if t in old}
         print("genqa 다시 쓰는 문장", len(qa), "/", len(texts), flush=True)
@@ -156,10 +164,23 @@ def stage_genqa(args):
             break
         for s in range(0, len(todo), 960):   # 960개마다 진행을 찍는다
             part = todo[s:s + 960]
-            outs = gen_batches(tok, model, [qa_prompt_known(tok, t, items[t][0]) for t in part], 220, sample=attempt > 0)
+            if args.unaware:
+                outs = gen_batches(tok, model, [qa_prompt_unaware(tok, t) for t in part], 400, sample=attempt > 0)
+            else:
+                outs = gen_batches(tok, model, [qa_prompt_known(tok, t, items[t][0]) for t in part], 220, sample=attempt > 0)
             for t, o in zip(part, outs):
                 a, tq = items[t]
                 x, y = o.find("{"), o.rfind("}")
+                if args.unaware:   # v3.18: 9B가 고른 (질문, 답) 쌍. 답은 문장에 있어야 하고, 질문에 답이 없어야 하며, 시험 질문과 겹침 0.7 미만
+                    try:
+                        pairs = [(d["q"].strip(), d["a"].strip()) for d in json.loads(o[x:y + 1])["qa"] if isinstance(d, dict)]
+                    except Exception:
+                        continue
+                    pairs = [(q, aa) for q, aa in pairs if q and aa and len(aa) <= 60 and whole(t, aa) and not whole(q, aa) and jacc(q, tq) < 0.7]
+                    pairs = list(dict((q, aa) for q, aa in pairs).items())
+                    if len(pairs) >= 3:
+                        qa[t] = {"text": t, "a": pairs[0][1], "qs": [q for q, _ in pairs[:6]], "amap": dict(pairs[:6])}
+                    continue
                 try:
                     qs = json.loads(o[x:y + 1])["qs"]
                 except Exception:
@@ -220,8 +241,12 @@ class Mem:
 
     def closed1(self, t, q):
         if (t, q) not in self.cache:
-            self.cache[(t, q)] = self.qa_ex(prompt_for(self.tok, q, []), self.qa[t]["a"])
+            self.cache[(t, q)] = self.qa_ex(prompt_for(self.tok, q, []), self.ans(t, q))
         return self.cache[(t, q)]
+
+    def ans(self, t, q):
+        """v3.18: 정답을 모르고 만든 학습 질문은 질문마다 답이 다르다 (amap). 없으면 문장의 답 하나."""
+        return self.qa[t].get("amap", {}).get(q, self.qa[t]["a"])
 
     def closed(self, ts):
         return [self.closed1(t, q) for t in ts for q in self.qa[t]["qs"]]
@@ -258,14 +283,16 @@ class Mem:
             if h != t and h not in ls:
                 ls[1] = h
         rng.shuffle(ls)
-        return self.qa_ex(prompt_for(self.tok, rng.choice(self.qa[t]["qs"]), [self.render(x) for x in ls]), self.qa[t]["a"])
+        q = rng.choice(self.qa[t]["qs"])
+        return self.qa_ex(prompt_for(self.tok, q, [self.render(x) for x in ls]), self.ans(t, q))
 
     def read_conflict(self, t, old_ev, pool):
         """후보 E: 새 근거 문장과 옛 근거 문장이 함께 든 쪽지를 주고 새 값으로 답하게 하는 읽기 예시."""
         rng = self.rng
         ls = [t, old_ev] + rng.sample(pool, rng.choice([0, 2]))
         rng.shuffle(ls)
-        return self.qa_ex(prompt_for(self.tok, rng.choice(self.qa[t]["qs"]), [self.render(x) for x in ls]), self.qa[t]["a"])
+        q = rng.choice(self.qa[t]["qs"])
+        return self.qa_ex(prompt_for(self.tok, q, [self.render(x) for x in ls]), self.ans(t, q))
 
     def full(self, ts):
         ts = self.has(ts)
@@ -720,6 +747,7 @@ if __name__ == "__main__":
     ap.add_argument("--read_splits", default="dev,test")
     ap.add_argument("--qx_pfx", default=None)
     ap.add_argument("--resample", action="store_true")
+    ap.add_argument("--unaware", action="store_true")   # v3.18: genqa에서 정답을 알려 주지 않는다
     ap.add_argument("--retriever", default="bm25", choices=["bm25", "dense"])   # v3.14   # v3.13: prep에서 겹치지 않는 새 바뀐 사실 표본   # v3.12: 검색어에 덧붙일 기억 예측의 이름 (예: ft_s0.5_m6_readappend)   # read 단계에서 잴 묶음. 로그에는 dev 값만 찍는다
     ap.add_argument("--name", default="")
     ap.add_argument("--shard", type=int, default=0)
