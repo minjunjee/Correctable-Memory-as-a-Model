@@ -46,7 +46,7 @@ branch `minjunjee/paper-draft`. 실험 checkout(`minjunjee/wake-write-check`)과
 - 6.2(기억이 무엇이 바뀌었는지 스스로 아는가)를 MQuAKE에서 다시 잴지. GPU 없이는 못 하고, 한 번의 forward로 끝난다.
 - 부록 D(MuSiQue에서 MeMo와 견줌)에 어느 채점(Gemini, 32B, Claude Haiku)의 숫자를 쓸지.
 
-출처를 다시 확인할 것(본문의 `\inote`): MeMo Table 2(48.3, 42.2)와 Table 6(26.85, 15.81), MQuAKE의 MEMIT 5.4, TemporalWiki의 결론, 2026년 preprint 넷의 실험 범위, Contract Memory Compiler의 MQuAKE-MemStream이 우리 설정과 겹치는지.
+출처 확인: 12월 1일 23시대에 agent가 원문을 읽어 모두 확인했다. MQuAKE의 MEMIT 수치 하나가 틀려 고쳤다(`critique/03_full_response.md` 끝).
 
 ## 주장이 바뀐 곳 (12월 1일 23:00 KST)
 

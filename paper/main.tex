@@ -80,7 +80,7 @@ Memory-as-a-Model \citep[MeMo;][]{memo} gives this knowledge its own model.
 A small language model, the \emph{memory}, is fine-tuned until it has memorized a document collection.
 A larger frozen LLM, the \emph{executive}, answers a user's question by sending the memory short sub-questions in natural language and reading its short answers.
 The memory plays the role a retriever plays in retrieval-augmented generation, except that it returns answers instead of passages, and it can be trained on a private collection without touching the executive.
-With a 14B memory queried by Qwen2.5-32B, MeMo answers 48.3\% of MuSiQue questions, against 42.2\% for HippoRAG~2 \citep{memo,gutierrez2025hipporag2}.\inote{이 두 숫자는 조사 agent가 MeMo 논문 Table 2에서 읽은 값이다(docs/prior-numbers.md). 내가 표를 다시 열어 확인하지는 않았다. 제출 전에 확인한다.}
+With a 14B memory queried by Qwen2.5-32B, MeMo answers 48.3\% of MuSiQue questions, against 42.2\% for HippoRAG~2 run with the same executive \citep{memo,gutierrez2025hipporag2}.
 
 \note{2문단: 문제를 예 하나로 보인다. ``사실이 바뀐다''를 추상적으로 말하지 않고, 두 단계 질문에서 한 단계만 바뀌어도 최종 답이 바뀌고, 옛것을 외운 기억은 첫 물음부터 틀린다는 것을 보인다. 이 예가 1절의 나머지와 3절, 그림 1에서 계속 쓰이므로 여기서 사실 두 개와 답 두 개를 정확히 적는다. MQuAKE의 편집이 반사실이라는 것은 독자가 ``그건 사실이 아닌데''라고 멈추지 않게 각주로 바로 밝힌다.}
 A memory kept in weights has a cost that a retriever does not have: when a document changes, the old version is still in the weights.
@@ -95,9 +95,9 @@ Three update strategies are natural candidates, and each has a limitation.
 Retraining the memory on the updated collection is correct by construction, but it repeats the full cost of memorization every time something changes.
 Letting the memory read the updated documents, as retrieval-augmented systems do, costs no training; however, a language model that holds a fact in its weights often keeps answering from its weights when the context says otherwise \citep{longpre2021conflicts,xie2024conflicts}.
 Training a separate model on the changed documents and merging it into the memory, which is how MeMo adds new documents, is cheap; however, averaging two sets of weights need not keep the facts that either set memorized.
-MeMo itself evaluates only the addition of disjoint corpora and names changing corpora as future work \citep{memo}.
-Knowledge editing methods \citep{rome,memit,grace,wise} address a related but different situation: they edit a general pretrained model, and most evaluations ask about one edited fact at a time; on MQuAKE, MEMIT answers 5.4\% of the multi-hop questions after all 3,000 edits of its counterfactual set are applied to GPT-J \citep{mquake}.\inote{5.4는 조사 agent가 MQuAKE 원 논문(arXiv v3)에서 읽은 값이다. 내가 표를 다시 열지 않았다. 그 뒤의 weight 편집(LyapLock 12.27, NAS 17.46)도 20\% 아래라는 문장을 넣으려면 두 논문을 bib에 더한다.}
-Passing the documents to the executive would sidestep the problem only by giving up the memory model, whose purpose is that the executive does not read the collection: the collection stays with a small model trained by its owner, and the executive's input does not grow with retrieved text.\inote{비평 2: 이 문장이 순환 논리로 읽힌다는 지적을 받고, 기억 모델을 쓰는 이유를 구체적으로 적었다. MeMo README는 ``constant inference cost, MEM's parameters do not grow with the corpus''를 장점으로 든다. 논문 본문에서 같은 주장을 확인하면 인용을 붙인다.}
+MeMo itself evaluates only the addition of disjoint corpora and names extensions to dynamic corpora as future work \citep{memo}.
+Knowledge editing methods \citep{rome,memit,grace,wise} address a related but different situation: they edit a general pretrained model, and most evaluations ask about one edited fact at a time; on MQuAKE, MEMIT applied to GPT-J answers 1.8\% of the multi-hop questions once the edits of 3,000 cases are applied together \citep{mquake}.\inote{원문 확인(12월 1일 23시대, agent가 EMNLP 2023 PDF Table 5를 읽음): k=3000에서 1.8. 앞서 적었던 5.4는 2024년 arXiv v3에서 부분집합을 고친 뒤의 값이다. 인용하는 판이 EMNLP 2023이라 1.8로 바꿨다.}
+Passing the documents to the executive would sidestep the problem only by giving up the memory model, whose purpose is that the executive does not read the collection: the executive receives short answers whose length does not depend on the size of the collection, instead of retrieved passages that lengthen its input as the collection grows \citep{memo}.
 To our knowledge, no study has compared ways of correcting a memory model at the same training cost, with an LLM querying the memory over several hops.
 
 \note{4문단: 우리가 한 일. 벤치마크, 숫자 셋(외운 사실, 바뀐 사실, 시험 사례 두 종류), 묻는 모델, 비용을 재는 방법을 한 문단에. 결과는 다음 문단으로 미룬다. 설정과 결과를 한 문단에 섞으면 결과 숫자가 어떤 조건의 숫자인지 흐려진다.}
@@ -243,7 +243,7 @@ Each epoch contains those $n$ closed-book examples and one text example per new 
 We train for four epochs, which costs 28.5\% of retraining in FLOPs (Table~\ref{tab:methods}).
 
 \note{2문단: 이 방법이 새롭지 않다는 것을 우리가 먼저 말한다. experience replay와 같은 계열임을 밝히고, 이 논문이 묻는 것은 방법이 아니라 ``기억 모델의 정정에 무엇이 필요한가''라는 것을 다시 묶는다. 이렇게 먼저 밝혀야 심사자가 새로움을 방법에서 찾다가 실망하지 않는다.}
-This is experience replay \citep{rolnick2019replay} applied to a memory model; in continual knowledge learning the same recipe, training on new data mixed with old data, is known as Mix-Review \citep{he2021mixreview} and serves as a baseline \citep{jang2022ckl,jang2022temporalwiki}.
+This is experience replay \citep{rolnick2019replay} applied to a memory model; in continual knowledge learning the same recipe, training on new data mixed with old data, is known as Mix-Review \citep{he2021mixreview} and serves as a baseline in TemporalWiki \citep{jang2022temporalwiki}, where the old data come from the original training set.
 We do not claim it as a new learning algorithm.
 What we study is whether it suffices for correcting memorized facts, and how it compares with the alternatives above at the same cost.
 
@@ -487,8 +487,8 @@ Multi-hop differences of one or two points between corrected memories therefore 
 MeMo \citep{memo} trains a memory model on questions generated from a corpus and lets a frozen LLM query it; it adds corpora by merging and leaves changing corpora open.
 Other work stores knowledge in dedicated parameters, such as memory layers \citep{berges2024memorylayers} or document-specific parameters in parametric RAG \citep{su2025parametricrag}, or teaches a model a small corpus through synthetic data \citep{yang2025entigraph}.
 Studies of knowledge acquisition show that a model learns a fact so that it can be recalled under new phrasings only when it sees the fact in several forms \citep{allenzhu2024physics31,jiang2024preinstruct,chang2024acquire}, which our memorization recipe follows.
-Recent preprints consolidate recent experience into weights: in sleep-like phases that distill and rehearse self-generated data \citep{behrouz2026}, with a test--retest rule for what to consolidate \citep{evaf}, from episodic to parametric memory over task streams \citep{unimem}, or instantly in weight space \citep{clam}.\inote{네 논문의 내용은 서지 확인 agent가 읽은 제목과 초록 수준이다. ``이미 굳힌 값을 덮어쓰는 실험이 없다''는 다음 문장은 11월 30일 문헌 조사에서 읽은 범위의 판단이고, 네 논문 본문을 다 읽고 확인해야 한다.}
-To our knowledge none of them evaluates overwriting a value that has already been consolidated.
+Recent preprints consolidate recent experience into weights: in sleep-like phases that distill and rehearse self-generated data \citep{behrouz2026}, with a test--retest rule for what to consolidate \citep{evaf}, from episodic to parametric memory over task streams \citep{unimem}, or instantly in weight space \citep{clam}.
+The first three add new information or tasks and never revise a consolidated fact; CLAM reports knowledge-update questions from LongMemEval but does not isolate whether an old value is overwritten in the weights.
 We study what these systems have not measured: correcting facts after they have been memorized.
 
 \paragraph{Knowledge editing.}
@@ -500,8 +500,9 @@ A memory model is different: everything it memorized came from a collection the 
 
 \paragraph{Continual learning and replay.}
 Training on new data erases old knowledge \citep{mccloskey1989,kirkpatrick2017ewc}, and rehearsing stored old examples is a simple and strong remedy \citep{rolnick2019replay}.
-For language models, continual knowledge learning studies how to add new and updated facts while keeping old ones \citep{jang2022ckl}, and TemporalWiki \citep{jang2022temporalwiki} found that training on the differences between Wikipedia snapshots matches training on whole snapshots at a fraction of the cost, measured by perplexity on changed and unchanged articles.
-We find the analogous result for a memory model queried by an LLM, and we add the comparison with retrieval and merging at matched cost.\inote{TemporalWiki의 결론(``차이만 학습해도 전체 snapshot과 비슷하거나 낫고 12배 싸다'')은 내 기억에 의존한 것이다. 논문을 열어 확인한다.}
+For language models, continual knowledge learning studies how to add new and updated facts while keeping old ones \citep{jang2022ckl}.
+TemporalWiki \citep{jang2022temporalwiki} found that continual learning on the differences between Wikipedia snapshots reaches similar or better perplexity than training on whole snapshots, with K-Adapter about 12 times cheaper, while plain training on the differences forgets unchanged knowledge; Mix-Review, which mixes in data from the original training set, is one of its baselines.
+We find the analogous result for a memory model queried by an LLM, and we add the comparison with retrieval and merging at matched cost.
 
 \paragraph{Conflicts between context and weights.}
 When a retrieved passage contradicts what a model memorized, models often answer from memory \citep{longpre2021conflicts}; larger LLMs follow coherent counter-evidence more readily but still favor evidence consistent with their memory \citep{xie2024conflicts}.
@@ -509,11 +510,11 @@ Section~\ref{sec:read} measures this conflict in a memory model, where it decide
 
 \paragraph{Model merging.}
 Averaging weights can combine fine-tuned models \citep{wortsman2022soups,ilharco2023taskarith,yadav2023ties}, and MeMo uses it to combine memories of different corpora.
-MeMo's own results show merging losing accuracy against training on the union, from 26.85 to 15.81 on NarrativeQA with the best of its merging methods \citep{memo}; we find that for changed facts it fails more completely, because the two memories disagree.\inote{26.85와 15.81은 조사 agent가 MeMo Table 6에서 읽은 값. 확인 필요.}
+MeMo's own results show merging losing accuracy against training on the union, from 26.85 to 15.81 on NarrativeQA with the best of fourteen merging settings, TIES \citep{memo}; we find that for changed facts linear merging fails more completely, because the two memories disagree.
 
 \paragraph{Benchmarks for memory updates.}
 MemoryAgentBench \citep{memoryagentbench} tests whether agents follow the latest value of a fact (FactConsolidation), but many of its multi-hop answers cannot be reached by following the latest values \citep{unreachablegold2026}, which is one reason we use MQuAKE-Remastered (Appendix~\ref{app:earlier}).
-Contract Memory Compiler \citep{cmc2026} derives a streaming benchmark, MQuAKE-MemStream, from MQuAKE-Remastered and resolves conflicting facts in a memory outside the model before answering multi-hop questions; we instead correct the memory model's weights and keep the benchmark's official splits.\inote{CMC가 바깥 기억(non-parametric)이라는 것은 제목과 초록에서 읽은 판단이다. MQuAKE-MemStream이 우리 설정과 얼마나 겹치는지(편집이 흐름으로 들어오는지) 논문을 열어 확인한다. 겹치면 5.6절에 그 벤치마크를 쓸지도 정한다.}
+Contract Memory Compiler \citep{cmc2026} builds a stream from 800 two-hop cases of MQuAKE-Remastered, in which the old facts and then the new ones arrive as text, and resolves the conflicts in an external graph that a frozen reader queries; we instead correct the memory model's weights and keep the benchmark's official splits.
 
 \section{Conclusion}
 \note{abstract의 약속을 결과로 다시 묶고, 다음에 할 일 하나(비싼 쪽의 문제: 바뀌는 몫이 클 때나 나눠 들어올 때)를 말한다. 새 주장을 꺼내지 않는다.}
