@@ -715,6 +715,27 @@ def v30_tab():
             reads += f'<tr><td class="nm2">{tag(lab)}</td><td class="n">0 (질문마다 추론이 늘어남)</td><td class="n">0</td><td class="n big2">{pc(mean("sofar_new"))}</td><td class="n">{pc(mean("sofar_outdated"))}</td><td class="n">{pc(mean("pending_old"))}</td><td class="n">{pc(mean("filler"))}</td><td>{chip("done")}</td></tr>'
     prog_html = ("<div class=\"card\"><h2>진행 상황</h2><div class=\"tw\"><table><tbody>" + "".join(f"<tr><td>{E(a)}</td><td>{E(b)}</td></tr>" for a, b in prog) + "</tbody></table></div></div>") if prog else ""
     st = "run" if prog else "plan"
+    # v3.1: 배수 0.5에서 기준선과 우리 후보 (작은 처음 기억, 두 달, 개발용)
+    v31 = ""
+    for m, lab in [("mix", "(paper) Mix-review"), ("uniform", "(paper) 고르게 다시 학습 (MeMo식)"), ("ft", "(paper) 복습 없이 고치기"),
+                   ("nbr", "(ours) 후보 A: 간섭받을 사실을 먼저 복습 (복습 몫의 절반을 이번 달 문장과 비슷한 사실에)"),
+                   ("adapt", "(ours) 후보 B: 모르는 것에 더 쓰기 (앞 절반 학습 뒤 물어보고, 뒤 절반은 아직 틀리는 사실에)")]:
+        d = J(os.path.join(RUN17, "small", f"stream_{m}_s0.5_seed0.json"))
+        lg = os.path.exists(os.path.join(L17, f"v31_{m}_s0.5.log")) or m == "mix"
+        if not d:
+            v31 += f'<tr><td class="nm2">{tag(lab)}</td><td colspan="5" class="sm">–</td><td>{chip("run" if lg else "wait")}</td></tr>'
+            continue
+        pm = d["per_month"]
+        arr = sum(r["dev"].get("arrival_new", 0) for r in pm) / len(pm)
+        f_ = sum(r["flops"] + r.get("probe_flops", 0) for r in pm)
+        e_ = sum(r["examples"] for r in pm)
+        last_ = pm[-1]["dev"]
+        hl = ' class="hl"' if lab.startswith("(ours)") else ""
+        v31 += (f'<tr{hl}><td class="nm2">{tag(lab)}</td><td class="n">{fl(f_)}</td><td class="n">{e_:,}</td><td class="n big2">{pc(arr)}</td>'
+                f'<td class="n">{pc(last_.get("pending_old"))}</td><td class="n">{pc(last_.get("filler"))}</td><td>{chip("done")}</td></tr>')
+    v31_html = f"""<div class="card"><h2>v3.1 우리 방법의 후보 (작은 처음 기억, 예산 배수 0.5, 처음 두 달, 개발용 질문)</h2>
+      <div class="sub">모든 행의 학습 예시 수가 같고 FLOPs는 0.5% 안에서 같다(후보 B는 물어보는 추론 FLOPs까지 넣어 맞춘다). 후보가 남으려면 들어온 달의 새 답이 Mix-review보다 높고 두 유지가 1점 넘게 낮지 않거나, 유지가 높고 새 답이 1점 넘게 낮지 않아야 한다(결과 전에 정함). 남은 후보만 정식 처음 기억, 여섯 달, 시험용 질문, seed 3개로 판정한다</div>
+      <div class="tw"><table class="rt"><thead><tr><th>방법</th><th>학습 FLOPs<br><span class="sm">두 달 합</span></th><th>학습 데이터<br><span class="sm">예시 수</span></th><th>들어온 달의 새 답<br><span class="sm">두 달 평균</span></th><th>아직 안 바뀐 사실의 옛 값<br><span class="sm">2달 뒤</span></th><th>바뀌지 않은 사실<br><span class="sm">2달 뒤</span></th><th>상태</th></tr></thead><tbody>{v31}</tbody></table></div></div>"""
     html_ = f"""<section id="t-v3.0" class="tab" hidden>
     <div class="card"><div class="vh"><span class="vbadge">v3.0</span> {chip(st)}</div><h2>실제 Wikipedia 변경이 달마다 들어올 때 (HoH-QA)</h2>
       <p class="lead"><b>보고 싶은 것.</b> 먼저 이 무대에 방법을 가를 여지가 있는지 본다(문 열기 조건). 있으면 기준선끼리 견줘 우리 방법이 넘을 기준선을 정하고, 그다음 우리 방법의 후보를 하나씩 더한다.</p>
@@ -722,8 +743,10 @@ def v30_tab():
       <p class="cond"><b>같은 조건.</b> 기억 모델 Qwen3.5-0.8B. 사실 문장은 HoH의 실제 Wikipedia 근거 문장이다. 바뀌는 사실은 2024년 7 ~ 12월 달마다 300개(개발용 150, 시험용 150), 바뀌지 않는 사실은 1만 개. 비교하는 행끼리 예시의 종류별 개수가 같고 FLOPs가 0.5% 안에서 같다. 채점은 낱말 단위. 학습 전 0.8B는 옛 답도 새 답도 2% 안팎만 알고, 정답 근거 문장을 주면 80%를 맞힌다(천장). 설계: <code>docs/exp17-hoh.md</code>.</p></div>
     {prog_html}
     <div class="card"><h2>문 열기 조건: 작은 처음 기억, 처음 두 달, 개발용 질문</h2><div class="sub">들어온 달의 새 답 정답률(1달 / 2달). 천장의 5점 안에 붙으면 이 무대에서는 견주지 않는다. 천장의 60 ~ 85%에 드는 예산 배수를 본 실험의 예산으로 고른다{f'. 지금 천장(정답 문장 읽기)은 {round(100 * ceil, 1)}%' if ceil else ''}</div>
-      <div class="tw"><table class="rt"><thead><tr><th>방법</th><th>학습 FLOPs<br><span class="sm">두 달 합</span></th><th>학습 데이터<br><span class="sm">예시 수</span></th><th>들어온 달의 새 답<br><span class="sm">1달 / 2달</span></th><th>옛 답이 남음</th><th>아직 안 바뀐 사실의 옛 값</th><th>바뀌지 않은 사실</th><th>상태</th></tr></thead><tbody>{rows}{reads}</tbody></table></div></div></section>"""
-    return html_, st, ("문 열기 조건을 보는 중" if st == "run" else "준비 중")
+      <div class="tw"><table class="rt"><thead><tr><th>방법</th><th>학습 FLOPs<br><span class="sm">두 달 합</span></th><th>학습 데이터<br><span class="sm">예시 수</span></th><th>들어온 달의 새 답<br><span class="sm">1달 / 2달</span></th><th>옛 답이 남음</th><th>아직 안 바뀐 사실의 옛 값</th><th>바뀌지 않은 사실</th><th>상태</th></tr></thead><tbody>{rows}{reads}</tbody></table></div>
+      <p class="note">판정 (12월 2일 02:40 KST): 천장의 60 ~ 85%에 드는 예산 배수는 0.5 하나라서 본 실험의 예산을 0.5로 정했다. 외운 처음 기억(75%)이 천장(78 ~ 81%)보다 낮아, 학습 질문이 시험 답을 외우게 하지 않는다. 결과를 본 뒤의 관찰: 복습을 넣어도 다른 사실을 5 ~ 8점 잊는다.</p></div>
+    {v31_html}</section>"""
+    return html_, st, "문 열기 조건 통과(예산 배수 0.5). 우리 방법의 후보 둘을 개발용 질문으로 견주는 중"
 
 
 # ------------------------------------------------------------------ v0 (지난 실험에서 쓸 만한 것)
