@@ -692,6 +692,12 @@ function compare() {
     </tbody></table></div>
     <p style="color:var(--ink2);font-size:13px;margin:14px 0 0;max-width:96ch">"상관없는 질문" 칸의 뜻이 다르다. WISE, MEMOIR, HoReN의 값은 상관없는 질문에 고치기 전과 같은 답을 내는 비율이라, 틀린 답이 그대로 틀려도 1이다. 우리 값은 바꾸지 않은 사실의 정답률이다. 또 위 논문들은 정답을 입력에 넣어 주고 다음 token을 맞히는지로 재고, 우리는 모델이 스스로 만든 답으로 잰다. 스스로 만든 답으로 재면 Llama-3-8B에 1,000개를 고친 뒤 AlphaEdit 0.19, WISE 0.04, GRACE 0.06이라는 보고가 있다(arXiv 2512.04753 Table 1).</p></div>`;
   const M = D.musique || {ours: [], repro: []};
+  const hkt = (M.hk || []).length ? `<h2 style="margin-top:20px">묻는 모델을 Claude Haiku 5.5로 바꾸면</h2>
+    <div class="sub">빨리 돌려 보는 용도로 묻는 모델을 Qwen2.5-32B에서 Claude Haiku 5.5로 바꿨다. 평가 코드와 문항(짝수 번째 500문항)은 같다. 여섯 행을 한꺼번에 돌려 58분이 걸렸다(32B로는 다섯 시간쯤). 채점도 Claude Haiku 5.5다. 높을수록 좋다. 논문의 조건이 아니므로 논문의 표와 나란히 놓으면 안 된다</div>
+    <div class="tw"><table><thead><tr><th>기억 노릇을 하는 것</th><th>Haiku가 묻고 채점</th><th>글자 맞춤</th><th>MeMo 1.5B와의 차이 (95% 구간)</th><th>32B가 물었을 때 (같은 Haiku 채점)</th></tr></thead><tbody>
+    ${M.hk.map((r) => `<tr${r.ref ? ' style="background:var(--accent-bg)"' : ""}><td style="font-weight:600">${tn(r.name)}</td><td class="n">${r.acc}%</td><td class="n">${r.em == null ? "" : r.em + "%"}</td><td class="n">${r.diff == null ? "기준" : (r.diff > 0 ? "+" : "") + r.diff + " (" + (r.lo > 0 ? "+" : "") + r.lo + " ~ " + (r.hi > 0 ? "+" : "") + r.hi + ")"}</td><td class="n">${r.q32 == null ? "없음" : r.q32 + "%"}</td></tr>`).join("")}
+    </tbody></table></div>
+    <p style="font-size:13px;color:var(--ink2);margin:10px 0 0;max-width:96ch">Haiku가 물으면 모든 행이 12~18점 오른다. 큰 차이의 순서는 32B가 물을 때와 같다. 기억이 없으면 26%로 35점 낮고, 찾아 읽기와 읽는 0.8B 행은 MeMo보다 10점쯤 낮으며, MeMo와 같은 자료를 쓴 두 행은 MeMo와 같은 수준이다. 작은 차이는 바뀐다. 32B가 물을 때 찾아 읽기보다 4~8점 높던 (mixed) 13만 쌍 행이 Haiku 아래서는 찾아 읽기와 같다. 그래서 Haiku로 돌린 결과는 5점이 넘는 차이의 방향을 보는 데만 쓴다. 행마다 한 번 돌린 값이다.</p>` : "";
   const trc = (M.trace || []).length ? `<h2 style="margin-top:20px">차이가 어디서 나는가: 기억이 답을 내놓았는가</h2>
     <div class="sub">위 실행들의 기록에서, 기억이 한 답 어디에든 최종 정답이 글자로 나온 문항을 셌다. 같은 500문항이다. "나왔을 때 정답률"은 그런 문항 가운데 묻는 모델이 끝까지 맞힌 비율이다. 정답률은 위 표와 같은 임시 채점(32B)의 값이다</div>
     <div class="tw"><table><thead><tr><th>기억 노릇을 하는 것</th><th>정답률</th><th>기억의 답에 정답이 나온 문항: 첫 물음에서</th><th>어느 물음에서든</th><th>나왔을 때 정답률</th><th>안 나왔을 때 정답률</th><th>문항당 물은 횟수</th></tr></thead><tbody>
@@ -711,12 +717,6 @@ function compare() {
     </tbody></table></div>` : `<p style="font-size:13px;color:var(--ink2);margin:10px 0 0"><span class="chip part">도는 중</span> 우리 쪽 첫 행이 돌고 있다.</p>`}
     <p style="font-size:13px;color:var(--ink2);margin:10px 0 0;max-width:96ch">우리 쪽 행은 시험 문항의 근거 묶음으로 만든 자료를 쓰지 않는다. 논문은 그 자료(문서를 엮은 53만 쌍)를 뺀 MeMo 1.5B가 24.17%라고 적었다. 같은 문항으로 잰 값은 아니다. 행은 한 줄씩 차례로 돌고 있어서 표가 늘어난다.</p>
     ${trc}${hkt}` : `<p style="font-size:13px;color:var(--ink2);margin:14px 0 0"><span class="chip part">도는 중</span> 논문과 같은 조건(Qwen2.5-32B가 묻고 Gemini가 채점)으로 MeMo의 값을 다시 얻는 실행이 돌고 있다. 끝나면 여기에 표가 생긴다.</p>`;
-  const hkt = (M.hk || []).length ? `<h2 style="margin-top:20px">묻는 모델을 Claude Haiku 5.5로 바꾸면</h2>
-    <div class="sub">빨리 돌려 보는 용도로 묻는 모델을 Qwen2.5-32B에서 Claude Haiku 5.5로 바꿨다. 평가 코드와 문항(짝수 번째 500문항)은 같다. 여섯 행을 한꺼번에 돌려 58분이 걸렸다(32B로는 다섯 시간쯤). 채점도 Claude Haiku 5.5다. 높을수록 좋다. 논문의 조건이 아니므로 논문의 표와 나란히 놓으면 안 된다</div>
-    <div class="tw"><table><thead><tr><th>기억 노릇을 하는 것</th><th>Haiku가 묻고 채점</th><th>글자 맞춤</th><th>MeMo 1.5B와의 차이 (95% 구간)</th><th>32B가 물었을 때 (같은 Haiku 채점)</th></tr></thead><tbody>
-    ${M.hk.map((r) => `<tr${r.ref ? ' style="background:var(--accent-bg)"' : ""}><td style="font-weight:600">${tn(r.name)}</td><td class="n">${r.acc}%</td><td class="n">${r.em == null ? "" : r.em + "%"}</td><td class="n">${r.diff == null ? "기준" : (r.diff > 0 ? "+" : "") + r.diff + " (" + (r.lo > 0 ? "+" : "") + r.lo + " ~ " + (r.hi > 0 ? "+" : "") + r.hi + ")"}</td><td class="n">${r.q32 == null ? "없음" : r.q32 + "%"}</td></tr>`).join("")}
-    </tbody></table></div>
-    <p style="font-size:13px;color:var(--ink2);margin:10px 0 0;max-width:96ch">Haiku가 물으면 모든 행이 12~18점 오른다. 큰 차이의 순서는 32B가 물을 때와 같다. 기억이 없으면 26%로 35점 낮고, 찾아 읽기와 읽는 0.8B 행은 MeMo보다 10점쯤 낮으며, MeMo와 같은 자료를 쓴 두 행은 MeMo와 같은 수준이다. 작은 차이는 바뀐다. 32B가 물을 때 찾아 읽기보다 4~8점 높던 (mixed) 13만 쌍 행이 Haiku 아래서는 찾아 읽기와 같다. 그래서 Haiku로 돌린 결과는 5점이 넘는 차이의 방향을 보는 데만 쓴다. 행마다 한 번 돌린 값이다.</p>` : "";
   const dr = M.direct ? `<h2 style="margin-top:20px">여러 사실을 이어야 하는 질문을 그대로 물었을 때</h2>
     <div class="sub">이번에는 나누지 않은 원래 질문을 기억에 한 번에 물었다. 예: "When was the person who Messi's goals in Copa del Rey compared to get signed by Barcelona?" 답 안에 최종 정답이 글자로 들어 있으면 맞다. 설계용 ${M.direct_n}문항이다. 높을수록 좋다</div>
     <div class="bars" style="grid-template-columns:minmax(0,330px) minmax(0,1fr) 56px">${M.direct.map((r) => `<div class="nm">${tn(r.name)}</div>${bar(r.acc, r.memo ? "g" : "")}<div class="v">${r.acc}%</div>`).join("")}</div>
