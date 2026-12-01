@@ -48,6 +48,7 @@ if have:
                 rule(n, "agree", "read_filtered_dated_r9B_test", "_r9Bfiltdated", ["--store", "filtered"])
                 rule(n, "agree", "read_filtered_dated_r9B_test", "_r9BfiltdatedL", ["--store", "filtered", "--date_guard"])
             if mem == "ft":
+                rule(n, "agree", "read_append_r9B_test", "_r9B")   # 날짜 없는 체계 (v3.7)
                 rule(n, "agree", "read_append_dated_r9B_test", "_r9Bdated")
                 rule(n, "agree", "read_append_dated_r9B_test", "_r9BdatedL", ["--date_guard"])
     if os.path.exists(os.path.join(R, f"preds_read_none_r9B_test_m{M}.jsonl")):
@@ -77,6 +78,14 @@ else:
         d9 = {k: V.boot(v, x) for k, x in p9.items()}
         ok = all(d["new"][1] > 0 for d in d9.values()) and d9["9B 읽기"]["ret"][0] >= -1
         out[nmk] = {"ours": V.summ(v), "차이": d9, "깨끗한_저장소_대비": V.boot(v, C9), "판정": "남음" if ok else "탈락"}
+    # 날짜가 없는 체계 (v3.7 규칙): 날짜를 쓰지 않는 (paper) 행과만 견준다 (12월 2일 07:0x, 재현 결과 전에 더함)
+    N7 = SA("ft", "test_agree_r9B")
+    if N7:
+        pn = {k: p9[k] for k in ("9B 읽기", "9B 혼자", "9B 혼자 + 같은 규칙", "ft 혼자", "mix 혼자", "ClashEval 보정 + ft + 9B", "ClashEval 보정 + mix + 9B")}
+        dn = {k: V.boot(N7, v) for k, v in pn.items()}
+        okn = all(d["new"][1] > 0 for d in dn.values()) and dn["9B 읽기"]["ret"][0] >= -1
+        out["날짜없음"] = {"ours": V.summ(N7), "차이": dn, "판정": "남음" if okn else "탈락"}
+        print("날짜 없는 체계 (v3.7 규칙):", out["날짜없음"]["판정"], out["날짜없음"]["ours"])
     Jf, Lf = SA("ft", "test_agree_r9Bfiltdated"), SA("ft", "test_agree_r9BfiltdatedL")
     if Jf and Lf:   # 거른 저장소 위의 우리 규칙: 기억이 저장소 관리 위에 더 얹는 이득 (v3.17 기준)
         for nmk, v in (("J_거른저장소", Jf), ("L_거른저장소", Lf)):

@@ -921,6 +921,23 @@ def v35_card():
       <tr class="hl"><td class="nm2">{tag("(ours) 후보 L: J + 날짜로 낡은 뒷받침 거르기")}</td><td class="n big2">{l_["new"]}%</td><td class="n">{l_["old"]}%</td><td class="n">{l_["ret"]}%</td><td class="n big2">{l_["new_all_last"]}%</td></tr>
       <tr><td class="nm2">{tag("(paper) 9B + 깨끗한 저장소 읽기 (지울 문장을 안다고 가정한 참고값)")}</td><td class="n">75.3%</td><td class="n">0.7%</td><td class="n">77.7%</td><td class="n">75.1%</td></tr>
       </tbody></table></div><p class="note">{chip("ok" if SL["판정"] == "남음" else "no")} 판정: {E(SL["판정"])}. L 대 J: 들어온 달 {dJ["new"][0]:+} ({dJ["new"][1]:+} ~ {dJ["new"][2]:+}), 여섯 달 뒤 전체 {dJ["new_all_last"][0]:+} ({dJ["new_all_last"][1]:+} ~ {dJ["new_all_last"][2]:+}). L 대 깨끗한 저장소: 들어온 달 {dC["new"][0]:+} ({dC["new"][1]:+} ~ {dC["new"][2]:+}), 유지 {dC["ret"][0]:+}, 여섯 달 뒤 전체 {dC["new_all_last"][0]:+} ({dC["new_all_last"][1]:+} ~ {dC["new_all_last"][2]:+}).</p></div>"""
+    # v3.13 / v3.16 / v3.18: 같은 판정을 다른 조건에서 (exp17_core.py가 각 폴더에 core_summary.json을 쓴다)
+    rows = ""
+    for suf, lab in [("", "원래 표본 (위의 판정과 같은 값, 같은 스크립트로 다시 계산)"), ("b", "v3.13 겹치지 않는 새 바뀐 사실 표본"), ("k1", "v3.16 처음 기억을 seed 1로 다시 외움"), ("u", "v3.18 정답을 알려 주지 않고 만든 학습 질문")]:
+        C = J(os.path.join(ROOT, "runs", "exp17" + suf, "core_summary.json"))
+        if not C or C.get("missing"):
+            rows += f'<tr><td class="nm2">{E(lab)}</td><td colspan="6" class="sm">{chip("run")} 처음 기억을 외우거나 실행이 도는 중</td></tr>'
+            continue
+        g = lambda k: C.get(k, {})
+        o8, j_, l_, jf, n7 = g("0.8B").get("ours", {}), g("J").get("ours", {}), g("L").get("ours", {}), g("J_거른저장소").get("ours", {}), g("날짜없음").get("ours", {})
+        p9 = C.get("9B paper", {})
+        cell = lambda d: f'{d.get("new", "–")}% / {d.get("ret", "–")}%' if d else "–"
+        ch = lambda k: chip("ok" if g(k).get("판정") == "남음" else "no") if g(k) else ""
+        rows += (f'<tr><td class="nm2">{E(lab)}</td><td class="n">{cell(p9.get("9B 읽기", {}))}</td><td class="n">{cell(p9.get("9B + 거른 저장소의 날짜 붙은 쪽지", {}))}</td>'
+                 f'<td class="n">{cell(o8)} {ch("0.8B")}</td><td class="n">{cell(n7)} {ch("날짜없음")}</td><td class="n">{cell(j_)} {ch("J")}</td><td class="n">{cell(l_)} {ch("L")}</td><td class="n">{cell(jf)} {ch("J_거른저장소")}</td></tr>')
+    out += f"""<div class="card"><h2>같은 판정을 다른 조건에서: 다른 사실 표본, 다른 처음 기억, 정답을 모르고 만든 학습 질문</h2>
+      <div class="sub">값은 시험용 들어온 달의 새 답 / 유지(seed 3개). 판정 기준은 각 실험을 돌리기 전에 적었다(docs/exp17-hoh.md의 v3.13, v3.16, v3.18). 후보 L은 원래 표본의 시험용 오류 분석을 보고 만들었으므로, L의 처음 보는 자료 판정은 아래 세 줄이다. 학습 FLOPs는 모든 기억 행이 같은 예산(배수 0.5)이다</div>
+      <div class="tw"><table class="rt"><thead><tr><th>조건</th><th>{tag("(paper) 9B + 읽기")}</th><th>{tag("(paper) 9B + 거른 저장소 날짜")}</th><th>{tag("(ours) 규칙 + 0.8B 읽기")}</th><th>{tag("(ours) 규칙 + 9B 읽기, 날짜 없음 (v3.7)")}</th><th>{tag("(ours) 후보 J")}</th><th>{tag("(ours) 후보 L")}</th><th>{tag("(ours) 거른 저장소 위의 J")}</th></tr></thead><tbody>{rows}</tbody></table></div></div>"""
     rt = J(os.path.join(RUN17, "train_retrain.json"))
     if rt:
         t = rt["eval"]["test"]
