@@ -193,13 +193,15 @@ def v10_criteria(rows):
 def v12_tab():
     """편집 수마다 world, retrain, samecost, ours의 바뀐 답 사례 정답률과 학습 비용."""
     shares = [("1000", "26%", RUN15), ("3000", "49%", os.path.join(RUN15, "e3000")), ("6334", "62%", os.path.join(RUN15, "e6334"))]
-    keys = [("world", "(paper) 고치지 않음"), ("retrain", "(paper) 처음부터 다시 외우기"), ("samecost", "(paper) MeMo식, FLOPs·데이터 맞춤"), ("ours", "(ours) 복습과 함께 고치기")]
+    keys = [("world", "(paper) 고치지 않음"), ("retrain", "(paper) 처음부터 다시 외우기"), ("samecost", "(paper) MeMo식, FLOPs·데이터 맞춤"), ("samecost_fl", "(paper) MeMo식, FLOPs만 맞춤 (참고, 예시 15~19% 적음)"), ("ours", "(ours) 복습과 함께 고치기")]
     head = "".join(f"<th>{E(n)}개 편집 (바뀌는 몫 {sh})</th>" for n, sh, _ in shares)
     body, any_res, all_res = "", False, True
     for k, nm in keys:
         cells = ""
         for n, sh, d in shares:
             k2 = "samecost_mix" if (k == "samecost" and d != os.path.join(RUN15, "e6334")) else k   # 편집 1,000, 3,000개는 FLOPs·데이터 맞춤 행을 따로 돌렸다. 6,334개는 기본값이 그것이다
+            if k == "samecost_fl":   # FLOPs만 맞춘 행: 편집 1,000개는 samecost_flops, 3,000개는 처음 돌린 samecost. 6,334개는 돌리지 않았다
+                k2 = {RUN15: "samecost_flops", os.path.join(RUN15, "e3000"): "samecost"}.get(d, "없음")
             ev = J(os.path.join(d, f"eval_{k2}.json"))
             pc, _ = cost_pct(d, k2)
             if ev and "multihop_edited" in ev:
