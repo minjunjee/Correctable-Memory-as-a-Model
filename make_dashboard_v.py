@@ -877,6 +877,30 @@ def v35_card():
     return out
 
 
+def v38_dev_card():
+    """v3.8 ~ v3.10 개발용 탐색 (작은 처음 기억, 여섯 달, 개발용, seed 0): runs/exp17/small/dev6_{h,i,j}.json"""
+    def norm(lab):
+        m = re.match(r"^\((ours|paper|mixed) (후보 [A-Z])\)\s*(.*)$", lab)
+        if m:
+            return f"({m.group(1)}) {m.group(2)}: {m.group(3)}"
+        if lab.startswith("(참고)"):
+            return "(ours)" + lab[4:] + " (참고)"
+        return lab
+    out = ""
+    for fn, title, sub in [("dev6_h.json", "v3.8 후보 H: 지난 달에 바뀐 사실만 복습 (0.8B가 쪽지를 읽음)", "판정: 탈락. 지난 변경을 복습하면 여섯 달 뒤 바뀐 사실 전체의 새 답이 오르지만 들어온 달의 새 답이 그만큼 내린다(ρ=0.5: +4.1, -10.4)"),
+                           ("dev6_i.json", "v3.9 후보 I: 9B가 읽는 체계에서 기억을 바뀐 사실의 질문·답으로만 학습", "판정: 탈락. 정식 후보 대비 들어온 달 +1.2 (-0.4 ~ +2.9), 여섯 달 뒤 전체 +0.7 (-1.8 ~ +3.1), 유지 -0.8"),
+                           ("dev6_j.json", "v3.10 후보 J: 기억이 답하지 못한 질문만 9B가 날짜 붙은 쪽지로 읽음", "기준(결과 전): 정식 후보보다 들어온 달 또는 여섯 달 뒤 전체가 높고 구간이 0을 넘으며 나머지가 1점 넘게 낮지 않음")]:
+        D = J(os.path.join(RUN17, "small", fn))
+        if not D:
+            out += f'<div class="card"><h2>{E(title)}</h2><p class="note">{chip("run")} 돌고 있다.</p></div>'
+            continue
+        rows = "".join(f'<tr{" class=\"hl\"" if norm(d["label"]).startswith("(ours) 후보") else ""}><td class="nm2">{tag(norm(d["label"]))}</td><td class="n">{fl(d["flops"]) if d.get("flops") else ("0" if "9B + " in d["label"] and "규칙" not in d["label"] else "5.85×10<sup>15</sup>")}</td>'
+                       f'<td class="n big2">{d["new"]}%</td><td class="n">{d["new_all_last"]}%</td><td class="n">{d["old"]}%</td><td class="n">{d["ret"]}%</td></tr>' for d in D)
+        out += f"""<div class="card"><h2>{E(title)}</h2><div class="sub">작은 처음 기억, 예산 배수 0.5, 여섯 달, 개발용 질문, seed 0. 학습하는 행의 학습 FLOPs는 같은 예산의 Mix-review 구성에 맞췄다(여섯 달 합 약 5.85×10<sup>15</sup>). {E(sub)}</div>
+      <div class="tw"><table class="rt"><thead><tr><th>방법</th><th>학습 FLOPs</th><th>들어온 달의 새 답</th><th>여섯 달 뒤 바뀐 사실 전체</th><th>옛 답만</th><th>유지 (모든 달)</th></tr></thead><tbody>{rows}</tbody></table></div></div>"""
+    return out
+
+
 def v3x_reading():
     """v3.2 ~ v3.3: 고친 기억이 옛 문장이 남은 저장소에서 찾은 문장 5개를 읽고 답한다."""
     def rd(name):
@@ -1026,7 +1050,7 @@ def v30_tab():
     v31_html = f"""<div class="card"><h2>v3.1 우리 방법의 후보 (작은 처음 기억, 예산 배수 0.5, 처음 두 달, 개발용 질문)</h2>
       <div class="sub">모든 행의 학습 예시 수가 같고 FLOPs는 0.5% 안에서 같다(후보 B는 물어보는 추론 FLOPs까지 넣어 맞춘다). 후보가 남으려면 들어온 달의 새 답이 Mix-review보다 높고 두 유지가 1점 넘게 낮지 않거나, 유지가 높고 새 답이 1점 넘게 낮지 않아야 한다(결과 전에 정함). 남은 후보만 정식 처음 기억, 여섯 달, 시험용 질문, seed 3개로 판정한다</div>
       <div class="tw"><table class="rt"><thead><tr><th>방법</th><th>학습 FLOPs<br><span class="sm">두 달 합</span></th><th>학습 데이터<br><span class="sm">예시 수</span></th><th>들어온 달의 새 답<br><span class="sm">두 달 평균</span></th><th>아직 안 바뀐 사실의 옛 값<br><span class="sm">2달 뒤</span></th><th>바뀌지 않은 사실<br><span class="sm">2달 뒤</span></th><th>상태</th></tr></thead><tbody>{v31}</tbody></table></div></div>"""
-    v31_html = v35_card() + v31_html + v3x_frontier() + v3x_reading() + v34_rule_chart()
+    v31_html = v35_card() + v38_dev_card() + v31_html + v3x_frontier() + v3x_reading() + v34_rule_chart()
     html_ = f"""<section id="t-v3.0" class="tab" hidden>
     <div class="card"><div class="vh"><span class="vbadge">v3.0</span> {chip(st)}</div><h2>실제 Wikipedia 변경이 달마다 들어올 때 (HoH-QA)</h2>
       <p class="lead"><b>보고 싶은 것.</b> 먼저 이 무대에 방법을 가를 여지가 있는지 본다(문 열기 조건). 있으면 기준선끼리 견줘 우리 방법이 넘을 기준선을 정하고, 그다음 우리 방법의 후보를 하나씩 더한다.</p>
