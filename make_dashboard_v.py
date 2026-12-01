@@ -880,6 +880,21 @@ def v35_card():
       <tr><td class="nm2">{tag("(ours) v3.7: 근거 확인 규칙 + 9B 읽기 + 복습 없이 고친 0.8B 기억")}</td><td class="n">{o["new"]}%</td><td class="n">{o["old"]}%</td><td class="n">{o["ret"]}%</td><td class="n">{o["new_all_last"]}%</td></tr>
       <tr class="hl"><td class="nm2">{tag("(ours) 후보 J: 위와 같되 기억이 답하지 못한 질문만 날짜 붙은 쪽지로")}</td><td class="n big2">{j["new"]}%</td><td class="n">{j["old"]}%</td><td class="n">{j["ret"]}%</td><td class="n big2">{j["new_all_last"]}%</td></tr>
       </tbody></table></div><p class="note">{chip("ok" if SJ["판정"] == "남음" else "no")} 판정: {E(SJ["판정"])}. v3.7 (ours) 대비 여섯 달 뒤 전체 {dO["new_all_last"][0]:+} ({dO["new_all_last"][1]:+} ~ {dO["new_all_last"][2]:+}), 들어온 달 {dO["new"][0]:+} ({dO["new"][1]:+} ~ {dO["new"][2]:+}), 유지 {dO["ret"][0]:+}. 9B + 깨끗한 저장소(지울 문장을 안다고 가정, 75.3%)와 들어온 달의 새 답이 구별되지 않는다(-0.9, 구간 -3.1 ~ +1.4).</p></div>"""
+    glance = ""
+    S7, SL0 = J(os.path.join(RUN17, "v37_summary.json")), J(os.path.join(RUN17, "v315_summary.json"))
+    if S7 and SL0 and SJ:
+        R7 = S7["rows"]
+        items = [("(paper) 9B + 쪽지 읽기 (옛 문장이 남은 저장소)", R7["read_append_r9B_test"], 0, ""),
+                 ("(paper) 9B + 날짜 붙은 쪽지 읽기", R7["read_append_dated_r9B_test"], 0, ""),
+                 ("(paper) ClashEval 보정 (같은 0.8B 기억 + 9B 읽기)", R7["ft|test_clashcal_r9B"], 5.88e15, ""),
+                 ("(ours) 근거 확인 규칙 + 9B 읽기 (v3.7)", R7["ft|test_agree_r9B"], 5.88e15, ""),
+                 ("(ours) 후보 J: 답하지 못한 질문만 날짜 붙은 쪽지로 (v3.10)", SJ["J"], 5.88e15, ""),
+                 ("(ours) 후보 L: J + 날짜로 낡은 뒷받침 거르기 (v3.15)", SL0["L"], 5.88e15, "o"),
+                 ("(paper) 9B + 깨끗한 저장소 읽기 (지울 문장을 안다고 가정한 참고값)", R7["read_current_r9B_test"], 0, "")]
+        rows = "".join(f'<tr{" class=\"hl\"" if c else ""}><td class="nm2">{tag(lab)}</td><td class="n">{fl(f_) if f_ else "0"}</td><td>{bar(r["new"], "o" if lab.startswith("(ours)") else "")}<span class="sm">{r["new"]}%</span></td><td>{bar(r["ret"])}<span class="sm">{r["ret"]}%</span></td><td class="n">{r["new_all_last"]}%</td></tr>' for lab, r, f_, c in items)
+        glance = f"""<div class="card"><h2>한눈에 보기: 옛 문서를 지우지 못한 저장소 위에서 9B가 답할 때, 고친 0.8B 기억이 얼마나 돕나 (시험용, seed 3개)</h2>
+      <div class="sub">정식 처음 기억, 여섯 달, 시험용 질문(바뀐 사실 900개, 바뀌지 않은 사실 1,000개). 학습 FLOPs는 0.8B 기억을 여섯 달 동안 고친 양이다(9B는 학습하지 않음). 9B의 질문당 추론 FLOPs는 4.1×10<sup>12</sup>이고, 0.8B 기억에 한 번 더 묻는 비용은 그 2%다. 막대: 들어온 달의 새 답(바뀐 사실에서 새 값을 말함, 높을수록 좋음)과 유지(다른 사실을 계속 맞힘, 높을수록 좋음)</div>
+      <div class="tw"><table class="rt"><thead><tr><th>방법</th><th>학습 FLOPs</th><th style="min-width:160px">들어온 달의 새 답</th><th style="min-width:160px">유지</th><th>여섯 달 뒤 바뀐 사실 전체</th></tr></thead><tbody>{rows}</tbody></table></div></div>"""
     SL = J(os.path.join(RUN17, "v315_summary.json"))
     if SL:
         l_, j_, dJ, dC = SL["L"], SL["J"], SL["vs_J"], SL["vs_clean"]
@@ -894,7 +909,7 @@ def v35_card():
     if rt:
         t = rt["eval"]["test"]
         out += f'<div class="card"><p class="note"><b>참고: (paper) 처음부터 다시 외우기 (MeMo가 문서가 바뀌면 하는 일).</b> 여섯 달 뒤의 사실 전체를 처음부터 6 epoch 외운다. 학습 FLOPs {fl(rt["flops"])}(위 고치기 행의 약 63배), 예시 {rt["examples"]:,}개. 여섯 달 뒤 한 번만 쟀다: 바뀐 사실의 새 답 {round(100 * t["sofar_new"], 1)}%, 옛 답 {round(100 * t["sofar_outdated"], 1)}%, 바뀌지 않은 사실 {round(100 * t["filler"], 1)}%.</p></div>'
-    return out
+    return glance + out
 
 
 def v38_dev_card():
