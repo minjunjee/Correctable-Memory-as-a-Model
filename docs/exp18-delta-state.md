@@ -55,6 +55,13 @@
 - 측정 1b가 경우 B면 2a, 2b는 판정하지 않는다(순차가 틀리면 일치율이 "같이 틀림"을 잰다).
 - 대조: 문맥 합성과 순차의 일치율이 95% 미만이면 합성 코드의 수치 오차가 판정을 흐리므로, 판정 전에 원인부터 고친다.
 
+## 실행 중에 바꾼 것 (22:50 KST, 판정용 숫자를 보기 전)
+
+- 첫 실행은 run 디렉터리를 만들지 않아 세 갈래 모두 바로 멈췄다. 고쳐서 다시 띄웠다.
+- HoH 질문 끝을 "Answer briefly."에서 "Answer with only the answer, in a few words."로 바꾸고 답 길이 한도를 24에서 40 token으로 늘렸다. RWKV가 "The notes are contradictory: the first states Hindus are 8.83%, the second says 9.16%. The later note"처럼 설명을 늘어놓다 24 token에서 잘려 결론이 빠지는 것을 처음 12행의 출력에서 봤기 때문이다. 처음 실행의 HoH 출력(RWKV 12행, Qwen 128행)은 `runs/exp18/discarded/`로 옮기고 쓰지 않는다. 연쇄 과제는 답이 짧아("The key is in the black box.") 처음 설정(24 token) 그대로 둔다. 연쇄 과제 데이터는 바뀌지 않았다(md5 같음).
+- 유지 질문에 쓰는 합성 state는 문서 전이를 다시 읽지 않고 본 질문에서 읽어 둔 것을 쓴다(전이는 질문과 무관하다). 결과는 같고 시간만 준다.
+- HoH 1,000행이 GPU 한 장에서 2.4시간 걸릴 속도라, GPU가 비는 대로 행을 셋으로 나눠 돌린다(`--nshard 3`).
+
 ## 결과
 
 (아직 없음)

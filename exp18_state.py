@@ -215,9 +215,9 @@ def stage_data(args):
                 mid = dist[:M - 2]
                 docs = [f["ev_old"]] + [x["ev"] for x in mid] + [f["ev"]]
                 ret = mid[len(mid) // 2] if mid else None
-            rows.append({"id": f"h{i}_M{M}", "task": "hoh", "M": M, "docs": docs, "q": f["q"] + " Answer briefly.", "gold": f["a"], "gold_old": f["a_old"],
+            rows.append({"id": f"h{i}_M{M}", "task": "hoh", "M": M, "docs": docs, "q": f["q"] + " Answer with only the answer, in a few words.", "gold": f["a"], "gold_old": f["a_old"],
                          "del_doc": len(docs) - 1 if M >= 2 else None, "gold_del": f["a_old"] if M >= 2 else None,
-                         "ret_q": (ret["q"] + " Answer briefly.") if ret else None, "ret_gold": ret["a"] if ret else None})
+                         "ret_q": (ret["q"] + " Answer with only the answer, in a few words.") if ret else None, "ret_gold": ret["a"] if ret else None})
     wjl(os.path.join(DATA, "hoh.jsonl"), rows)
     ch = []
     for M in M_CHAIN:
@@ -301,7 +301,7 @@ class Rwkv:
         CAP["calls"] = []
         return out, out.past_key_values, (calls if capture else None)
 
-    def generate(self, cache, tail, max_new=24):
+    def generate(self, cache, tail, max_new=40):
         torch = self.torch
         out, cache, _ = self.run(tail, cache)
         res = []
@@ -388,8 +388,12 @@ def stage_rwkv(args):
     rows = jl(os.path.join(DATA, f"{args.part}.jsonl"))
     if args.limit:
         rows = rows[:args.limit]
-    outp = os.path.join(RUN, f"rwkv_{args.part}.jsonl")
-    done = {x["id"] for x in jl(outp)} if os.path.exists(outp) else set()
+    # --nshard > 1이면 행을 나눠 GPU 여러 장에서 돌린다. 이미 어느 파일에든 있는 행은 건너뛴다
+    outp = os.path.join(RUN, f"rwkv_{args.part}.jsonl" if args.nshard == 1 else f"rwkv_{args.part}_s{args.shard}.jsonl")
+    import glob
+    done = {x["id"] for p in glob.glob(os.path.join(RUN, f"rwkv_{args.part}*.jsonl")) for x in jl(p)}
+    rows = [r for i, r in enumerate(rows) if i % args.nshard == args.shard]
+    os.makedirs(RUN, exist_ok=True)
     f = open(outp, "a")
     t0 = time.time()
     for n, r in enumerate(rows):
@@ -410,11 +414,11 @@ def stage_rwkv(args):
             o["ctx"] = R.answer_comp(hcx, perx, list(range(len(docs))), tail)
             if r.get("del_doc") is not None:
                 o["ctx_del"] = R.answer_comp(hcx, perx, keep, tail)
-            del per, perx
+            del perx
         if r.get("ret_q"):
             o["ret_seq"] = R.answer_seq(docs, r["ret_q"])
-            hc2, per2, tail2 = R.leaf_inputs(docs, r["ret_q"])
-            o["ret_comp"] = R.answer_comp(hc2, per2, list(range(len(docs))), tail2)
+            tail2 = R.pieces(docs, r["ret_q"])[2]   # 문서를 읽어 둔 전이는 질문과 무관하므로 그대로 쓴다
+            o["ret_comp"] = R.answer_comp(hcalls, per, list(range(len(docs))), tail2)
         f.write(json.dumps(o, ensure_ascii=False) + "\n")
         f.flush()
         if n % 25 == 0:
@@ -441,6 +445,7 @@ def stage_text(args):
         return tok.decode(y[0, x["input_ids"].shape[1]:], skip_special_tokens=True).strip().split("\n")[0]
     outp = os.path.join(RUN, f"text_{args.part}.jsonl")
     done = {x["id"] for x in jl(outp)} if os.path.exists(outp) else set()
+    os.makedirs(RUN, exist_ok=True)
     f = open(outp, "a")
     t0 = time.time()
     for n, r in enumerate(rows):
@@ -478,10 +483,15 @@ def stage_report(args):
     for part in ("hoh", "chain"):
         data = {r["id"]: r for r in jl(os.path.join(DATA, f"{part}.jsonl"))}
         for sysname in ("rwkv", "text"):
-            p = os.path.join(RUN, f"{sysname}_{part}.jsonl")
-            if not os.path.exists(p):
+            import glob
+            ps = sorted(glob.glob(os.path.join(RUN, f"{sysname}_{part}.jsonl")) + glob.glob(os.path.join(RUN, f"{sysname}_{part}_s*.jsonl")))
+            if not ps:
                 continue
-            preds = jl(p)
+            seen, preds = set(), []
+            for p in ps:
+                for x in jl(p):
+                    if x["id"] not in seen:
+                        seen.add(x["id"]); preds.append(x)
             groups = collections.defaultdict(list)
             for o in preds:
                 r = data[o["id"]]
@@ -535,5 +545,7 @@ if __name__ == "__main__":
     ap.add_argument("stage", choices=["data", "sanity", "rwkv", "text", "report"])
     ap.add_argument("--part", default="hoh", choices=["hoh", "chain"])
     ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--shard", type=int, default=0)
+    ap.add_argument("--nshard", type=int, default=1)
     a = ap.parse_args()
     {"data": stage_data, "sanity": stage_sanity, "rwkv": stage_rwkv, "text": stage_text, "report": stage_report}[a.stage](a)
