@@ -1296,9 +1296,30 @@ def v50_tab():
       <div class="tw"><table class="rt"><thead><tr><th>학습 질문을 만든 방법</th><th>시험 속성 포함</th><th>느슨한 포함 (참고)</th><th>시험 속성을 겨눈 질문 수</th></tr></thead><tbody>{trs}</tbody></table></div>
       <p class="note">첫 실행에서는 과거 질문을 보여 주자 9B가 답으로 절 전체를 복사해("582" 대신 "582 properties and districts") 포함이 41.6%로 오히려 낮았다. 답을 짧은 구로 쓰라는 한 문장만 덧붙여 다시 만든 값이 위의 표다. 정답 없이 만든 질문은 실험 17의 것을 그대로 썼다.</p>
       <div class="crit"><div class="ct">{chip(ok)} <b>과거 질문 기록이 시험 속성을 덮게 하나</b></div><div class="cv">과거 질문을 보고 6개: {pr(v)}. 정답 없이 6개 {pr(g("unaware6", "cover"))}, 12개 {pr(g("unaware12", "cover"))}. 오른 몫은 무작위 과거 질문을 보여 줘도 같아서({pr(g("rand6_v2", "cover"))}), 기록의 내용이 아니라 답 형식 지시 덕이다</div><div class="cb">기준: 80% 이상이고 정답 없이 6개보다 20점 이상 높음 (결과 전에 적음)</div></div>
+      {v51_card()}
       <p class="interp"><b>읽는 법.</b> 정답을 보여 주고 만든 질문은 문장마다 시험 속성을 묻는 말바꿈 질문이 평균 5.5개이고, 다른 방법은 1.1 ~ 2.7개다. 실험 17에서 외운 기억이 시험 질문을 맞힌 비율(정답을 보여 준 6개 약 75%, 정답 없이 6개 33%, 12개 41 ~ 47%)은 "한 번이라도 묻는가"보다 "몇 번 되풀이해 묻는가"와 더 같이 움직인다. 정답 없이 만든 질문은 한 문장의 여러 속성에 몫을 나눠 줘서 실제로 물을 속성에 한두 개밖에 돌아가지 않는다는 것이 지금의 추측이다. 미리 정한 대로 이 갈래는 접는다.</p></div>
     </section>"""
     return tab, st, line
+
+
+def v51_card():
+    """실험 20: 같은 학습량에서 시험 속성을 겨눈 학습 질문 수만 바꿈 (results/exp20_targets.json)."""
+    D = J(os.path.join(ROOT, "results", "exp20_targets.json"))
+    if not D:
+        return ""
+    pr = lambda x: "–" if x is None else f"{x}%"
+    rows = [("k0", "0개 (6개 모두 다른 속성)"), ("k1", "1개"), ("k2", "2개"), ("k4", "4개"), ("k6", "6개 (서로 다른 말바꿈)"), ("rep6", "같은 질문 하나를 6번")]
+    trs = "".join(f'<tr><td class="nm2">{E(lab)}</td><td class="n big2">{pr((D.get(k) or {}).get("test_q_acc"))}</td><td class="n">{", ".join(str(v) for v in (D.get(k) or {}).get("per_seed", []))}</td>'
+                  f'<td class="n">{pr((D.get(k) or {}).get("trained_targeted_acc"))}</td><td class="n">{pr((D.get(k) or {}).get("trained_untargeted_acc"))}</td></tr>' for k, lab in rows if k in D)
+    g = lambda k: (D.get(k) or {}).get("test_q_acc") or 0
+    s1 = "ok" if g("k6") - g("k1") >= 20 else "no"
+    s2 = "ok" if g("k6") - g("rep6") >= 10 else "no"
+    return f"""<h3>v5.1 통제 실험: 같은 기억, 같은 학습 예시 수에서 시험 속성을 겨눈 질문 수만 바꾸면 (실험 20, 12월 3일 03:03 KST)</h3>
+      <p class="note">HoH-QA 문장 2,000개를 0.8B 기억에 외우게 한다. 문장마다 질문 6개 + 문장 글 1개, 6 epoch로 모든 조건이 같고, 6개 가운데 시험 속성을 겨눈 질문(정답을 보여 주고 만든 말바꿈) 수만 바꾼다. 나머지는 정답 없이 만든 질문 가운데 다른 속성을 묻는 것이다. 그다음 학습에 없던 시험 질문을 문서 없이 물었다. seed 2개.</p>
+      <div class="tw"><table class="rt"><thead><tr><th>6개 가운데 겨눈 질문</th><th>시험 질문 정답률<br><span class="sm">처음 보는 말로 물음, 높을수록 좋다</span></th><th>seed별</th><th>학습한 겨눈 질문 그대로</th><th>학습한 다른 속성 질문 그대로</th></tr></thead><tbody>{trs}</tbody></table></div>
+      <div class="crit"><div class="ct">{chip(s1)} <b>몇 번 묻느냐가 중요한가</b></div><div class="cv">6개일 때 {pr(g("k6"))}, 1개일 때 {pr(g("k1"))}, 차이 {round(g("k6") - g("k1"), 1)}점. k에 따라 역전 없이 오른다</div><div class="cb">기준: 6개가 1개보다 20점 이상 높고 역전이 없음 (결과 전에 적음)</div></div>
+      <div class="crit"><div class="ct">{chip(s2)} <b>말바꿈이 필요한가</b></div><div class="cv">서로 다른 말바꿈 6개 {pr(g("k6"))}, 같은 질문 6번 {pr(g("rep6"))}, 차이 {round(g("k6") - g("rep6"), 1)}점</div><div class="cb">기준: 10점 이상 (결과 전에 적음)</div></div>
+      <p class="note">학습한 질문 자체는 모든 조건에서 96 ~ 100% 맞힌다. 차이는 외웠느냐가 아니라 처음 보는 말로 물었을 때 꺼낼 수 있느냐에서 난다. Allen-Zhu & Li(ICML 2024)가 사전학습에서 보인 "지식 증강이 있어야 꺼낼 수 있다"와 같은 방향이다.</p>"""
 
 def page():
     rows = v10_state()
