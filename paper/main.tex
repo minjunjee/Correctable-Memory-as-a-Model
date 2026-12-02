@@ -345,7 +345,7 @@ With twelve questions it was 72.4\% against 67.4\% for untargeted questions (no 
 \note{5절의 일: 주장 4. 바뀐 점: 거르기 규칙을 코드대로, 읽기 예시를 뺀 학습이라는 점, 유출 대조(Jaccard 고정 집합), 곡선을 적분한 예측과 4절의 값, Allen-Zhu \& Li의 mixed training 결과, 2B와 전이 실험(TBD). ``설명한다''를 쓰지 않는다.}
 \S\ref{sec:hoh} suggests a simple variable: how many training questions about a sentence ask for the attribute that will be tested.
 We vary only that.
-We take 2,000 HoH-QA sentences that have six targeted questions and at least six untargeted questions about other attributes, that is, questions whose answer neither contains nor is contained in the tested answer; no training question contains the tested answer.
+We take 2,000 of the unchanged-fact sentences of \S\ref{sec:hoh} that have six targeted questions and at least six untargeted questions about other attributes, that is, questions whose answer neither contains nor is contained in the tested answer; no training question contains the tested answer.
 Each sentence is trained with exactly six closed-book questions plus its text, for six epochs, without reading examples.
 Of the six questions, $k \in \{0,1,2,4,6\}$ are distinct targeted paraphrases and the remaining $6-k$ are untargeted questions about other attributes; a control repeats one targeted question six times.
 Every condition has the same number of examples, and the test question is HoH's own question about the sentence, whose word overlap with every training question is below 0.7.
@@ -361,7 +361,7 @@ Every condition has the same number of examples, and the test question is HoH's 
 Accuracy rises with every added paraphrase: 9.0\%, 44.3\%, 63.3\%, 74.6\% and 78.2\% for $k = 0, 1, 2, 4, 6$ (Figure~\ref{fig:targets}; the two seeds differ by at most 1.5 points).
 Repeating one question six times reaches 59.5\%, 15.2 points above one paraphrase and 18.8 below six distinct ones.
 In every condition the memory answers the questions it was trained on 95.7--99.7\% of the time; what differs is whether it retrieves the fact under other wording.
-Targeted questions are slightly longer, so $k=6$ costs 13\% more training FLOPs than $k=0$ at the same number of examples.
+Targeted questions are longer, so $k=6$ costs 13\% more FLOPs than $k=0$.
 A 2B memory (one seed) lifts the curve (15.8\% at $k=0$, 81.0\% at $k=6$) but still gains 25.0 points from one paraphrase to six and 14.1 from variety over repetition.
 
 \note{문단 2: 유출 대조. 낱말 겹침이 클수록 맞히기 쉽다는 것은 사실이다. 그러나 여섯 말바꿈이 모두 시험 질문과 겹침 0.4 미만인 문장 434개로 집합을 고정해도 곡선과 되풀이와의 차이가 남는다. 의미 유사도 판은 TBD.}
@@ -399,7 +399,7 @@ Attribute name, 6 & 5.6 & 73.2 & 3.9 & 67.8 & 0.90 \\
 Targeted, 6 (oracle) & 6.0 & 100 & 6.0 & 78.2 & 1.00 \\
 \bottomrule
 \end{tabular}
-\caption{The 2,000 sentences and 0.8B memory of Figure~\ref{fig:targets}, trained with questions written without (top four) or with (bottom) the test answer; one seed (attribute name and oracle: two). Q/s.: questions per sentence (of all 2,000). Hit: \% of sentences with a question whose answer is the tested answer; Aim/s.: such questions per sentence. FLOPs: relative to the oracle.}
+\caption{The 2,000 sentences and 0.8B memory of Figure~\ref{fig:targets}, trained with questions written without (top four) or with (bottom) the test answer; one seed (attribute name and oracle: two). Q/s.: questions per sentence (of all 2,000). Hit: \% of sentences with a question whose answer has the tested answer's words (case and articles ignored); Aim/s.: such questions per sentence. FLOPs: relative to the oracle.}
 \label{tab:sources}
 \end{table}
 
@@ -419,7 +419,7 @@ Methods that compress documents into parameters through generated queries \citep
 
 \paragraph{Baselines for updatable memories.}
 On HoH-QA, whose old and new sentences are near-duplicates by construction, date filtering beat every untargeted memory without any training; evaluations of updatable memories should include it, and a recurrent model's state is no training-free substitute (Appendix~\ref{app:state}).
-Update questions could be written from the difference between a new sentence and its old version, as change-span updates do, but a system that can pair the two versions can also delete the old one from the store.
+Questions about what changed, such as change-span updates, need the old version of a sentence, and a system that can find it can also delete it from the store.
 
 \section{Related Work}\label{sec:related}
 \note{[윤문 2] 쪽수를 맞추려 짧게 다시 썼다. 지식 습득과 추출에 관한 선행 연구는 5절 끝 문단에서 이미 자리를 잡았으므로 여기서는 한 문장으로 가리킨다. 모든 인용은 본문을 확인한 것(paper/litcheck/).}
@@ -438,9 +438,9 @@ Readers fine-tuned on a fact often ignore a passage that contradicts it \citep{l
 Facts learned in one form are often not retrievable in another \citep{allenzhu2024physics31,jiang2024preinstruct,berglund2024reversal}, fine-tuning on unknown facts is slow \citep{gekhman2024finetuning}, and varied or synthetic data helps \citep{ovadia2024finetuning,yang2025entigraph,mecklenburg2024injecting,lin2025activereading} (\S\ref{sec:why}).
 
 \section{Conclusion}
-Neither merging nor reading updated an outdated small-model memory, while training with replay did.
+Neither merging nor reading made an outdated small-model memory give the new values; training with replay did.
 On real changes, an updated memory helped mainly when its training questions targeted the attributes that would be asked, each needing several distinct paraphrases in a controlled experiment.
-Keeping knowledge in weights rather than in text requires knowing which attributes will be asked.\label{bodyend}
+A question-trained memory pays off mainly when the attributes users will ask are known in advance.\label{bodyend}
 
 \section*{Limitations}\label{sec:limitations}
 \note{기억 0.8B(일부 2B), 질문 생성기 하나(9B), 무대 둘, HoH 시험 질문도 생성기가 만든 것이라 실제 사용자 질문과 다를 수 있음, 연쇄 추론이 필요한 실제 변경(KUP, RippleEdits) 미측정, 실험 13 ~ 16에서 무대를 옮긴 경위.}
