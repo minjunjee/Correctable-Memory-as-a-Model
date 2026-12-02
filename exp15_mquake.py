@@ -617,11 +617,19 @@ def stage_eval(args):
         store = [edits[f["cloze"]]["text"] if f["cloze"] in edits else f["text"] for f in jl(os.path.join(RUN, "facts.jsonl"))]
         bm = BM25(store)
 
+    def pf(q, lines):
+        """v1.7 (실험 21): --follow_notes면 메모가 기억과 어긋날 때 메모를 따르라는 한 문장을 덧붙인다."""
+        if not args.follow_notes:
+            return prompt_for(tok, q, lines)
+        ctx = "Notes:\n" + "\n".join(f"- {l}" for l in lines) + "\n\n"
+        u = ctx + f"Question: {q}\nIf the notes disagree with what you remember, answer according to the notes. Answer with a short phrase only."
+        return tok.apply_chat_template([{"role": "user", "content": u}], tokenize=False, add_generation_prompt=True)
+
     @torch.no_grad()
     def memory(qs):
         if store is not None:
             idx = bm.top(qs, args.k).tolist()
-            ps = [prompt_for(tok, q, [store[i] for i in ix]) for q, ix in zip(qs, idx)]
+            ps = [pf(q, [store[i] for i in ix]) for q, ix in zip(qs, idx)]
         else:
             ps = [prompt_for(tok, q, []) for q in qs]
         out = [None] * len(ps)
@@ -634,7 +642,7 @@ def stage_eval(args):
                 out[i] = tok.decode(y[j, enc["input_ids"].shape[1]:], skip_special_tokens=True).strip().split("\n")[0].strip()
         return out
 
-    name = args.model + ("-read" if args.read else "") + (f"-n{args.limit}" if args.limit else "")
+    name = args.model + ("-read" if args.read else "") + ("-follow" if args.follow_notes else "") + (f"-n{args.limit}" if args.limit else "")
     res = {"model": args.model, "read": bool(args.read), "n_tests": len(tests)}
     # 1) 단계별: 정답 사슬의 단계 질문을 그대로 묻는다
     hq = [(ti, hi, h) for ti, t in enumerate(tests) for hi, h in enumerate(t["hops"])]
@@ -784,6 +792,7 @@ if __name__ == "__main__":
     ap.add_argument("--dry", action="store_true")             # seq: 2번, 예시 64개로 빨리 돌려 본다
     ap.add_argument("--count_only", action="store_true")      # train: 학습 없이 학습 자료의 토큰 수만 센다
     ap.add_argument("--match", default="mix", choices=["examples", "tokens", "flops", "mix"])   # samecost: 무엇을 맞추나. mix = FLOPs와 데이터 양을 둘 다 (12월 1일 22시부터 기본)
+    ap.add_argument("--follow_notes", action="store_true")   # v1.7: 읽을 때 메모를 따르라는 지시
     ap.add_argument("--budget_from", default="ours")          # samecost: 같은 예시 수를 맞출 행
     args = ap.parse_args()
     if args.edit_num != 1000:   # 편집 수가 다르면 사례 묶음이 달라서 따로 둔다 (v1.2)
