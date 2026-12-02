@@ -194,6 +194,53 @@ def stage_genqa(args):
     print("genqa done", args.shard, "질문이 없는 문장", sum(1 for t in texts if t not in qa), "/", len(texts), flush=True)
 
 
+def diff_spans(old, new, maxn=2):
+    """v3.19: 새 문장에서 옛 문장과 달라진 낱말 구간 (바뀌거나 들어간 것). HoH 정답을 쓰지 않고 바뀐 값을 겨눈다."""
+    a, b = re.findall(r"\S+", old), re.findall(r"\S+", new)
+    out = []
+    for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(None, a, b).get_opcodes():
+        if tag in ("replace", "insert"):
+            sp = " ".join(b[j1:j2]).strip(" ,.;:()")
+            if sp and len(sp) <= 60 and sp not in out:
+                out.append(sp)
+    return out[:maxn]
+
+
+def stage_genqa_diff(args):
+    """v3.19: 처음 기억 문장은 정답을 모르고 만든 질문(runs/exp17u/qa.jsonl)을 그대로 쓰고, 달마다 들어오는 새 근거 문장만
+    옛 문장과의 차이 구간을 답으로 하는 질문으로 바꾼다. 차이 구간마다 질문 6개를 만들어 문장마다 6개까지 남긴다."""
+    from exp2_sleep import GEN, load
+    from exp16_evolving import gen_batches, qa_prompt_known
+    facts = jl(os.path.join(RUN, "facts.jsonl"))
+    base = {r["text"]: r for r in jl(os.path.join(ROOT, "runs", "exp17u", "qa.jsonl"))}
+    items = [(f["ev"], sp, f["q"]) for f in facts if f["kind"] == "update" for sp in diff_spans(f["ev_old"], f["ev"])]
+    tok, model = load(GEN)
+    model.eval()
+    tok.padding_side = "left"
+    outs = gen_batches(tok, model, [qa_prompt_known(tok, ev, sp) for ev, sp, _ in items], 220)
+    per = {}
+    for (ev, sp, tq), o in zip(items, outs):
+        x, y = o.find("{"), o.rfind("}")
+        try:
+            qs = json.loads(o[x:y + 1])["qs"]
+        except Exception:
+            continue
+        qs = [q.strip() for q in qs if isinstance(q, str) and q.strip() and not whole(q, sp) and jacc(q, tq) < 0.7]
+        per.setdefault(ev, []).append([(q, sp) for q in dict.fromkeys(qs)])
+    n_diff = 0
+    for ev, groups in per.items():
+        pairs = []
+        for k in range(6):   # 차이 구간끼리 번갈아 6개까지
+            for g in groups:
+                if k < len(g) and len(pairs) < 6:
+                    pairs.append(g[k])
+        if len(pairs) >= 3:
+            base[ev] = {"text": ev, "a": pairs[0][1], "qs": [q for q, _ in pairs], "amap": dict(pairs)}
+            n_diff += 1
+    wjl(os.path.join(RUN, "qa.jsonl"), list(base.values()))
+    print("genqa_diff 차이 구간", len(items), "차이 질문을 얻은 새 문장", n_diff, "/", sum(1 for f in facts if f["kind"] == "update"), flush=True)
+
+
 def stage_merge_qa(args):
     rows = []
     for i in range(args.nshard):
@@ -737,7 +784,7 @@ def stage_retrain(args):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("stage", choices=["prep", "genqa", "merge_qa", "k0", "stream", "read", "retrain"])
+    ap.add_argument("stage", choices=["prep", "genqa", "genqa_diff", "merge_qa", "k0", "stream", "read", "retrain"])
     ap.add_argument("--method", default="mix")
     ap.add_argument("--scale", type=float, default=1.0)
     ap.add_argument("--months", type=int, default=6)
@@ -767,4 +814,4 @@ if __name__ == "__main__":
     ap.add_argument("--small", action="store_true")
     ap.add_argument("--tiny", action="store_true")   # 사실 몇백 개로 코드가 끝까지 도는지만 본다   # 바뀌지 않는 사실을 3,000개로 줄인 처음 기억 (문 열기 조건용)
     args = ap.parse_args()
-    {"prep": stage_prep, "genqa": stage_genqa, "merge_qa": stage_merge_qa, "k0": stage_k0, "stream": stage_stream, "read": stage_read, "retrain": stage_retrain}[args.stage](args)
+    {"prep": stage_prep, "genqa": stage_genqa, "genqa_diff": stage_genqa_diff, "merge_qa": stage_merge_qa, "k0": stage_k0, "stream": stage_stream, "read": stage_read, "retrain": stage_retrain}[args.stage](args)
