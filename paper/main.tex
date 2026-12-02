@@ -370,8 +370,7 @@ On the 434 sentences whose six targeted paraphrases all overlap the test questio
 With embedding similarity (Qwen3-Embedding-4B), on the 313 sentences whose training question nearest to the test question is the same under $k=1$, the repeated question and $k=6$, accuracy is 56.1\%, 72.7\% and 81.0\%.
 
 \note{문단 3: 4절과 잇기. 곡선을 겨누지 않은 질문에서 실제로 나타난 k의 분포에 걸어 적분한 예측(40.1, 51.1, 약 78) 대 실제(33--36, 41--47, 72). 순서는 같고 실제가 5 \textasciitilde{} 10점 낮다.}
-The curve also predicts the order of what the memories of \S\ref{sec:hoh} know.
-With six untargeted questions, 28.7\% of their 11,765 sentences get no question whose answer contains the tested answer and 44.0\% get one (twelve: 17.7\% and 29.3\%); weighting the curve by these counts gives 40.1\%, 51.1\% and about 78\% for targeted questions, against the 33--36\%, 41--47\% and 72--73\% they knew: the same order, 4--10 points lower, plausibly because they memorize six times as many sentences.
+
 
 \note{문단 4: 비용. 5.3의 정의를 밝힌다. 하한이라는 말을 뺀다. 전이 실험과 사실마다 다 만들기의 측정이 이 계산을 대신하거나 고친다(TBD).}
 \paragraph{What it costs not to know the question.}
@@ -380,6 +379,10 @@ Untargeted generation reaches 47.4\% with six questions per sentence and 50.5\% 
 Generating four paraphrases for every fact the generator finds in a sentence (fact-based generation; \citealp{mecklenburg2024injecting} use ten) reaches 63.1\% with 18.8 questions per sentence, at 2.54 times the oracle's training FLOPs; it covers the tested answer in fewer sentences than twelve untargeted questions (62.8\% against 68.4\%) but aims more questions at it (2.4 against 1.2), and accuracy follows the latter.
 Knowing only the name of the tested attribute, such as ``current football club'', reaches 67.8\% with six questions per sentence.
 In pretraining, augmenting some people's biographies made the facts of other people extractable \citep{allenzhu2024physics31}; in our fine-tuning, when half of the sentences get six targeted paraphrases and the other half none, the second half answers 8.6\%, as when no sentence gets any (9.0\%), so the cost is paid per sentence.
+
+The curve also predicts accuracy from the number of training questions per sentence whose answer contains the tested answer.
+Weighting it by each set's distribution of these counts predicts 41.3\%, 51.1\%, 66.5\% and 67.5\% for the four sets of Table~\ref{tab:sources} written without the test answer, which reach 47.4\%, 50.5\%, 63.1\% and 67.8\%.
+For the memories of \S\ref{sec:hoh}, which hold six times as many sentences, the predictions (40.1\%, 51.1\% and about 78\%) exceed what they knew (33--36\%, 41--47\% and 72--73\%) by 4--10 points.
 
 \begin{table}[t]
 \centering
