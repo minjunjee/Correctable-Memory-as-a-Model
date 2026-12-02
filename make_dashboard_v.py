@@ -1333,9 +1333,21 @@ def v53_card():
     def acc(d):
         return None if not d else d.get("test_q_acc", d.get("test_q_acc_all"))
     a6 = [d for d in (rd("exp23", "A6_s0.json"), rd("exp23", "A6_s1.json")) if d]
-    rows = [("(paper) 정답 없이 6개", rd("exp22", "U6_s0.json"), "1"),
-            ("(paper) 정답 없이 12개 요청", rd("exp22", "U12_s0.json"), "1"),
-            ("(paper) 사실마다 말바꿈 4개 (Mecklenburg 등 2024의 방식)", rd("exp22", "F_s0.json"), "1"),
+    seeds = lambda sub, c: [d for d in (rd(sub, f"{c}_s0.json"), rd(sub, f"{c}_s1.json")) if d]
+    def avg(ds):   # seed 평균 정답률을 첫 seed의 기록에 넣어 돌려준다 (질문 통계는 seed와 무관하다)
+        if not ds:
+            return None, "0"
+        d = dict(ds[0])
+        d["test_q_acc"] = round(sum(acc(x) for x in ds) / len(ds), 1)
+        return d, str(len(ds))
+    u6, n6 = avg(seeds("exp22", "U6"))
+    u12, n12 = avg(seeds("exp22", "U12"))
+    ff, nf = avg(seeds("exp22", "F"))
+    s6, ns6 = avg(seeds("exp24", "S6"))
+    rows = [("(paper) 정답 없이 6개", u6, n6),
+            ("(paper) 정답 없이 12개 요청", u12, n12),
+            ("(ours) 자주 묻는 필드 50개의 목록만 알고 6개 (실험 24)", s6, ns6),
+            ("(paper) 사실마다 말바꿈 4개 (Mecklenburg 등 2024의 방식)", ff, nf),
             ("(ours) 시험 속성의 이름만 알고 6개", a6[0] if a6 else None, str(len(a6))),
             ("(대조) 정답을 보여 주고 6개 (오라클, 실험 20 k = 6)", {"q_per_sentence": 6, "coverage": 100, "targeted_per_sentence": 6, "flops": base, "test_q_acc": 78.2}, "2")]
     def tr(lab, d, seeds):
@@ -1345,7 +1357,7 @@ def v53_card():
         if not d:
             return f'<tr><td class="nm2">{nm}</td><td class="n" colspan="5">학습 중</td><td class="n">–</td></tr>'
         a = acc(d)
-        if tg == "ours" and len(a6) > 1:
+        if tg == "ours" and "이름만" in lab and len(a6) > 1:
             a = round(sum(acc(x) for x in a6) / len(a6), 1)
         q = d.get("q_per_sentence", 5.61 if tg == "ours" else None)
         q = round(q, 2) if isinstance(q, float) else q
@@ -1357,16 +1369,19 @@ def v53_card():
     t50 = rd("exp23", "T50_s0.json")
     tg_ = (t50 or {}).get("by_group", {})
     t50s = "ok" if t50 and abs(tg_.get("k0", {}).get("acc", 99) - 9.0) < 5 else ("na" if not t50 else "no")
-    F = rd("exp22", "F_s0.json")
+    F = ff
     fa = acc(F)
     fs = "na" if fa is None else ("ok" if fa >= 73.2 else ("mid" if fa > 50.5 else "no"))
     fline = "학습 중" if fa is None else (f"{fa}%: 오라클(78.2%)보다 {round(78.2 - fa, 1)}점 낮고, 학습 FLOPs는 오라클의 {F['flops'] / base:.2f}배")
     a6v = None if not a6 else round(sum(acc(x) for x in a6) / len(a6), 1)
+    sv = acc(s6)
+    s6s = "na" if sv is None else ("ok" if sv >= 62.8 else ("no" if sv <= 51.8 else "mid"))
     return f"""<h3>v5.3 물을 속성을 모를 때 현실적으로 할 수 있는 것 (실험 22, 23, 12월 3일 05시대)</h3>
-      <p class="note">v5.1과 같은 HoH-QA 문장 2,000개, 같은 0.8B 기억, 같은 학습 설정(문서 없이 답하는 질문 전부 + 문장 글, 6 epoch)에서 학습 질문을 만드는 방법만 바꿨다. 위 네 방법은 시험 정답을 보지 않는다. "속성 이름만 알고"는 시험 질문에서 9B가 뽑은 속성 이름(예: "current football club", "year of death")만 주고 그 속성을 묻는 질문 6개를 쓰게 한 것이다. 서비스가 개체마다 물을 필드 목록을 아는 경우에 해당한다.</p>
+      <p class="note">v5.1과 같은 HoH-QA 문장 2,000개, 같은 0.8B 기억, 같은 학습 설정(문서 없이 답하는 질문 전부 + 문장 글, 6 epoch)에서 학습 질문을 만드는 방법만 바꿨다. 위 다섯 방법은 시험 정답을 보지 않는다. "속성 이름만 알고"는 시험 질문에서 9B가 뽑은 속성 이름(예: "current football club", "year of death")만 주고 그 속성을 묻는 질문 6개를 쓰게 한 것이다. 서비스가 개체마다 물을 필드 목록을 아는 경우에 해당한다.</p>
       <div class="tw"><table class="rt"><thead><tr><th>학습 질문을 만든 방법</th><th>문장당 질문</th><th>시험 답과 같은 답의 질문이 있는 문장</th><th>문장당 겨눈 질문</th><th>학습 FLOPs<br><span class="sm">오라클 = 1</span></th><th>처음 보는 시험 질문 정답률<br><span class="sm">높을수록 좋다</span></th><th>seed</th></tr></thead><tbody>{trs}</tbody></table></div>
       <div class="crit"><div class="ct">{chip(fs)} <b>사실마다 다 만들면 물을 것을 몰라도 되나</b></div><div class="cv">{fline}</div><div class="cb">기준: 오라클보다 5점 안이면 "다 만들면 된다", 5 ~ 20점 낮으면 "일부만 메운다", 정답 없이 12개보다 높지 않으면 "풀지 못한다" (결과 전에 적음)</div></div>
       <div class="crit"><div class="ct">{chip("na" if not a6v else ("ok" if a6v >= 73.2 else ("mid" if a6v > 44.3 else "no")))} <b>속성 이름만 알면 되나</b></div><div class="cv">{pr(a6v)}: 오라클 78.2%와 정답 없이 6개 47.4% 사이의 격차 대부분을 메우지만, 오라클보다 5점 안은 아니다</div><div class="cb">기준: 오라클보다 5점 안이면 "속성 종류만 알면 된다", 겨눈 질문 1개(44.3%)보다 높지 않으면 "속성 이름만으로는 겨누지 못한다" (결과 전에 적음)</div></div>
+      <div class="crit"><div class="ct">{chip(s6s)} <b>자주 묻는 필드의 목록만 알아도 되나 (실험 24)</b></div><div class="cv">{"학습 중" if sv is None else f"{sv}%: 필드 목록 50개는 다른 문장들의 기록 질문 가운데 31.6%만 덮는다. 문장당 겨눈 질문 1.0개(속성 이름을 알면 3.9개)"}</div><div class="cb">기준: 속성 이름만 알 때(67.8%)보다 5점 안이면 "목록만 알아도 된다", 정답 없이 6개(46.8%)보다 5점 이상 높지 않으면 "목록은 도움이 안 된다" (결과 전에 적음)</div></div>
       <div class="crit"><div class="ct">{chip(t50s)} <b>다른 문장이 겨눈 질문을 받으면 이 문장도 덕을 보나</b></div><div class="cv">한 기억 안에서 절반은 겨눈 말바꿈 6개, 절반은 0개로 학습: 0개 절반 {pr(tg_.get("k0", {}).get("acc"))}(전부 0개일 때 9.0%), 6개 절반 {pr(tg_.get("k6", {}).get("acc"))}(전부 6개일 때 78.2%). 전이가 없어서 비용은 문장마다 치러야 한다</div><div class="cb">기준: 0개 절반이 9.0%보다 10점 이상 높으면 "전이가 있다", 5점 미만이면 "전이는 작다" (결과 전에 적음)</div></div>"""
 
 
