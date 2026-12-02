@@ -67,7 +67,7 @@ Related systems store knowledge in small modular models \citep{wikidyk2026} or i
 
 \note{문단 2: 사실은 바뀐다. 실제 예 하나(HoH). 기억은 바뀐 값을 배우면서 다른 것을 잃지 말아야 하고, 문서 저장소에는 옛 판이 대개 남는다. 질문을 한 문장으로.}
 Facts change.
-In July 2024, the Wikipedia sentence \emph{``Luka Dumančić \ldots\ plays for Rudeš''} became \emph{``\ldots\ plays for NK Nafta Lendava.''}
+In mid-2024, the Wikipedia sentence \emph{``Luka Dumančić \ldots\ plays for Rudeš''} became \emph{``\ldots\ plays for NK Nafta Lendava.''}
 A memory that has learned the first version must start answering the second without losing what did not change, while the document store it was built from often still holds the old sentence.
 We ask whether a memory model can be kept correct as facts change, and at what cost.
 
@@ -75,7 +75,7 @@ We ask whether a memory model can be kept correct as facts change, and at what c
 Three updates come to mind, and we test each on MQuAKE-Remastered \citep{mquake_remastered}, where a 0.8B memory has memorized 5,186 facts before 1,358 of them change.
 Merging a model trained on the changes into the memory, the way MeMo adds documents, leaves the questioning LLM at 2.4--5.3\% on questions whose answer changed.
 Letting the outdated memory read the new facts helps less than one would hope: it still gives the old value on 19.8\% of the changed hops, and the LLM answers 58.0\% of the changed questions, against 93.4\% when the pretrained model reads the same text.
-Training on the changes together with replayed unchanged facts repairs the memory (97.4\%) at 28.5\% of the cost of retraining, as known continual-learning recipes predict \citep{he2021mixreview,jang2022temporalwiki}.
+Training on the changes together with replayed unchanged facts repairs the memory (97.4\%) at 28.5\% of the cost of retraining.
 
 \note{문단 4: 다시 학습해도 남는 문제. MQuAKE의 문장은 사실 하나라 학습 질문이 시험 속성을 저절로 겨눈다. 실제 변경(HoH-QA)에서는 겨눈 질문일 때만 이득(47.1 → 72.7), 아니면 최선 52.7. 과거 질문을 참고해도 안 열린다. 통제 실험의 숫자. 비용 한 문장.}
 Retraining works there because every MQuAKE sentence states a single fact, so every training question asks for the value that the test will ask about.
@@ -90,7 +90,7 @@ A sentence offers about five facts, so a memory that must prepare for all of the
 Our contributions are:
 \begin{itemize}
 \setlength\itemsep{0pt}
-\item We show that the two cheapest ways to update a memory model fail: weight merging does not insert changed values, and an outdated memory overrides retrieved new facts (\S\ref{sec:mquake}).
+\item We show that the two cheapest ways to update a memory model fail: weight merging does not insert changed values, and, as knowledge-conflict studies predict, an outdated memory often overrides retrieved new facts (\S\ref{sec:mquake}).
 \item On real Wikipedia changes, we show that a corrected memory restores a reader of an outdated store only when its training questions target the attribute that will be asked, and that more questions, a larger memory or past questions do not close the gap (\S\ref{sec:hoh}).
 \item With a controlled experiment at fixed training size, we trace the gap to the number of distinct paraphrases that reach the asked attribute, and translate it into the cost of not knowing the questions (\S\ref{sec:why}).
 \item All comparisons match training FLOPs and data; we wrote every success criterion before seeing test results and report every configuration we tried, including those that failed.
@@ -148,14 +148,14 @@ Each fact is one sentence formed from the benchmark's cloze prompt, such as \emp
 The memory first memorizes 5,186 facts, of which 1,358 then change (\emph{John Fowles} $\rightarrow$ \emph{William Gibson}).
 We test with 1,000 \emph{edited} cases, whose answer path passes through a changed fact, and 2,010 \emph{unedited} cases, whose path does not; paths have two (2,464 cases), three (415) or four (131) hops.
 Claude Haiku 5.5 answers each case's multi-hop questions by asking the memory one sub-question at a time and is told to rely only on the memory's answers (Appendix~\ref{app:prompts}).
-A case is correct if the final answer to any of its three paraphrased questions contains the gold answer or an alias \citep{mquake}.
+Following MQuAKE \citep{mquake}, a case is correct if any of its three paraphrased questions is answered correctly; we count an answer as correct if it contains the gold answer or one of its aliases after normalization.
 We also ask the memory every gold sub-question directly and report this \emph{hop accuracy}.
 
 \note{문단 3: HoH-QA의 구성. 실제 변경의 예(Luka Dumancic) 하나로 시작. 옛 문장을 지우지 못한 저장소라는 무대의 핵심을 이 문단에서 정의한다. 숫자: 달마다 300개(개발 150, 시험 150), 바뀌지 않는 사실 1만 개(유지 평가 1,000), 처음 기억 11,800 문장.}
 \paragraph{HoH-QA.}
 HoH \citep{ouyang2025hoh} pairs Wikipedia revisions with questions about the changed fact.
-From its July--December 2024 changes we keep, for each month, 300 changes that have an old answer, a new answer and the evidence sentence for each (150 for development, 150 for test), dropping spelling-only changes, reverts and questions that do not name their subject (Appendix~\ref{app:hoh}).
-For example, \emph{``Luka Dumančić (born 27 October 1998) is a Croatian football player who plays for Rudeš.''} becomes \emph{``\ldots plays for NK Nafta Lendava.''} in July 2024, and the question is \emph{``Which team does Luka Dumančić play for?''}
+From its public data for July--December 2024 we keep, for each month, 300 changes that have an old answer, a new answer and the evidence sentence for each (150 for development, 150 for test), dropping spelling-only changes, reverts and questions that do not name their subject (Appendix~\ref{app:hoh}).
+For example, \emph{``Luka Dumančić (born 27 October 1998) is a Croatian football player who plays for Rudeš.''} becomes \emph{``\ldots plays for NK Nafta Lendava.''} between the June and July 2024 snapshots, and the question is \emph{``Which team does Luka Dumančić play for?''}
 Ten thousand old evidence sentences of other changes serve as facts that do not change.
 The memory first memorizes the 11,800 sentences valid in June 2024 and is then updated once a month with that month's new sentences.
 A text store receives every new sentence but, like most real stores, does not delete the old one; a question retrieves five sentences from it with BM25.
@@ -203,7 +203,7 @@ Merging with fine-tuned copy, $\alpha=0.6$--$0.9$ & \tbdc & \tbdc & \tbdc & \tbd
 \midrule
 Fine-tuning on the changes only & 78.0 & 36.0 & 90.8 & 54.3 & 17.5\% & 65,584 \\
 Continued training, matched & 96.9 & 97.3 & 99.7 & 98.5 & 28.5\% & 131,168 \\
-Changes with replay (Mix-Review) & 97.4 & 97.4 & 99.7 & 98.8 & 28.5\% & 131,168 \\
+Changes with replay & 97.4 & 97.4 & 99.7 & 98.8 & 28.5\% & 131,168 \\
 Retraining from scratch & 96.8 & 98.0 & 99.8 & 99.2 & 100\% & 374,922 \\
 \bottomrule
 \end{tabular}
@@ -247,9 +247,9 @@ Memorized facts therefore help when current and hurt when outdated, and retrieva
 \note{문단 1: 다시 학습하면 고쳐진다. 바뀐 사실만 학습하면 나머지를 잊고(36.0\%), 복습을 섞으면(Mix-Review) 둘 다 97.4\%로 처음부터 다시 외운 것과 같고 FLOPs는 28.5\%. FLOPs와 데이터를 맞춘 이어서 학습도 같다. 이것은 새 방법이 아니라 다음 절로 가는 조건이라는 것을 분명히 한다.}
 Training the memory on the changes works if unchanged facts are trained alongside.
 Fine-tuning on the changed facts alone learns them (78.0\% of edited cases) but loses most of the rest (36.0\% of unedited cases).
-Mixing the changes with replayed questions about unchanged facts, the Mix-Review recipe \citep{he2021mixreview}, brings both to 97.4\%, against 96.8\% and 98.0\% for retraining from scratch, at 28.5\% of its FLOPs.
+Mixing the changes with replayed questions about unchanged facts, a form of experience replay \citep{rolnick2019replay}, brings both to 97.4\%, against 96.8\% and 98.0\% for retraining from scratch, at 28.5\% of its FLOPs.
 Continued training on a uniform sample of all current facts, matched in FLOPs and in the number of examples of each kind, does as well (96.9\% and 97.3\%; difference on edited cases $+0.5$, 95\% CI $[-0.5, +1.5]$), so what matters is that changed and unchanged facts are trained together, not that the changes are singled out.
-These are known continual-learning recipes \citep{rolnick2019replay,jang2022temporalwiki}, and we do not propose a new one.
+Replay is a standard continual-learning tool, related to Mix-Review, which mixes pretraining data into fine-tuning \citep{he2021mixreview}; we do not propose a new update method.
 
 \note{문단 2: 다리. 왜 여기서는 다시 학습이 쉬웠나. 문장 하나에 사실이 하나라서, 문장마다 만든 학습 질문이 모두 그 사실의 값을 묻는다. 즉 학습 질문이 시험이 물을 속성을 저절로 겨눈다. 실제 문서는 그렇지 않다(HoH 문장 하나에 속성 약 5개). 다음 절이 그 경우를 본다.}
 Retraining is easy here for a reason that does not carry over to real documents.
@@ -267,12 +267,12 @@ The memory can help because it was updated: each month it is fine-tuned on that 
 We combine the two with an \emph{evidence check}.
 The memory answers without notes; if every word of its answer appears in the five retrieved notes, that answer is used, and otherwise the reader's answer is used.
 The check lets an updated memory pick the current sentence when the store holds both, and falls back to reading when the memory has forgotten or never learned a fact.
-We compare it with the calibrated token-probability rule of ClashEval \citep{wu2024clasheval}, which chooses between the same two answers by their confidence.
+We compare it with a rule adapted from ClashEval \citep{wu2024clasheval}, which chooses between a model's answers with and without context by their calibrated token probabilities; we apply it to the memory's and the reader's answers.
 The check is a tool for measuring how much the memory knows, not a contribution of this paper.
 
 \note{문단 2: 기억을 어떻게 고치나와 비용. 복습 없이 그 달의 새 문장으로만(같은 FLOPs에서 Mix-review보다 이 체계에서 나았던 이유 한 줄). 여섯 달 합 5.88e15 FLOPs, 약 16,650 예시, 처음 기억 학습(3.7e17)의 1.6\%.}
 The monthly update trains on the new sentences only, without replay, for a total of $5.9\times10^{15}$ FLOPs and about 16,650 examples over six months, 1.6\% of memorizing the collection.
-With retrieval as a fallback, forgetting is cheap to recover from, and at matched FLOPs this update served the reader better than Mix-Review on development questions (Appendix~\ref{app:hoh}).
+With retrieval as a fallback, forgetting is cheap to recover from, and at matched FLOPs this update served the check better than training with replay (Appendix~\ref{app:hoh}).
 
 \note{문단 3: 이 절의 변수. 학습 질문을 만들 때 9B에게 HoH 정답을 보여 주면(\emph{targeted}) 질문이 모두 시험이 물을 속성을 묻는다. 보여 주지 않으면(\emph{untargeted}) 9B가 문장의 사실들 가운데 골라 묻는다. 시험 질문과 낱말이 많이 겹치는 학습 질문은 두 경우 모두 뺐다(Jaccard 0.7 이상). 처음 기억과 달마다의 고치기 모두에 같은 방식을 쓴다.}
 The variable of this section is how the training questions are written.
@@ -454,7 +454,8 @@ We merge memories that disagree on the same facts, a case these methods were not
 \paragraph{Knowledge conflicts and outdated retrieval.}
 Language models sometimes ignore retrieved evidence that contradicts what they memorized \citep{longpre2021conflicts,xie2024conflicts}, and ClashEval measures how often models adopt correct or incorrect context depending on their prior confidence \citep{wu2024clasheval}.
 HoH shows that outdated documents in a retrieval corpus reduce RAG accuracy \citep{ouyang2025hoh}.
-Our reading result isolates the effect of memorization: the same small model follows the retrieved new fact before memorizing the old one and often ignores it afterwards.
+\citet{longpre2021conflicts} found that a reader fine-tuned on a QA dataset often returns answers seen in training when the document is substituted, and \citet{xie2024conflicts} that LLMs favor their memory when evidence for both the old and the new answer is present.
+Our reading result shows the same behavior in a memory model and measures it against a control: the same small model follows the retrieved new fact before memorizing the old one and often ignores it afterwards.
 
 \note{문단 5: 지식 습득과 추출. Allen-Zhu \& Li 3.1/3.3, Ovadia, Jiang(perplexity curse), EntiGraph, Chang, Berglund, Mecklenburg(커버리지가 고르지 않음, 사실 단위 생성). 5절과 겹치는 내용은 짧게, 차이 한 줄.}
 \paragraph{Acquiring and extracting knowledge.}
@@ -514,7 +515,7 @@ We start from HoH's QA file for June--December 2024 changes \citep{ouyang2025hoh
 A change is kept if it has a question, old and new answers of at most 60 characters, and old and new evidence sentences that contain their answers; we drop changes whose two answers normalize to the same string or are 75\% similar or more (spelling changes), and questions that do not name their subject.
 For each of the six months we sample 300 changes (150 development, 150 test); the 10,000 facts that never change are old evidence sentences of other changes (1,000 of them test retention).
 The initial memory memorizes the 11,800 sentences valid in June 2024 for six epochs ($3.7\times10^{17}$ FLOPs).
-Each month, the memory is fine-tuned on that month's new sentences only; at matched FLOPs and data, this replay-free update served the evidence check better than Mix-Review (test, with the 0.8B memory also reading: 70.9\% against 52.6\% new answers), because forgotten facts are recovered by reading.
+Each month, the memory is fine-tuned on that month's new sentences only; at matched FLOPs and data, this replay-free update served the evidence check better than training with replay (test, with the 0.8B memory also reading: 70.9\% against 52.6\% new answers), because forgotten facts are recovered by reading.
 Table~\ref{tab:candidates} lists every other configuration we evaluated on HoH-QA.
 
 \begin{table*}[t]
@@ -524,7 +525,7 @@ Table~\ref{tab:candidates} lists every other configuration we evaluated on HoH-Q
 \toprule
 & Configuration & Outcome (criterion written before the result) \\
 \midrule
-A--D & Training-side changes: replay neighbors of changed facts first; spend more on still-wrong facts; more replay for numeric answers; an unlikelihood term on old answer tokens & None above the Mix-Review trade-off line (development) \\
+A--D & Training-side changes: replay neighbors of changed facts first; spend more on still-wrong facts; more replay for numeric answers; an unlikelihood term on old answer tokens & None above the trade-off line of replay ratios (development) \\
 E & Train the memory to pick the new value from notes holding both sentences & New 71\%, retention $-8.4$ (rejected) \\
 F, G & E with dated notes; G also blocks the ``pick the newest date'' shortcut & New 87.3\%, retention $-4$ (rejected) \\
 H, I & Replay only last month's changes; train only on changed facts & No gain over the main system (rejected) \\

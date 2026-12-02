@@ -274,21 +274,30 @@ GPT-4o의 결과는 다음과 같다(표 3, Accuracy / Context Bias / Prior Bias
 
 ## 7. main.tex 문장 점검
 
-줄 번호는 2026-12-03 03시대의 `paper/main.tex` 기준이다. 이 agent는 main.tex를 고치지 않았다.
+작업 중에 main.tex가 새 초안(12월 3일 03:36 KST, "네 주장" 판)으로 바뀌었다. 아래 줄 번호는 04시대의 새 초안 기준이고, 문장 첫머리를 함께 적어 줄이 밀려도 찾을 수 있게 했다. 이 agent는 main.tex를 고치지 않았다.
 
 | 행 | 지금 문장 | 문제 | 제안 |
 |---|---|---|---|
-| 96 | "a language model that holds a fact in its weights often keeps answering from its weights when the context says otherwise \citep{longpre2021conflicts,xie2024conflicts}" | Xie는 증거가 하나이고 coherent하면 LLM이 대체로 문서를 따른다고 했다. 이 문장의 근거로는 Xie의 양쪽 증거 조건만 맞다. | "...when the context says otherwise, especially for facts seen in fine-tuning \citep{longpre2021conflicts} or when evidence for the old value is also present \citep{xie2024conflicts}" |
-| 99 | MEMIT GPT-J 1.8% at 3,000 cases | EMNLP 판 표 5와 맞다. 표 5의 MEMIT 행은 CoT prompt 값으로 보인다(k=1 값이 표 3의 CoT 열과 같음). 원 MQuAKE-CF-3K, 수정 전 부분집합의 값이다. | 그대로 두되, 필요하면 "with chain-of-thought prompting"을 붙인다. |
-| 209 | "This mirrors retrieval-based editing such as MeLLo" | MeLLo는 묻는 LLM이 자기 답을 검색한 편집과 대조한다. 기억 모델이 문서를 읽는 우리 reading과 구조가 다르다. | "is related to" 또는 "follows the same idea as" |
-| 246, 266 | correction with replay = "the Mix-Review recipe" | He et al.의 Mix-Review는 사전학습 말뭉치의 무작위 일부를 섞고 비율을 epoch마다 줄인다. CKL에서 Mix-Review는 업데이트가 가장 약했다. | "a variant of Mix-Review in which the replayed data are the memory's own training questions about unchanged facts"처럼 차이를 적고, CKL의 반대 결과를 한 문장으로 언급한다. |
-| 276 | "which fixes contaminated and conflicting cases ... with its official 1,000-edit split" | CF-6334와 1000-edit 표지는 공개 데이터에 있고, 논문 표 4가 1000-edit 결과를 보고한다. 문제없다. 수정 항목에는 질문 문장 재작성과 중복 제거도 있다. | 필요하면 "missing-hop questions"를 덧붙인다. |
-| 293 | "Following MQuAKE, a case counts as correct if ... contains the gold answer or one of its aliases, after lowercasing and removing punctuation and articles" | MQuAKE가 정한 것은 "세 질문 중 하나라도 맞으면 맞음"까지다. 별칭과 정규화 규칙은 MQuAKE와 Remastered 본문에 없다. | "Following MQuAKE, a case counts as correct if any of its three questions is answered correctly; we count an answer as correct if it contains ..." |
-| 504 | TemporalWiki 요약 | 원문과 맞다. "12 times"는 K-Adapter와 FULL의 wall-clock 학습 시간 비교다. | "about 12 times less training time" |
-| 508 | "larger LLMs follow coherent counter-evidence more readily but still favor evidence consistent with their memory \citep{xie2024conflicts}" | Xie는 크기에 따라 coherent 증거를 더 잘 따른다고 말하지 않았다. 크기에 대한 언급은 substitution 증거에서 큰 모델이 더 고집한다는 것이다. | "LLMs readily follow a single coherent counter-memory passage, but when evidence for both answers is present they favor the evidence consistent with their memory \citep{xie2024conflicts}" |
-| 508 | "models often answer from memory \citep{longpre2021conflicts}" | NQ 모델은 원래 답을 최대 20%, NewsQA 모델은 75% 냈다. 학습 예제에서 가장 높았다. | "models often answer from memory, most of all for examples seen in training" |
+| 70 | "In July 2024, the Wikipedia sentence ... plays for Rudeš'' became ... NK Nafta Lendava" | 공개 HoH 데이터에서 옛 문장은 2024-06-01, 새 문장은 2024-07-01 snapshot에 있다. 편집은 6월 중에 일어났다. | "Between the June and July 2024 snapshots, the Wikipedia sentence ..." |
+| 78 | "... at 28.5\% of the cost of retraining, as known continual-learning recipes predict \citep{he2021mixreview,jang2022temporalwiki}." | He et al.은 대화 모델의 생성 능력 망각을 다뤘고 사실 업데이트는 다루지 않았다. TemporalWiki는 perplexity에서 Mix-Review가 가장 덜 잊었다고 했지만, CKL에서는 Mix-Review가 바뀐 지식을 가장 적게 배웠다(UpdatedLAMA 6.49, 그냥 이어서 학습 10.17). "predict"는 선행 결과가 한쪽으로 모인 것처럼 읽힌다. | "..., consistent with replay results in TemporalWiki \citep{jang2022temporalwiki} (though in CKL \citep{jang2022ckl} Mix-Review learned updated facts poorly; \S...)" 같이 쓰고, 본문에서 차이를 한 문장으로 설명한다. |
+| 93 | "an outdated memory overrides retrieved new facts" | 현상 자체는 Longpre et al.이 보였다. fine-tuning한 reader가 학습 예제에서 문서 대신 외운 답을 냈다(MR 30%, NewsQA 학습 시 94%). | 기여 목록에서 이 항목을 "we measure how much ... in the memory-model setting"으로 낮추거나, 3.2절에 Longpre를 인용해 "as for fine-tuned readers \citep{longpre2021conflicts}"를 붙인다. |
+| 146 | "which corrects contaminated and conflicting cases of MQuAKE" | 맞다. Remastered는 질문 문장 재작성(사슬 일부가 빠진 질문)과 중복 제거도 했다. CF-6334는 사례 사이 오염이 없는 판이라 weight를 고치는 방법에 맞는다고 원문이 말한다(부록 F.1). | 원하면 "and is the release intended for methods that update weights"를 덧붙인다. |
+| 148–149 | 1,000 edited, 2,010 unedited, 2,464 / 415 / 131 hops, 5,186과 1,358 | 공개 parquet의 split["1000"]으로 모두 재현했다(2.2절). 논문 본문에는 이 수들이 없다. | 그대로 둔다. 필요하면 "computed from the release's split labels"를 붙인다. |
+| 151 | "contains the gold answer or an alias \citep{mquake}" | MQuAKE가 정한 것은 "세 질문 중 하나라도 맞으면 맞음"이다. 포함 판정과 별칭은 MQuAKE와 Remastered 본문에 없다. | "A case is correct if any of its three questions is answered correctly \citep{mquake}; an answer counts as correct if it contains the gold answer or an alias." |
+| 156 | "HoH pairs Wikipedia revisions with questions about the changed fact" | HoH는 개별 revision이 아니라 한 달 간격 snapshot을 비교한다. 질문 하나에 현재 답과 옛 답, 각각의 evidence 문장이 붙는다. | "HoH compares monthly Wikipedia snapshots and pairs each changed sentence with a question, its new and old answers and both evidence sentences." |
+| 157 | "From its July--December 2024 changes" | 논문 본문은 2024-11-01 snapshot까지다. 12월은 공개 데이터(111,972개)에만 있다. | "From the public release, changes first seen in the July to December 2024 snapshots" |
+| 243 | HoH에서 복습으로 고친 기억이 옛 문장과 새 문장이 함께 든 메모를 읽으면 옛 값 37\% | Xie et al.의 양쪽 증거 조건과 같은 모양이다. Xie에서는 모델이 자기 기억과 맞는 증거를 골랐다. | 문장 뒤에 \citep{xie2024conflicts}를 붙일 수 있다. |
+| 250, 206 | "the Mix-Review recipe \citep{he2021mixreview}", 표의 "Changes with replay (Mix-Review)" | He et al.의 Mix-Review는 사전학습 말뭉치의 무작위 일부를 섞고 섞는 양을 epoch마다 줄인다. 우리는 바뀌지 않은 사실의 질문을 섞는다. | "a Mix-Review-style replay \citep{he2021mixreview} of questions about unchanged facts"처럼 차이를 드러낸다. 섞는 비율과 감쇠 여부, 바뀐 사실의 옛 판을 뺐는지를 부록에 적는다. |
+| 252 | "These are known continual-learning recipes \citep{rolnick2019replay,jang2022temporalwiki}" | TemporalWiki는 Mix-Review를 기준선으로 썼을 뿐이다. CKL을 함께 인용하면 "알려진 recipe이지만 결과는 엇갈렸다"를 정직하게 쓸 수 있다. | \citep{...,jang2022ckl}을 더하고, 78행과 같은 단서를 붙인다. |
+| 265 | "five retrieved notes often contain both sentences, and the reader cannot tell which is current" | HoH가 같은 현상을 보고했다. BM25만 쓰면 top-5에 낡은 문서가 현재 문서만큼 자주 들어온다(0.8837 대 0.8707, 표 2). 현재 문서 하나와 낡은 문서 하나를 함께 주면 harmful이 10~22\%다(표 5). | 문장 뒤에 "as HoH reports for retrieval over outdated documents \citep{ouyang2025hoh}"를 붙인다. HoH는 prompt에 오늘 날짜와 문서 날짜를 넣었다는 점도 부록에 적고, 우리 reader prompt에 날짜가 있는지 밝힌다. |
+| 270 | "the calibrated token-probability rule of ClashEval, which chooses between the same two answers by their confidence" | ClashEval은 한 모델이 문서 없이 낸 답과 문서를 보고 낸 답을 비교한다. 우리는 기억 모델과 reader라는 두 모델의 답을 비교한다. | "a rule adapted from ClashEval's calibrated token-probability correction \citep{wu2024clasheval}"으로 쓰고, 두 확률의 출처와 백분위를 계산한 집합을 부록에 적는다. |
+| 50, 77 | 옛 기억이 새 사실을 읽어도 edited 사례의 58.0\%만 맞힘, 바뀐 hop에서 옛 값 19.8\% | 주장 2의 숫자다. Longpre의 NQ 모델(원래 답 최대 20\%)과 크기가 비슷하다. | 3.2절에서 Longpre와 나란히 두면 리뷰어가 "이미 알려진 것"이라고 지적하기 전에 막을 수 있다. |
 
-HoH와 ClashEval은 지금 main.tex에 인용되어 있지 않다(grep으로 확인). 넣는다면 HoH는 6절이나 HoH 실험 설명에, ClashEval은 확률 비교 규칙을 처음 설명하는 자리에 둔다.
+**Related Work에 놓을 자리.** 새 초안의 Related Work 절(432행)은 비어 있다. 이 그룹의 8편은 세 문단으로 나눌 수 있다.
+
+1. 지식 편집과 여러 단계 질문: MQuAKE, MQuAKE-Remastered. MeLLo는 편집을 밖에 두는 방법으로 언급하되, 기억 모델이 문서를 읽는 우리 reading과는 구조가 다르다고 쓴다.
+2. 지식 충돌: Longpre(fine-tuning한 reader가 학습한 답을 고집함, 학습 예제에서 가장 심함), Xie(문서 하나면 대체로 따르지만 양쪽 증거가 있으면 기억 쪽을 고름), ClashEval(prior 확률이 높을수록 문서를 덜 따름, 확률 비교 규칙), HoH(낡은 문서가 섞이면 RAG가 크게 나빠짐). 쓸 수 있는 문장의 예: "A reader fine-tuned on QA answers from memory when a passage contradicts a training fact \citep{longpre2021conflicts}; LLMs follow a single coherent counter-memory passage but favor evidence that agrees with their memory when both are present \citep{xie2024conflicts}, and are less likely to adopt context the more confident their prior \citep{wu2024clasheval}. Outdated documents in the retrieval store mislead RAG even when the current document is also retrieved \citep{ouyang2025hoh}."
+3. 지속 학습과 복습: CKL(바뀐 지식과 새 지식, 불변 지식을 함께 재는 틀, Mix-Review가 업데이트에 약함, parameter expansion이 가장 나음), TemporalWiki(diff만 학습하면 싸지만 바뀌지 않은 지식을 잊음, Mix-Review가 가장 덜 잊음, 서론에서 parametric knowledge도 고쳐야 한다고 주장), He et al.(Mix-Review의 원래 정의).
 
 ## 8. 확인하지 못한 것 (UNVERIFIED)
 
