@@ -46,9 +46,9 @@
 
 \begin{abstract}
 Memory-as-a-model systems such as MeMo fine-tune a small language model on questions generated from documents, and a larger LLM queries it instead of retrieving text.
-We ask whether such a memory can be kept correct as facts change.
+We ask whether such a memory can stay correct as facts change.
 On MQuAKE-Remastered, merging in a model trained on the changes leaves multi-hop accuracy on edited cases at 2.4--7.3\% across five merges; with the outdated 0.8B memory reading the new facts, accuracy is 58.0\% (53.1\% if told to follow them), against 93.4\% before memorization; training with replay restores 97.4\%.
-On real Wikipedia changes (HoH-QA), checking an updated memory's answers against retrieved notes raises a 9B reader's new-value accuracy from 47.1\% to 72.7\% on a store keeping old sentences, but only when the memory's training questions were written from the test answer, an oracle; otherwise, the best memory that preserves retention reaches 52.7\%, below the 76.6\% of filtering the store by date.
+On real Wikipedia changes (HoH-QA), checking an updated memory's answers against retrieved notes raises a 9B reader's new-value accuracy from 47.1\% to 72.7\% on a store with old sentences, but only when the memory's training questions were written from the test answer, an oracle; otherwise, the best memories reach 52.7--57.7\% while losing 0.5--2.2 points on unchanged facts, below the 76.6\% of filtering the store by date.
 A controlled experiment points to the cause: at fixed training size, accuracy on held-out questions about an attribute rises from 9.0\% to 78.2\% as distinct paraphrases asking for it go from zero to six (59.5\% for one question repeated six times), and questions written from the attribute's name alone reach 67.8\%.
 \end{abstract}
 
@@ -79,8 +79,8 @@ Training on the changes together with replayed unchanged facts (\emph{training w
 In MQuAKE every sentence states one fact, so every generated training question asks for the value the test will ask about.
 Wikipedia sentences state several facts.
 On real changes from HoH \citep{ouyang2025hoh}, a 9B reader answers from a store that keeps old sentences next to new ones; we add a monthly-updated memory and use its answer when the retrieved notes contain it.
-This raises new-value accuracy from 47.1\% to 72.7\%, but only when the memory's training questions were generated from the test answer, an oracle.
-Without the oracle, the best memory that keeps unchanged facts within one point reaches 52.7\%, and filtering the store by date, without any memory, reaches 76.6\%.
+This raises new-value accuracy from 47.1\% to 72.7\%, but only when the memory's training questions were generated from the test answer (\emph{targeted} questions, an oracle).
+Without the oracle, the best memories reach 52.7--57.7\% while losing 0.5--2.2 points on unchanged facts, and filtering the store by date, without any memory, reaches 76.6\%.
 A controlled experiment points to the cause.
 With six training questions per sentence, accuracy on a held-out question about one attribute rises from 9.0\% to 78.2\% as the number of distinct paraphrases asking for that attribute goes from zero to six, while repeating one such question six times gives 59.5\%; the effect holds among sentences whose paraphrases share little wording with the test question.
 On the same sentences, questions written from the name of the asked attribute alone reach 67.8\%, while paraphrasing every fact of a sentence, without knowing which will be asked, uses three times as many questions and reaches 63.1\%.
@@ -88,10 +88,10 @@ On the same sentences, questions written from the name of the asked attribute al
 Our contributions are:
 \begin{itemize}
 \setlength\itemsep{0pt}
-\item Merging, as used to add collections, does not insert changed values, and an outdated memory often keeps its old value while reading the new one (\S\ref{sec:mquake}).
-\item On real changes, an updated memory helps a reader of an outdated store mainly when its training questions target the attribute that will be asked (\S\ref{sec:hoh}).
-\item A controlled experiment relates the gap between targeted and untargeted memories to the number of distinct paraphrases that ask for the tested attribute (\S\ref{sec:why}).
-\item We match training FLOPs and data between training methods, wrote success criteria before each comparison (exceptions marked), and report the configurations we tried for each comparison, including rejected ones (Appendices~\ref{app:hoh}, \ref{app:more}).
+\item Merging, as used to add collections, does not insert changed values, and an outdated memory trained only on notes that agree with it keeps its old value on a fifth of changed sub-questions while reading the new one (\S\ref{sec:mquake}).
+\item On real changes, an updated memory helps a reader of an outdated store mainly when its training questions were written from the answer that will be tested, and even then less than date filtering (\S\ref{sec:hoh}).
+\item A controlled experiment relates the gap between targeted and untargeted memories to how many training questions ask for the tested attribute and whether they are distinct (\S\ref{sec:why}).
+\item We match training FLOPs and data between training methods, wrote success criteria before most comparisons (exceptions marked), and report the configurations we tried for each comparison, including rejected ones (Appendices~\ref{app:hoh}, \ref{app:more}).
 \end{itemize}
 
 \section{Setting}
@@ -100,7 +100,7 @@ Our contributions are:
 \subsection{Memory as a Model}
 \note{문단 1: 시스템의 두 부분.}
 A memory-as-a-model system has two parts \citep{memo}.
-The \emph{memory} $M_\theta$ is a small language model with weights $\theta$; given a question, it returns a short answer from its weights.
+The \emph{memory} is a small language model that answers a question with a short phrase from its weights.
 A larger LLM uses the memory as a tool: it writes sub-questions, reads the memory's answers, and composes the final answer.
 The memory learns a document collection by fine-tuning on question--answer pairs that another LLM generates from the documents, so that at test time it can answer questions about the collection without retrieval.
 
@@ -132,7 +132,7 @@ We also ask the memory every gold sub-question directly and report this \emph{ho
 HoH \citep{ouyang2025hoh} compares monthly Wikipedia snapshots and generates a question about each changed fact.
 From its public data for July--December 2024 we keep, for each month, 300 changes that have an old answer, a new answer and an evidence sentence for each (150 for development, 150 for test), after filtering (Appendix~\ref{app:hoh}).
 In the example above, the question is \emph{``Which team does Luka Dumančić play for?''}
-Ten thousand old evidence sentences of other changes serve as facts that do not change.
+Old sentences of 10,000 other changes, whose new versions never enter the store, serve as facts that do not change.
 The memory first memorizes the 11,800 sentences valid in June 2024 and is then updated once a month with that month's new sentences.
 A text store (the \emph{outdated store}) receives every new sentence but keeps the old one, since deleting it would require knowing which sentence a new one replaces; the \emph{reader}, Qwen3.5-9B, answers from five sentences BM25 retrieves from it.
 On test questions we report \emph{new-value accuracy} (New), the share of changed facts answered with the new value in the month the change arrives; \emph{old only}, the share answered with the old value alone; and \emph{retention}, the mean of two accuracies: on the old values of facts that have not changed yet, and on 1,000 facts that never change.
@@ -187,7 +187,7 @@ Retraining from scratch & 96.8 & 98.0 & 99.8 & 99.2 & 100\% & 374,922 \\
 \label{tab:mquake}
 \end{table*}
 
-\subsection{Merging Keeps the Old Values}
+\subsection{Merging Keeps the Old Values}\label{sec:merge}
 \note{문단 1: MeMo의 합치기와 우리가 한 것. 같은 질문에 어긋나는 두 기억을 합친다.}
 MeMo adds a document collection by training a separate memory on it and merging the memories \citep{memo}.
 That setting adds disjoint documents; here the two memories disagree on the same questions.
@@ -216,8 +216,7 @@ Because one wrong hop derails a chain, missing 27.6\% of the changed hops costs 
 The memory was never trained on notes that contradict it, and its prompt does not say what to do in that case.
 Adding the instruction ``If the notes disagree with what you remember, answer according to the notes'' does not help: the questioner then answers 53.1\% of the edited cases, and the memory gives the old value on 24.1\% of the changed hops; the instruction was never seen in training, which may explain the drop.
 Training the memory on conflicting notes does teach it to prefer them (on HoH-QA; Appendix~\ref{app:hoh}, row E), but that is itself an update of the weights.
-The behavior is not specific to counterfactual edits. On HoH-QA (4,800 facts, two months, development questions), a memory updated with replay gives the new value for 55\% of changed facts without notes and 45\% with five retrieved notes, which for many questions include both sentences; with notes it gives the old value for 37\%.
-This is the knowledge-conflict behavior observed for fine-tuned readers and LLMs \citep{longpre2021conflicts,xie2024conflicts}, here measured against the same model before memorization.
+Fine-tuned readers likewise answer from memory when a passage contradicts a training fact \citep{longpre2021conflicts}; here we measure the effect against the same model before memorization.
 
 \subsection{Training with Replay Repairs the Memory}
 \note{문단 1: 다시 학습. seed 1. 같은 예산에서 고르게 다시 학습과 같지만, 예산이 작거나 나눠 들어오면 바뀐 것을 골라 학습하는 쪽이 낫다(v1.5, v1.6, 부록 F).}
@@ -226,7 +225,7 @@ Fine-tuning on the changed facts alone learns them (78.0\% of edited cases) but 
 Mixing the changes with replayed questions about unchanged facts, a form of experience replay \citep{rolnick2019replay}, brings edited and unedited accuracy to 97.4\% (96.8\% and 97.6\% with a second seed), against 96.8\% and 98.0\% for retraining from scratch, at 28.5\% of retraining's FLOPs.
 At this budget, continued training on a uniform sample of all current facts, matched in FLOPs and in the number of examples of each kind, does as well (96.9\% and 97.3\%; difference on edited cases $+0.5$, 95\% CI $[-0.5, +1.5]$).
 Singling out the changes matters at smaller budgets and when changes arrive over time: at 5.8\% of retraining FLOPs, training with replay reaches 93.2\% on edited cases against 65.9\% for the uniform sample, and with the changes split into ten batches 93.4\% against 86.2\% (Appendix~\ref{app:more}).
-Replay is a standard continual-learning tool, related to Mix-Review, which mixes pretraining data into fine-tuning \citep{he2021mixreview}; we do not propose a new update method.
+Replay is a standard continual-learning tool; Mix-Review, which mixes random pretraining data into fine-tuning \citep{he2021mixreview}, learned updated facts worst in CKL \citep{jang2022ckl}, whereas we replay questions about the memorized facts that did not change. We do not propose a new update method.
 
 \note{문단 2: 다리. 인과 주장을 빼고, MQuAKE에서는 생성된 질문이 시험 속성을 저절로 겨눈다는 사실만 말한다.}
 In this benchmark, training on generated questions has an advantage that real documents do not offer.
@@ -299,7 +298,7 @@ The main reason is that the memory does not know the answers: on its own, its ne
 The check then makes things worse by accepting wrong memory answers that the notes happen to contain, such as another fact of the same sentence, which lowers retention from 77.4\% to 69.2\%.
 We tried four options that need no test answer.
 (i) \emph{Change-span updates}: the words in which a changed sentence differs from its old version contain HoH's answer for 72.3\% of changes, so we trained updates on questions whose answers are those words. (ii) A \emph{threshold}: we used the memory's answer only when its mean token probability passed a threshold chosen on development questions. (iii) Twice the update budget. (iv) Twelve questions per sentence, costing 1.8 times the FLOPs of memorizing with six untargeted questions.
-No configuration met our criterion of beating every baseline while losing at most one point of retention.
+No configuration met our criterion: beating every baseline, the reader alone and ClashEval's rule among them, on new values while losing at most one point of retention.
 The best configuration within one point of retention (Table~\ref{tab:untargeted}, last row) reaches 52.7\% (+5.6 over the reader alone, 95\% CI $[+3.6, +7.6]$), level with ClashEval's rule on new values ($+2.3$, $[0.0, +4.7]$) and 11.2 points above it on retention; doubling the budget reaches 57.7\% but loses 2.2 points of retention.
 On the date-filtered store, a memory trained with six untargeted questions makes the system worse (68.3\% against 77.9\% without memory, both with dated notes).
 
@@ -327,20 +326,18 @@ Untargeted, 12, change-span, thr. & 52.7 & 76.9 & 42.7 & 27.8 & 41--47 \\
 \end{table}
 
 \note{문단 2: 처음 기억이 아는 것이 병목. 2B는 탐색 한 번(작은 집합)이었다고 정확히. 덮는 비율 67.2\%(전체 문장).}
-The bottleneck is what the initial memory knows.
+Much of the gap is already there before any update.
 Before any update, a memory trained with targeted questions answers 72--73\% of development questions about facts that have not changed; with six untargeted questions it answers 33--36\%, and with twelve 41--47\%.
 For 67.2\% of sentences, at least one of twelve untargeted questions has exactly the tested answer; \S\ref{sec:why} shows that one such question is far from enough, and that knowing only the name of the tested attribute recovers most of the gap.
 
-\subsection{Past Questions Do Not Tell What Will Be Asked}
+\paragraph{A log of past questions did not help.}
 \note{문단 1: 과거 질문 기록. 6개와 12개 모두 보고(12개 72.4\%). 원인을 가를 수 없는 부분을 밝힌다.}
 A deployed memory has a log of past questions.
-We used HoH's questions about 4,500 other sentences as the log and showed the generator, for each sentence, the eight most similar logged questions.
-We then counted, for 1,000 held-out sentences, how often some generated question had the tested answer.
-With six questions this happened for 59.6\% of sentences, the same as with eight random logged questions (59.8\%); both are above the 51.0\% of untargeted questions because both prompts asked for short answers.
+We showed the generator, for each of 1,000 held-out sentences, the eight most similar of HoH's questions about 4,500 other sentences.
+Some generated question had the tested answer for 59.6\% of sentences, the same as with eight random logged questions (59.8\%); both prompts also asked for short answers, unlike the untargeted prompt (51.0\%).
 With twelve questions it was 72.4\% against 67.4\% for untargeted questions (no random control).
-A log written by HoH's own question generator did not tell ours which attribute would be asked.
 
-\section{Why: An Asked Attribute Needs Several Paraphrases}
+\section{What Untargeted Memories Lack: Questions per Tested Attribute}
 \label{sec:why}
 \note{5절의 일: 주장 4. 바뀐 점: 거르기 규칙을 코드대로, 읽기 예시를 뺀 학습이라는 점, 유출 대조(Jaccard 고정 집합), 곡선을 적분한 예측과 4절의 값, Allen-Zhu \& Li의 mixed training 결과, 2B와 전이 실험(TBD). ``설명한다''를 쓰지 않는다.}
 \S\ref{sec:hoh} suggests a simple variable: how many training questions about a sentence ask for the attribute that will be tested.
@@ -353,13 +350,13 @@ Every condition has the same number of examples, and the test question is HoH's 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{figures/fig_targets.pdf}
-\caption{Accuracy on the HoH question about a sentence's tested attribute after training on six questions per sentence, of which $k$ are distinct paraphrases asking for that attribute (2,000 sentences; Qwen3.5-0.8B, mean of two seeds, and Qwen3.5-2B, one seed). The diamond (0.8B) and the triangle (2B) repeat one targeted question six times; the 2B memory was not trained at $k=4$.}
+\caption{Accuracy on the HoH question about a sentence's tested attribute after training on six questions per sentence, of which $k$ are distinct paraphrases asking for that attribute (2,000 sentences; Qwen3.5-0.8B, mean of two seeds, and Qwen3.5-2B, one seed). The diamond (0.8B) and the triangle (2B) repeat one targeted question six times; the 2B memory was not trained at $k=4$ (dashed).}
 \label{fig:targets}
 \end{figure}
 
 \note{문단 1: 결과. 숫자, seed 차이, 학습 질문 자체, FLOPs 13\%. 2B(TBD).}
 Accuracy rises with every added paraphrase: 9.0\%, 44.3\%, 63.3\%, 74.6\% and 78.2\% for $k = 0, 1, 2, 4, 6$ (Figure~\ref{fig:targets}; the two seeds differ by at most 1.5 points).
-Repeating one question six times reaches 59.5\%, 18.8 points below six distinct paraphrases.
+Repeating one question six times reaches 59.5\%, 15.2 points above one paraphrase and 18.8 below six distinct ones.
 In every condition the memory answers the questions it was trained on 95.7--99.7\% of the time; what differs is whether it retrieves the fact under other wording.
 Targeted questions are slightly longer, so $k=6$ costs 13\% more training FLOPs than $k=0$ at the same number of examples.
 A 2B memory (one seed) lifts the curve (15.8\% at $k=0$, 81.0\% at $k=6$) but still gains 25.0 points from one paraphrase to six and 14.1 from variety over repetition.
@@ -367,7 +364,7 @@ A 2B memory (one seed) lifts the curve (15.8\% at $k=0$, 81.0\% at $k=6$) but st
 \note{문단 2: 유출 대조. 낱말 겹침이 클수록 맞히기 쉽다는 것은 사실이다. 그러나 여섯 말바꿈이 모두 시험 질문과 겹침 0.4 미만인 문장 434개로 집합을 고정해도 곡선과 되풀이와의 차이가 남는다. 의미 유사도 판은 TBD.}
 Paraphrases close to the test question help, but they do not account for the effect of $k$.
 On the 434 sentences whose six targeted paraphrases all overlap the test question by less than 0.4 (Jaccard), accuracy still rises from 25.0\% ($k=1$) to 38.9\%, 49.9\% and 54.5\% ($k=6$), while repeating one question six times gives 35.7\%; thresholds of 0.3 and 0.5 give the same pattern (Appendix~\ref{app:more}).
-With embedding similarity (Qwen3-Embedding-4B), on the 313 sentences whose training question nearest to the test question is the same under $k=1$, the repeated question and $k=6$, accuracy is 56.1\%, 72.7\% and 81.0\%.
+On the 313 sentences where one paraphrase is the training question nearest to the test question (Qwen3-Embedding-4B) under $k=1$, repetition and $k=6$, accuracy is 56.1\%, 72.7\% and 81.0\%; here variety adds 8.3 points over repetition.
 
 \note{문단 3: 4절과 잇기. 곡선을 겨누지 않은 질문에서 실제로 나타난 k의 분포에 걸어 적분한 예측(40.1, 51.1, 약 78) 대 실제(33--36, 41--47, 72). 순서는 같고 실제가 5 \textasciitilde{} 10점 낮다.}
 
@@ -377,8 +374,8 @@ With embedding similarity (Qwen3-Embedding-4B), on the 313 sentences whose train
 Table~\ref{tab:sources} trains the same 2,000 sentences with question sets that do not use the test answer.
 Untargeted generation reaches 47.4\% with six questions per sentence and 50.5\% with twelve.
 Generating four paraphrases for every fact the generator finds in a sentence (fact-based generation; \citealp{mecklenburg2024injecting} use ten) reaches 63.1\% with 18.8 questions per sentence, at 2.54 times the oracle's training FLOPs; it covers the tested answer in fewer sentences than twelve untargeted questions (62.8\% against 68.4\%) but aims more questions at it (2.4 against 1.2), and accuracy follows the latter.
-Knowing only the name of the tested attribute, such as ``current football club'', reaches 67.8\% with six questions per sentence.
-In pretraining, augmenting some people's biographies made the facts of other people extractable \citep{allenzhu2024physics31}; in our fine-tuning, when half of the sentences get six targeted paraphrases and the other half none, the second half answers 8.6\%, as when no sentence gets any (9.0\%), so the cost is paid per sentence.
+Knowing only the name of the tested attribute (taken from the test question), such as ``current football club'', reaches 67.8\% with six questions per sentence.
+In pretraining, augmenting some people's biographies made the facts of other people extractable \citep{allenzhu2024physics31}; in our fine-tuning, when a random half of the sentences gets six targeted paraphrases and the other half none, the second half answers 8.6\%, as when no sentence gets any (9.0\%), so in our setting the cost is paid per sentence.
 
 The curve also predicts accuracy from the number of training questions per sentence whose answer contains the tested answer.
 Weighting it by each set's distribution of these counts predicts 41.3\%, 51.1\%, 66.5\% and 67.5\% for the four sets of Table~\ref{tab:sources} written without the test answer, which reach 47.4\%, 50.5\%, 63.1\% and 67.8\%.
@@ -405,20 +402,20 @@ Targeted, 6 (oracle) & 6.0 & 100 & 6.0 & 78.2 & 1.00 \\
 
 \note{문단 5: 선행 연구와의 관계. Allen-Zhu \& Li의 mixed training(증강 없이 86.6\%) 결과까지 정확히. Ovadia, Chang, Mecklenburg.}
 The need for varied exposure is known: in pretraining, facts became extractable only with augmented biographies unless QA was mixed in \citep{allenzhu2024physics31}, and more document paraphrases help fine-tuning \citep{ovadia2024finetuning}; our memory trains on questions and text together, like the mixed case, and still needs several questions per attribute.
-During pretraining, duplicated passages raise log-probabilities at least as fast as paraphrases \citep{chang2024acquire}, in a different setting and measure.
-What we add is when this becomes a bottleneck: when the questions are unknown, a sentence's question budget is split across its facts, and the tested one receives few or none.
+In pretraining, duplicated passages raise log-probabilities at least as fast as paraphrases but are forgotten faster \citep{chang2024acquire}.
+Generated questions cover a document's facts unevenly \citep{mecklenburg2024injecting}; we measure what this costs when the tested fact is unknown: a sentence's question budget is split across its facts, and the tested one receives few or none.
 
 \section{Discussion}
 \note{6절의 일: 설계에 뜻하는 것. 바뀐 점: 배포 가능성 서술을 4.1과 맞춘다(속성 종류를 아는 경우와 값을 아는 경우를 구분). 구조화된 저장소라는 기준선. RWKV 문단을 줄이고 제목을 고친다.}
 \paragraph{A memory needs to know what will be asked.}
-A targeted memory is a cheap complement to an outdated store at query time: one 0.8B query, 2\% of the reader's, raised new-value accuracy from 47.1\% to 72.7\%.
+With targeted questions, one 0.8B query (2\% of the reader's cost) raised new-value accuracy from 47.1\% to 72.7\%, still below date filtering.
 Our targeted questions used the answer itself, which no deployment has; what some deployments have is the kind of attribute users ask about, such as a fixed set of fields per entity.
 In our controlled setting, questions written from the attribute name alone recovered most of the gap (Table~\ref{tab:sources}).
 Where fields are known, a timestamped structured store is the baseline to beat.
 Methods that compress documents into parameters through generated queries \citep{memo,eyuboglu2025cartridges,su2025parametricrag} may face the same dependence; we measured it only for fine-tuned memories.
 
 \paragraph{Baselines for updatable memories.}
-Filtering the store by date and near-duplicates beat every untargeted memory without any training, and a recurrent model's state is no training-free substitute (Appendix~\ref{app:state}); evaluations of updatable memories should include such baselines.
+On HoH-QA, whose old and new sentences are near-duplicates by construction, date filtering beat every untargeted memory without any training; evaluations of updatable memories should include it, and a recurrent model's state is no training-free substitute (Appendix~\ref{app:state}).
 
 \section{Related Work}\label{sec:related}
 \note{[윤문 2] 쪽수를 맞추려 짧게 다시 썼다. 지식 습득과 추출에 관한 선행 연구는 5절 끝 문단에서 이미 자리를 잡았으므로 여기서는 한 문장으로 가리킨다. 모든 인용은 본문을 확인한 것(paper/litcheck/).}
@@ -429,11 +426,11 @@ These add knowledge; we study what happens when it changes.
 
 \paragraph{Editing, continual learning and merging.}
 Editing methods rewrite facts in weights \citep{rome,memit,fang2025alphaedit} or route edits to side memories \citep{grace,wise}, and MQuAKE tests whether edits propagate to multi-hop questions \citep{mquake,mquake_remastered}.
-Continual knowledge learning updates models on changing corpora with replay and regularization \citep{jang2022ckl,jang2022temporalwiki,he2021mixreview}; on streaming news QA, updating the retrieval index helps more than retraining the model \citep{liska2022streamingqa}; and lifelong editing at scale favors fine-tuning with repeated interpolation and retrieval \citep{wikibigedit}, whereas we merge once, as MeMo does.
+Continual knowledge learning updates models on changing corpora with replay and regularization \citep{jang2022ckl,jang2022temporalwiki}; on streaming news QA, updating the retrieval index helps more than updating the model \citep{liska2022streamingqa}; and lifelong editing at scale favors fine-tuning with repeated interpolation and retrieval \citep{wikibigedit}, whereas we merge once, as MeMo does.
 Merging methods \citep{wortsman2022soups,ilharco2023taskarith,yadav2023ties,yu2024dare} combine models fine-tuned for different tasks; we merge memories that disagree on the same facts.
 
 \paragraph{Knowledge conflicts and extraction.}
-Readers and LLMs often favor memorized knowledge over contradicting context \citep{longpre2021conflicts,xie2024conflicts,wu2024clasheval}, and outdated documents reduce RAG accuracy \citep{ouyang2025hoh}.
+Readers fine-tuned on a fact often ignore a passage that contradicts it \citep{longpre2021conflicts}; LLMs follow such a passage unless evidence for their memory is also present \citep{xie2024conflicts}, and less so the more confident their prior \citep{wu2024clasheval}; outdated documents reduce RAG accuracy \citep{ouyang2025hoh}.
 Facts learned in one form are often not retrievable in another \citep{allenzhu2024physics31,jiang2024preinstruct,berglund2024reversal}, fine-tuning on unknown facts is slow \citep{gekhman2024finetuning}, and varied or synthetic data helps \citep{ovadia2024finetuning,yang2025entigraph,mecklenburg2024injecting,lin2025activereading} (\S\ref{sec:why}).
 
 \section{Conclusion}
@@ -466,6 +463,7 @@ All memories are trained with full fine-tuning in bf16 autocast with fp32 weight
 Memorizing a collection, including the memory trained on the changes for merging, takes six epochs; the other MQuAKE updates take four; HoH-QA monthly updates use a budget of half of what training with replay (one replayed question per new one) would spend on the month's changes.
 The training FLOPs of an example of $T$ tokens are $6NT$ for the matrix multiplications ($N = 7.52\times10^8$ multiply-accumulate parameters of Qwen3.5-0.8B), plus the causal attention of the six full-attention layers and the state updates of the 18 gated delta rule layers, which add 2--3\%.
 We count every example the method trains on, including replay.
+For merging (\S\ref{sec:merge}), task arithmetic adds both task vectors with weight 1; TIES keeps the 20\% largest entries of each task vector (MeMo's best TIES kept 30\%), elects signs and averages the agreeing entries, with scale 1; DARE drops 90\% of each task vector's entries at random, rescales the rest by 10 and adds them.
 We keep reading examples in memorization because a memory trained on closed-book examples alone lost the ability to use notes (Appendix~\ref{app:dropped}).
 Inference is cheap compared with training: on HoH-QA a query to the 0.8B memory costs 2\% of a 9B reader's query, while memorizing the collection costs $3.7\times10^{17}$ training FLOPs.
 
@@ -507,7 +505,7 @@ L & Discard support from notes that have a newer near-duplicate & Designed after
 M & Confidence threshold on the memory's answer (untargeted memories) & Best within one point of retention 52.7\%, not above ClashEval (rejected) \\
 \bottomrule
 \end{tabular}
-\caption{Every other configuration evaluated on HoH-QA (development questions unless a test result is given). All except M use targeted questions. The criteria for the main 9B system (Table~\ref{tab:hoh}) were written after its reading baseline had been run on test questions; L was designed after test error analysis.}
+\caption{Every other configuration evaluated on HoH-QA (development questions unless a test result is given). All except M use targeted questions. The criteria for the main 9B system (Table~\ref{tab:hoh}) were written after its reader-alone baseline had been run on test questions; L was designed after test error analysis.}
 \label{tab:candidates}
 \end{table*}
 
@@ -567,8 +565,8 @@ Retraining, reading & 100\% & 97.8 & 99.1 \\
 
 \paragraph{HoH-QA: reader size, memory size and budget.}
 In an exploratory run on a smaller collection (4,800 facts), a 2B memory trained with six untargeted questions answered only 3--9 points more development questions before any update than the 0.8B memory.
-With smaller readers the outdated store hurts more and the targeted memory helps more: new answers rise from 38.1\% to 70.1\% for Qwen3.5-2B and from 50.1\% to 72.0\% for Qwen3.5-4B with the evidence check (retention 76.7\% and 78.5\%).
-With the dated-reading variant J (Table~\ref{tab:candidates}), new answers are 42.5\%, 74.5\% and 78.7\% at half, one and two times the default monthly budget; at half the budget the memory learns too few new values.
+With smaller readers the outdated store hurts more and the targeted memory helps more: new-value accuracy rises from 38.1\% to 70.1\% for Qwen3.5-2B and from 50.1\% to 72.0\% for Qwen3.5-4B with the evidence check (retention 76.7\% and 78.5\%).
+With the dated-reading variant J (Table~\ref{tab:candidates}), new-value accuracy is 42.5\%, 74.5\% and 78.7\% at half, one and two times the default monthly budget; at half the budget the memory learns too few new values.
 
 \paragraph{Leakage control at other thresholds.}
 Restricting \S\ref{sec:why} to sentences whose six targeted paraphrases all overlap the test question by less than a threshold gives, for $k = 1, 2, 4, 6$ and the repeated question: 16.8, 28.6, 36.2, 40.8 and 24.3\% below 0.3 (152 sentences); 25.0, 38.9, 49.9, 54.5 and 35.7\% below 0.4 (434); 30.1, 46.6, 60.0, 64.4 and 44.5\% below 0.5 (878).

@@ -17,7 +17,12 @@ for pfx, col, mk, lab in [("", BLUE, "o", "0.8B memory (2 seeds)"), ("m2b_", AQU
     pts = [(k, R[f"{pfx}k{k}"]["test_q_acc"]) for k in ks if f"{pfx}k{k}" in R and R[f"{pfx}k{k}"].get("test_q_acc") is not None]
     if not pts:
         continue
-    ax.plot([p[0] for p in pts], [p[1] for p in pts], color=col, lw=2, marker=mk, ms=4.5, mec="white", mew=0.8, label=lab, zorder=3)
+    # 잰 k가 빠진 구간(2B의 k = 4)은 점선으로 잇는다
+    for (k1, v1), (k2, v2) in zip(pts, pts[1:]):
+        gap = ks.index(k2) - ks.index(k1) > 1
+        ax.plot([k1, k2], [v1, v2], color=col, lw=1.2 if gap else 2, ls=(0, (2, 2)) if gap else "-", zorder=3)
+    ax.plot([p[0] for p in pts], [p[1] for p in pts], color=col, lw=2, marker=mk, ms=4.5, mec="white", mew=0.8, ls="none", zorder=3)
+    ax.plot([], [], color=col, lw=2, marker=mk, ms=4.5, mec="white", mew=0.8, label=lab)
     k_last, v_last = pts[-1]
     ax.annotate(f"{v_last:.1f}", (k_last, v_last), xytext=(5, 5 if pfx else -6), textcoords="offset points", fontsize=7.5, color=INK2, va="center")
     rep = R.get(f"{pfx}rep6", {}).get("test_q_acc")
@@ -27,7 +32,7 @@ for pfx, col, mk, lab in [("", BLUE, "o", "0.8B memory (2 seeds)"), ("m2b_", AQU
         ax.annotate(f"{rep:.1f}", (6, rep), xytext=(4, 0), textcoords="offset points", fontsize=7.5, color=INK2, va="center")
 ax.set_xticks(ks)
 ax.set_xlabel("questions asking for the tested attribute (of 6)", fontsize=8)
-ax.set_ylabel("unseen-question accuracy (%)")
+ax.set_ylabel("held-out accuracy (%)")
 ax.set_ylim(0, 100)
 ax.set_xlim(-0.3, 6.9)
 ax.grid(axis="y", color=GRID, lw=0.6)
