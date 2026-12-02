@@ -1,0 +1,65 @@
+{
+ "curve": {
+  "0": 8.98,
+  "1": 44.3,
+  "2": 63.25,
+  "4": 74.62,
+  "6": 78.22,
+  "3": 68.935,
+  "5": 76.42
+ },
+ "rows": {
+  "U6": {
+   "same": {
+    "pred": 30.0,
+    "mean_k": 0.66,
+    "share_k0": 45.8
+   },
+   "contains": {
+    "pred": 41.3,
+    "mean_k": 1.06,
+    "share_k0": 21.4
+   },
+   "measured": 47.4
+  },
+  "U12": {
+   "same": {
+    "pred": 40.0,
+    "mean_k": 1.17,
+    "share_k0": 31.6
+   },
+   "contains": {
+    "pred": 51.1,
+    "mean_k": 1.75,
+    "share_k0": 13.8
+   },
+   "measured": 50.5
+  },
+  "F": {
+   "same": {
+    "pred": 49.4,
+    "mean_k": 2.39,
+    "share_k0": 37.2
+   },
+   "contains": {
+    "pred": 66.5,
+    "mean_k": 3.41,
+    "share_k0": 10.9
+   },
+   "measured": 63.1
+  },
+  "A6": {
+   "same": {
+    "pred": 58.1,
+    "mean_k": 3.93,
+    "share_k0": 26.9
+   },
+   "contains": {
+    "pred": 67.5,
+    "mean_k": 4.71,
+    "share_k0": 13.4
+   },
+   "measured": 67.8
+  }
+ }
+}
