@@ -222,9 +222,106 @@ A Wikipedia sentence states several facts, and the generator must guess which on
 \label{sec:hoh}
 \note{4절의 일: 주장 3. 실제 변경에서는 기억이 큰 LLM을 크게 도울 수 있다는 것을 먼저 보이고(정답을 보여 주고 만든 질문), 그 이득이 학습 질문이 물을 속성을 겨눌 때에만 나온다는 것을 보인다. 반문(질문을 늘리면, 차이 구간을 겨누면, 문턱을 두면, 모델을 키우면, 과거 질문을 참고하면)을 표 하나에 모아 막는다. 날짜 필터라는 강한 기억 없는 기준선도 정직하게 둔다.}
 \subsection{Setup: An Outdated Store, a Reader, and a Corrected Memory}
+\note{문단 1: 이 절의 체계. 저장소(옛 문장을 지우지 못함), 읽는 모델(9B), 고친 기억(0.8B, 달마다 그 달의 새 문장으로). 둘을 합치는 규칙(근거 확인)과 그 규칙을 고른 이유, 견줄 선행 규칙(ClashEval). 규칙은 우리 기여가 아니라 기억의 쓸모를 재는 도구라고 말한다.}
+A 9B reader that answers from the outdated store gives the new value on 47.1\% of the changed facts and the old value only on 31.1\%: five retrieved notes often contain both sentences, and the reader cannot tell which is current.
+The memory can help because it was updated: each month it is fine-tuned on that month's new sentences.
+We combine the two with an \emph{evidence check}.
+The memory answers without notes; if every word of its answer appears in the five retrieved notes, that answer is used, and otherwise the reader's answer is used.
+The check lets an updated memory pick the current sentence when the store holds both, and falls back to reading when the memory has forgotten or never learned a fact.
+We compare it with the calibrated token-probability rule of ClashEval \citep{wu2024clasheval}, which chooses between the same two answers by their confidence.
+The check is a tool for measuring how much the memory knows, not a contribution of this paper.
+
+\note{문단 2: 기억을 어떻게 고치나와 비용. 복습 없이 그 달의 새 문장으로만(같은 FLOPs에서 Mix-review보다 이 체계에서 나았던 이유 한 줄). 여섯 달 합 5.88e15 FLOPs, 약 16,650 예시, 처음 기억 학습(3.7e17)의 1.6\%.}
+The monthly update trains on the new sentences only, without replay, for a total of $5.9\times10^{15}$ FLOPs and about 16,650 examples over six months, 1.6\% of memorizing the collection.
+With retrieval as a fallback, forgetting is cheap to recover from, and at matched FLOPs this update served the reader better than Mix-Review on development questions (Appendix~\ref{app:hoh}).
+
+\note{문단 3: 이 절의 변수. 학습 질문을 만들 때 9B에게 HoH 정답을 보여 주면(\emph{targeted}) 질문이 모두 시험이 물을 속성을 묻는다. 보여 주지 않으면(\emph{untargeted}) 9B가 문장의 사실들 가운데 골라 묻는다. 시험 질문과 낱말이 많이 겹치는 학습 질문은 두 경우 모두 뺐다(Jaccard 0.7 이상). 처음 기억과 달마다의 고치기 모두에 같은 방식을 쓴다.}
+The variable of this section is how the training questions are written.
+With \emph{targeted} questions, the generator is shown the attribute HoH will ask about (its answer) and writes six paraphrased questions for it.
+With \emph{untargeted} questions, it is shown only the sentence and writes questions about whatever facts it chooses, with their answers.
+In both cases we drop generated questions whose word overlap with the test question is 0.7 or more (Jaccard).
+Targeted questions are not available in practice, because they require knowing what will be asked; we use them to measure what a memory can contribute when that knowledge exists.
+
 \subsection{With Targeted Questions, the Memory Restores the Reader}
+\note{문단 1: 표 3의 결과. 규칙 + 고친 기억이 9B 읽기를 47.1에서 72.7로, 옛 답만 31.1에서 8.8로, 유지는 77.4에서 79.1로. 깨끗한 저장소(75.3) 가까이. ClashEval보다 +2.3. 대조: 9B 자신의 답에 같은 규칙은 43.6 — 이득은 고친 기억에서 온다. 재현 둘.}
+With targeted questions, the evidence check lifts the reader from 47.1\% to 72.7\% new answers and cuts old-only answers from 31.1\% to 8.8\%, while retention rises from 77.4\% to 79.1\% (Table~\ref{tab:hoh}).
+This is close to the 75.3\% the reader reaches on a clean store from which every old sentence has been removed, an upper reference that assumes we know which sentences are outdated.
+It is above ClashEval's rule on the same two answers by 2.3 points (95\% CI $[+1.0, +3.6]$).
+The gain comes from the corrected memory: applying the same check to the reader's own closed-book answers gives 43.6\%.
+It replicates on a disjoint sample of 900 changes (75.8\% against 49.3\% for reading) and with a second seed of the initial memory (73.4\%).
+The extra inference cost is one query to the 0.8B memory, 2\% of the reader's.
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lrrr}
+\toprule
+System (no dates) & New & Old only & Retention \\
+\midrule
+9B reader, no notes & 2.7 & 4.4 & 4.5 \\
+9B reader + outdated store & 47.1 & 31.1 & 77.4 \\
+Check on the reader's own answer & 43.6 & 31.1 & 72.3 \\
+Corrected memory alone & 65.8 & 4.1 & 56.4 \\
+ClashEval (calibrated) & 70.4 & 7.5 & 77.8 \\
+Evidence check & \textbf{72.7} & 8.8 & \textbf{79.1} \\
+\midrule
+\emph{9B reader + clean store} & \emph{75.3} & \emph{0.7} & \emph{77.7} \\
+\bottomrule
+\end{tabular}
+\caption{HoH-QA test questions, memory trained with targeted questions, mean of three seeds. New: changed facts answered with the new value in the month they change. Retention: 1,000 unchanged facts. The clean store (italic) assumes the outdated sentences are known and removed.}
+\label{tab:hoh}
+\end{table}
+
+\note{문단 2: 날짜라는 반문. 실제 저장소에는 날짜가 있다. 날짜와 거의 같은 문장으로 저장소를 거르면 기억 없이도 76.6 ~ 77.9\%. 그 위에 같은 체계를 얹으면 80.7\%로 더 오른다(재현 82.6). 그래서 기억의 몫은 날짜가 없을 때 크고, 날짜가 있을 때는 거른 저장소 위의 작은 이득이다. 정직하게.}
+Real stores often carry dates, and dates alone go far.
+Removing every sentence that has a newer near-duplicate gives the reader 76.6\% without any memory (77.9\% if the notes also show dates).
+Running the same system on this filtered store reaches 80.7\% (82.6\% on the disjoint sample), 2.8 points above the dated filtered store (95\% CI $[+1.3, +4.4]$).
+So a targeted memory contributes most when the store cannot tell old from new, and a smaller gain on top of date filtering.
+
 \subsection{Without Them, the Gain Disappears}
+\note{문단 1: 정답을 모르는 현실 조건의 결과. 표 4. 정답 없이 6개면 44.7\%로 읽기만도 못하다. 고칠 때 옛 문장과의 차이 구간을 답으로 주는 질문(바뀐 값을 정답 없이 겨누는 실제적인 방법, 72.3\%의 변경에서 HoH 답을 담음), 확신 문턱(개발용에서 고름), 질문 12개, 예산 두 배를 더해도, 다른 사실을 1점 넘게 해치지 않는 최선이 52.7\%. 거른 저장소 위에서는 오히려 해가 된다(68.3 대 76.6).}
+Without knowing what will be asked, the memory stops helping (Table~\ref{tab:untargeted}).
+With six untargeted questions per sentence the check gives 44.7\%, below reading alone.
+We then gave the generator the most targeting information available without the test: for a changed sentence, the words that differ from its old version, which contain HoH's answer for 72.3\% of changes; we also used the memory's answer only when its mean token probability passed a threshold chosen on development questions, doubled the update budget, or asked for twelve questions per sentence.
+No configuration passed our pre-registered criterion of beating every baseline without losing more than one point of retention.
+The best that keeps retention within that point reaches 52.7\% (+5.6 over reading), indistinguishable from ClashEval's rule on the same answers ($+2.3$, 95\% CI $[0.0, +4.7]$).
+On the date-filtered store, an untargeted memory makes the system worse (68.3\% against 76.6\% without memory).
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lrrr}
+\toprule
+Training questions & New & Retention & Known \\
+\midrule
+None (9B reader + outdated store) & 47.1 & 77.4 & -- \\
+Targeted, 6 & 72.7 & 79.1 & 72 \\
+Untargeted, 6 & 44.7 & 69.2 & 33--36 \\
+\quad + diff-span updates, threshold & 55.0 & 76.1 & 33--36 \\
+\quad + twice the update budget & 57.7 & 75.2 & 33--36 \\
+Untargeted, 12, diff-span, threshold & 52.7 & 76.9 & 41--47 \\
+\bottomrule
+\end{tabular}
+\caption{HoH-QA test questions with the evidence check, by how the memory's training questions were written (three seeds each). Known: share of test questions about not-yet-changed facts that the initial memory answers before any update (development questions).}
+\label{tab:untargeted}
+\end{table}
+
+\note{문단 2: 왜? 처음 기억이 아는 비율. 정답을 보여 주면 72\%, 정답 없이 6개 33 ~ 36\%, 12개 41 ~ 47\%. 2B로 키우면 3 ~ 9점만. 학습 질문이 시험 속성을 담는 비율도 51.3\%, 67.0\% (5절에서 다시). 이것이 다음 소절과 5절로 가는 다리.}
+The bottleneck is what the initial memory knows.
+Before any update, a memory trained with targeted questions answers 72\% of test questions about facts that have not yet changed; with six untargeted questions it answers 33--36\%, and with twelve 41--47\%.
+A 2B memory trained with six untargeted questions answers only 3--9 points more than the 0.8B one.
+Even twelve untargeted questions include one whose answer is the tested attribute for only 67.0\% of sentences; \S\ref{sec:why} shows that one such question is not enough.
+
 \subsection{Past Questions Do Not Tell What Will Be Asked}
+\note{문단 1: 현실의 대안 하나. 서비스에는 과거 질문 기록이 있다. 다른 문서들에 대해 HoH가 만든 질문 4,500개를 기록으로 두고, 문장마다 비슷한 과거 질문 8개를 찾아 9B에게 보여 주고 질문을 만들게 했다. 학습 전에 질문이 시험 속성을 덮는 비율만 잰다. 59.6\% 대 무작위 과거 질문 59.8\%, 정답 없이 6개 51.0\%, 12개 67.4\%. 오른 몫은 답을 짧게 쓰라는 지시 덕. 기록이 시험과 같은 생성기에서 나온 낙관적 조건인데도.}
+A deployed memory has a log of past questions, which could tell the generator what users ask.
+We used the HoH questions about 4,500 other sentences as such a log, retrieved for each sentence the eight most similar logged questions, and showed them to the generator as examples of what users ask.
+Before training any memory, we measured coverage: the share of 1,000 held-out sentences for which some generated question has the tested answer.
+Logged examples gave 59.6\%, the same as eight random logged questions (59.8\%), against 51.0\% for six untargeted questions and 67.4\% for twelve; the gain over 51.0\% came from asking for short answers, which both prompts did, not from the examples.
+This log comes from the same generator as the test questions, an optimistic case for guidance, and it still did not tell the generator which attribute would be asked.
+
 
 \section{Why: One Asked Attribute Needs Several Paraphrases}
 \label{sec:why}
