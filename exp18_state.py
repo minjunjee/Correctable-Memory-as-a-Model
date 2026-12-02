@@ -232,6 +232,7 @@ def stage_data(args):
 
 # ---------------------------------------------------------------- RWKV state 다루기
 CAP = {"on": False, "calls": []}
+FORCE_CHUNK = False   # 빠른 경로(row_fast)에서 켠다
 
 
 def patch_fla():
@@ -246,8 +247,14 @@ def patch_fla():
         return oc(**kw)
 
     def fused(**kw):
+        kk, a = kw["kk"], kw["a"]
+        if FORCE_CHUNK and kw["k"].shape[1] > 1:
+            # 여러 token을 읽을 때는 길이와 상관없이 chunk kernel을 쓴다. 짧은 입력만 fused kernel로 가면 같은 글을 읽어도
+            # bf16 수치가 0.3%쯤 달라져, 합성 조건과 순차 조건의 차이에 kernel 차이가 섞인다.
+            return chunk(r=kw["r"], w=kw["w"], k=kw["k"], v=kw["v"], a=-kk, b=kk * a, scale=kw.get("scale", 1.),
+                         initial_state=kw.get("initial_state"), output_final_state=kw.get("output_final_state", False),
+                         cu_seqlens=kw.get("cu_seqlens"), safe_gate=True, lower_bound=-0.6065306597126334, chunk_size=64)
         if CAP["on"]:
-            kk, a = kw["kk"], kw["a"]
             CAP["calls"].append({"w": kw["w"].detach(), "k": kw["k"].detach(), "v": kw["v"].detach(), "a": (-kk).detach(), "b": (kk * a).detach()})
         return of(**kw)
     L.chunk_rwkv7, L.fused_mul_recurrent_rwkv7 = chunk, fused
@@ -356,6 +363,175 @@ class Rwkv:
         return self.generate(cache, tail)
 
 
+class Fast(Rwkv):
+    """빠른 경로 (12월 2일 23시대). 한 행의 모든 조건을 이렇게 계산한다.
+    1) 읽기 한 번: [순차] [삭제 뒤 순차] [머리말+문서1] ... [머리말+문서M]을 varlen(cu_seqlens)으로 이어 붙여 forward 한 번.
+       각 segment는 빈 state에서 시작하므로, "머리말+문서i"의 문서 부분 전이는 머리말 state에서 문서 i만 읽은 독립 전이와 같다.
+    2) 합성 한 번: 독립 합성, 독립 합성(삭제), 문맥 합성, 문맥 합성(삭제)을 layer마다 kernel 한 번(varlen)으로 계산.
+       문맥 합성은 순차 segment에서 잡은 전이를 문서 경계로 잘라 쓴다(앞 문서까지 읽은 state에서 이어 읽은 전이와 같다).
+    3) 생성 한 번: 모든 조건(유지 질문 포함)의 state를 batch로 묶어 질문 꼬리를 varlen으로 읽힌 뒤 greedy로 함께 생성."""
+
+    def __init__(self):
+        global FORCE_CHUNK
+        super().__init__()
+        FORCE_CHUNK = True
+        self.lm_head = self.model.lm_head
+        self.pad_id = self.ids("\n")[0]
+
+    def fwd(self, segs, cache=None, capture=False, pad_to=0):
+        """segs를 varlen으로 한 번에 읽는다. pad_to > 0이면 총 길이가 pad_to의 배수가 되게 빈 segment를 덧붙인다.
+        Triton autotune key에 총 token 수가 들어가는 kernel(행렬곱 M, layernorm NB)이 있어서, 길이가 행마다 다르면
+        거의 매번 autotune을 다시 한다(한 번에 3 ~ 4초). varlen에서는 segment끼리 state가 섞이지 않아 결과는 같다.
+        덧붙인 segment는 cache의 마지막 행이 되므로, cache를 넘길 때는 호출하는 쪽이 그 행을 미리 넣어 둔다."""
+        torch = self.torch
+        from fla.models.utils import Cache
+        tot = sum(len(x) for x in segs)
+        if pad_to and tot % pad_to:
+            segs = segs + [[self.pad_id] * (pad_to - tot % pad_to)]
+        cu = [0]
+        for x in segs:
+            cu.append(cu[-1] + len(x))
+        cache = Cache() if cache is None else cache
+        CAP["on"], CAP["calls"] = capture, []
+        with torch.no_grad():
+            h = self.model.model(input_ids=torch.tensor([sum(segs, [])], device="cuda"), past_key_values=cache, use_cache=True,
+                                 cu_seqlens=torch.tensor(cu, device="cuda", dtype=torch.int32)).last_hidden_state
+        CAP["on"] = False
+        calls, CAP["calls"] = CAP["calls"], []
+        return h, cache, calls, cu
+
+    def compose_many(self, calls, spans_list):
+        """spans_list[c] = 합성 c에 이어 붙일 (시작, 끝) token 구간 목록. layer마다 kernel 한 번으로 모든 합성의 끝 state를 낸다."""
+        torch = self.torch
+        import fla.layers.rwkv7 as L
+        idx, cu = [], [0]
+        for spans in spans_list:
+            for a, b in spans:
+                idx.extend(range(a, b))
+            cu.append(len(idx))
+        if len(idx) % 256:   # 총 길이를 256의 배수로 (fwd의 pad_to와 같은 이유). 덧붙인 합성은 버린다
+            idx.extend([0] * (256 - len(idx) % 256))
+            cu.append(len(idx))
+        ix = torch.tensor(idx, device="cuda")
+        cu_t = torch.tensor(cu, device="cuda", dtype=torch.int32)
+        out = []
+        for l in range(self.L):
+            g = {k: calls[l][k].index_select(1, ix) for k in ("w", "k", "v", "a", "b")}
+            _, st = L._orig_chunk(r=torch.zeros_like(g["k"]), w=g["w"], k=g["k"], v=g["v"], a=g["a"], b=g["b"], scale=1.,
+                                  initial_state=None, output_final_state=True, cu_seqlens=cu_t, safe_gate=True,
+                                  lower_bound=-0.6065306597126334, chunk_size=64)
+            out.append(st)
+        return out   # [layer] -> [C, H, K, V]
+
+    def gen_batch(self, items, max_new=40):
+        """items: (layer별 recurrent [H,K,V] 목록, layer별 conv [D], layer별 ffn [D], 꼬리 token)."""
+        torch = self.torch
+        from fla.models.utils import Cache
+        n_real = len(items)
+        tot = sum(len(it[3]) for it in items)
+        if tot % 128:   # 꼬리 길이 합을 128의 배수로 맞출 빈 행 하나 (state는 첫 행을 빌린다, 답은 버린다)
+            items = items + [(items[0][0], items[0][1], items[0][2], [self.pad_id] * (128 - tot % 128))]
+        B = len(items)
+        cache = Cache()
+        for l in range(self.L):
+            cache.update(layer_idx=l, recurrent_state=torch.stack([it[0][l] for it in items]).contiguous(),
+                         conv_state=torch.stack([it[1][l] for it in items]).contiguous(), ffn_state=torch.stack([it[2][l] for it in items]).contiguous(), offset=0)
+        h, cache, _, cu = self.fwd([it[3] for it in items], cache)
+        last = torch.tensor([c - 1 for c in cu[1:]], device="cuda")
+        with torch.no_grad():
+            nxt = self.lm_head(h[0].index_select(0, last)).argmax(-1)
+        res = [[] for _ in range(B)]
+        alive = [True] * n_real + [False] * (B - n_real)
+        for _ in range(max_new):
+            nl = nxt.tolist()
+            for i in range(B):
+                if alive[i]:
+                    if nl[i] == 0:
+                        alive[i] = False
+                    else:
+                        res[i].append(nl[i])
+                        if "\n" in self.tok.decode(res[i]):
+                            alive[i] = False
+            if not any(alive):
+                break
+            with torch.no_grad():
+                out = self.model(input_ids=nxt.view(B, 1), past_key_values=cache, use_cache=True)
+            nxt = out.logits[:, -1].argmax(-1)
+        return [self.tok.decode(x).split("\n")[0].strip() for x in res[:n_real]]
+
+    def row(self, r):
+        docs, q = r["docs"], r["q"]
+        head, leaves, tail = self.pieces(docs, q)
+        M, H = len(docs), len(head)
+        dl = r.get("del_doc")
+        keep = [i for i in range(M) if i != dl] if dl is not None else None
+        segs = [head + sum(leaves, [])]
+        if dl is not None:
+            segs.append(head + sum([leaves[i] for i in keep], []))
+        if M >= 2:
+            segs += [head + lv for lv in leaves]
+        h, cache, calls, cu = self.fwd(segs, capture=True, pad_to=512)
+        st = lambda n, l: cache[l]["recurrent_state"][n]
+        cv = lambda n, l: cache[l]["conv_state"][n]
+        ff = lambda n, l: cache[l]["ffn_state"][n]
+        seg_state = lambda n: ([st(n, l) for l in range(self.L)], [cv(n, l) for l in range(self.L)], [ff(n, l) for l in range(self.L)])
+        conds = {"seq": seg_state(0)}
+        if dl is not None:
+            conds["seq_del"] = seg_state(1)
+        if M >= 2:
+            base = 2 if dl is not None else 1
+            # 순차 segment 안 문서 i의 구간, 독립 segment 안 문서 i의 구간
+            off, ctx_sp = H, []
+            for lv in leaves:
+                ctx_sp.append((off, off + len(lv)))
+                off += len(lv)
+            ind_sp = [(cu[base + i] + H, cu[base + i + 1]) for i in range(M)]
+            hd = [(0, H)]
+            plans = {"comp": hd + ind_sp, "ctx": hd + ctx_sp}
+            if dl is not None:
+                plans["comp_del"] = hd + [ind_sp[i] for i in keep]
+                plans["ctx_del"] = hd + [ctx_sp[i] for i in keep]
+            names = list(plans)
+            comp = self.compose_many(calls, [plans[n] for n in names])
+            for c, n in enumerate(names):
+                if n.startswith("comp"):
+                    lastleaf = (keep if n == "comp_del" else list(range(M)))[-1]
+                    sh = base + lastleaf   # token shift 상태는 마지막 잎의 독립 읽기에서
+                elif n == "ctx_del" and dl == M - 1:
+                    sh = 1                 # 마지막 문서를 지우면 문맥 상태는 삭제 뒤 순차의 끝과 같다
+                else:
+                    sh = 0
+                conds[n] = ([comp[l][c] for l in range(self.L)], [cv(sh, l) for l in range(self.L)], [ff(sh, l) for l in range(self.L)])
+        del calls
+        items, keys = [], []
+        for n, (a, b, c) in conds.items():
+            items.append((a, b, c, tail)); keys.append(n)
+        if r.get("ret_q"):
+            t2 = self.pieces(docs, r["ret_q"])[2]
+            items.append((*conds["seq"], t2)); keys.append("ret_seq")
+            items.append((*conds["comp"], t2)); keys.append("ret_comp")
+        outs = self.gen_batch(items)
+        o = {"id": r["id"]}
+        o.update(dict(zip(keys, outs)))
+        return o
+
+
+def stage_fastcheck(args):
+    """빠른 경로가 느린 경로와 같은 답을 내는지 몇 행에서 본다."""
+    R = Fast()
+    for part in ("chain", "hoh"):
+        rows = jl(os.path.join(DATA, f"{part}.jsonl"))
+        pick = [x for x in rows if x["M"] in (2, 5, 10, 20)][: args.limit or 6]
+        for r in pick:
+            t0 = time.time(); o = R.row(r); t1 = time.time()
+            docs, q = r["docs"], r["q"]
+            slow = {"seq": R.answer_seq(docs, q)}
+            hc, per, tail = R.leaf_inputs(docs, q)
+            slow["comp"] = R.answer_comp(hc, per, list(range(len(docs))), tail)
+            t2 = time.time()
+            print(f"{r['id']}: 빠름 {t1 - t0:.2f}s 느림(두 조건만) {t2 - t1:.2f}s | seq {o['seq']!r} / {slow['seq']!r} | comp {o['comp']!r} / {slow['comp']!r} | ctx {o.get('ctx')!r}", flush=True)
+
+
 def stage_sanity(args):
     """합성 코드 확인: 순차 읽기 중에 잡은 kernel 입력을 합성하면 순차 state와 같아야 한다."""
     R = Rwkv()
@@ -384,7 +560,7 @@ def stage_sanity(args):
 
 
 def stage_rwkv(args):
-    R = Rwkv()
+    R = Fast()
     rows = jl(os.path.join(DATA, f"{args.part}.jsonl"))
     if args.limit:
         rows = rows[:args.limit]
@@ -399,26 +575,7 @@ def stage_rwkv(args):
     for n, r in enumerate(rows):
         if r["id"] in done:
             continue
-        o = {"id": r["id"]}
-        docs, q = r["docs"], r["q"]
-        o["seq"] = R.answer_seq(docs, q)
-        if r.get("del_doc") is not None:
-            keep = [i for i in range(len(docs)) if i != r["del_doc"]]
-            o["seq_del"] = R.answer_seq([docs[i] for i in keep], q)
-        if len(docs) >= 2:
-            hcalls, per, tail = R.leaf_inputs(docs, q)
-            o["comp"] = R.answer_comp(hcalls, per, list(range(len(docs))), tail)
-            if r.get("del_doc") is not None:
-                o["comp_del"] = R.answer_comp(hcalls, per, keep, tail)
-            hcx, perx, _ = R.leaf_inputs_ctx(docs, q)
-            o["ctx"] = R.answer_comp(hcx, perx, list(range(len(docs))), tail)
-            if r.get("del_doc") is not None:
-                o["ctx_del"] = R.answer_comp(hcx, perx, keep, tail)
-            del perx
-        if r.get("ret_q"):
-            o["ret_seq"] = R.answer_seq(docs, r["ret_q"])
-            tail2 = R.pieces(docs, r["ret_q"])[2]   # 문서를 읽어 둔 전이는 질문과 무관하므로 그대로 쓴다
-            o["ret_comp"] = R.answer_comp(hcalls, per, list(range(len(docs))), tail2)
+        o = R.row(r)
         f.write(json.dumps(o, ensure_ascii=False) + "\n")
         f.flush()
         if n % 25 == 0:
@@ -542,10 +699,10 @@ def stage_report(args):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("stage", choices=["data", "sanity", "rwkv", "text", "report"])
+    ap.add_argument("stage", choices=["data", "sanity", "fastcheck", "rwkv", "text", "report"])
     ap.add_argument("--part", default="hoh", choices=["hoh", "chain"])
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--shard", type=int, default=0)
     ap.add_argument("--nshard", type=int, default=1)
     a = ap.parse_args()
-    {"data": stage_data, "sanity": stage_sanity, "rwkv": stage_rwkv, "text": stage_text, "report": stage_report}[a.stage](a)
+    {"data": stage_data, "sanity": stage_sanity, "fastcheck": stage_fastcheck, "rwkv": stage_rwkv, "text": stage_text, "report": stage_report}[a.stage](a)
