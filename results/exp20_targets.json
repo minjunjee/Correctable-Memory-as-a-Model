@@ -121,25 +121,27 @@
   "examples": 84000.0
  },
  "m2b_k6": {
-  "seeds": 1,
-  "test_q_acc": 80.95,
+  "seeds": 2,
+  "test_q_acc": 80.83,
   "per_seed": [
-   80.95
+   80.95,
+   80.7
   ],
   "trained_untargeted_acc": null,
-  "trained_targeted_acc": 98.0,
-  "flops": 3.7803834079164056e+16,
+  "trained_targeted_acc": 98.03,
+  "flops": 3.780383407916416e+16,
   "examples": 84000.0
  },
  "m2b_rep6": {
-  "seeds": 1,
-  "test_q_acc": 66.9,
+  "seeds": 2,
+  "test_q_acc": 67.45,
   "per_seed": [
-   66.9
+   66.9,
+   68.0
   ],
   "trained_untargeted_acc": null,
   "trained_targeted_acc": 99.65,
-  "flops": 3.785935097654829e+16,
+  "flops": 3.78593509765484e+16,
   "examples": 84000.0
  },
  "m4b_k1": {
