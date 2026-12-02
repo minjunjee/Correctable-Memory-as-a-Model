@@ -379,7 +379,7 @@ With six untargeted questions, 28.7\% of their 11,765 sentences get no question 
 Table~\ref{tab:sources} trains the same 2,000 sentences with question sets that do not use the test answer.
 Untargeted generation reaches 47.4\% with six questions per sentence and 50.5\% with twelve.
 Generating four paraphrases for every fact the generator finds in a sentence, as \citet{mecklenburg2024injecting} propose, uses 18.8 questions per sentence and reaches \tbdc\%, at \tbdc{} times the training FLOPs of the oracle.
-Knowing only the name of the tested attribute, such as ``current football club'', reaches 67.8\% with six questions per sentence (two seeds: 68.5\% and 67.1\%).
+Knowing only the name of the tested attribute, such as ``current football club'', reaches 67.8\% with six questions per sentence.
 In pretraining, augmenting some people's biographies made the facts of other people extractable \citep{allenzhu2024physics31}; in our fine-tuning, when half of the sentences get six targeted paraphrases and the other half none, the second half answers 8.6\%, as when no sentence gets any (9.0\%), so the cost is paid per sentence.
 
 \begin{table}[t]
