@@ -38,8 +38,8 @@ for pfx, col, mk, lab in SER:
     if rep is not None:
         rm, rf, re_ = REP[pfx]
         ax.plot([6], [rep], marker=rm, ms=5, color=re_, mfc=rf, mec=re_, mew=1.2, ls="none", zorder=4,
-                label="one question repeated 6x, " + {"": "0.8B", "m2b_": "2B", "m4b_": "4B"}[pfx])
-        ax.annotate(f"{rep:.1f}", (6, rep), xytext=(4, 0), textcoords="offset points", fontsize=7.5, color=INK2, va="center")
+                label="one question repeated 6x" if pfx == "" else None)
+        ax.annotate(f"{rep:.1f}", (6, rep), xytext=(-7, 0), textcoords="offset points", fontsize=7.5, color=INK2, va="center", ha="right")
 ax.set_xticks(ks)
 ax.set_xlabel("questions asking for the tested attribute (of 6)", fontsize=8)
 ax.set_ylabel("held-out accuracy (%)")
@@ -48,7 +48,7 @@ ax.set_xlim(-0.3, 6.9)
 ax.grid(axis="y", color=GRID, lw=0.6)
 for sp in ("top", "right"):
     ax.spines[sp].set_visible(False)
-ax.legend(frameon=False, fontsize=7, loc="lower right", handlelength=2.6)
+ax.legend(frameon=False, fontsize=7, loc="lower right", handlelength=2.6, borderaxespad=0.2)
 fig.tight_layout(pad=0.3)
 fig.savefig(OUT)
 fig.savefig(OUT.replace(".pdf", ".png"), dpi=200)
