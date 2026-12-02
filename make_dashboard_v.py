@@ -1160,6 +1160,79 @@ def v0_numbers():
 
 
 # ------------------------------------------------------------------ 페이지
+
+# ------------------------------------------------------------------ v4.0 (실험 18)
+def v40_tab():
+    """실험 18: 순수 recurrent 모델(RWKV-7)의 state 하나가 고칠 수 있는 기억 노릇을 하는가. results/exp18_state.json을 읽는다."""
+    R = J(os.path.join(ROOT, "results", "exp18_state.json")) or {}
+    pr = lambda x: "–" if x is None else f"{x}%"
+    g = lambda k, f: (R.get(k) or {}).get(f)
+    n_rwkv = sum((v or {}).get("n", 0) for k, v in R.items() if k.startswith("rwkv/"))
+    st = "done" if n_rwkv >= 1300 else ("run" if n_rwkv else "plan")
+    ex = """<div class="ex"><div class="exk">예시 1 (HoH-QA, 실제 Wikipedia 변경)</div>
+      <p>모델이 메모를 순서대로 읽는다. 첫 메모 <b>"Luka Dumančić ... plays for Rudeš."</b>, 다른 사람에 관한 메모 몇 개, 마지막 메모 <b>"Luka Dumančić ... plays for NK Nafta Lendava."</b>
+      그다음 글은 버리고 모델의 state(읽으며 갱신한 고정 크기 행렬)만 남긴 채 <b>"Which team does Luka Dumančić play for?"</b>를 묻는다. 새 값 NK Nafta Lendava를 말해야 맞다.</p></div>
+      <div class="ex"><div class="exk">예시 2 (합성 연쇄 과제: 답이 이력 전체에 달려 있다)</div>
+      <p><b>"At the start: the key is in the white box, ..."</b>, <b>"Everything in the white box was moved into the yellow box."</b>, ... 다음 <b>"Which box is the key in now?"</b>
+      물건 이름이 나오지 않는 상자 단위 이동이 이어져서, 가장 새 메모 하나만 읽거나 날짜로 걸러서는 풀리지 않는다. <b>소급 삭제</b>: 중간 메모 하나("white를 yellow로 옮겼다")가 잘못이었다고 지우면 답이 바뀐다.</p></div>"""
+    # 측정 1 표
+    def r1(lab, key, f_rwkv, f_txt, ref):
+        return (f'<tr><td class="nm2">{lab}</td><td class="n big2">{pr(g("rwkv/" + key, f_rwkv))}</td>'
+                f'<td class="n">{pr(g("text/" + key, f_txt))}</td><td class="n">{ref}</td></tr>')
+    rows1 = "".join(r1(f"HoH-QA, 메모 {M}개" + (" (새 문장 하나만)" if M == 1 else " (옛 문장 … 새 문장)"), f"hoh/M{M}", "seq_new", "seq_new", "–") for M in (1, 2, 5, 10, 20))
+    rows1 += "".join(r1(f"{'상자 옮기기' if t == 'moves' else '인수 사슬'}, 메모 {M}개", f"{t}/M{M}", "seq", "seq", f"우연 {g('rwkv/' + t + '/M' + str(M), 'chance') or '–'}%") for t in ("moves", "acq") for M in (5, 10, 20))
+    old1 = "".join(f'<tr><td class="nm2">HoH-QA, 메모 {M}개</td><td class="n">{pr(g(f"rwkv/hoh/M{M}", "seq_old_only"))}</td><td class="n">{pr(g(f"text/hoh/M{M}", "seq_old_only"))}</td><td class="n">{pr(g(f"rwkv/hoh/M{M}", "ret_seq"))}</td><td class="n">{pr(g(f"text/hoh/M{M}", "ret_seq"))}</td></tr>' for M in (2, 5, 10, 20))
+    # 측정 2 표
+    def r2(lab, key):
+        k = "rwkv/" + key
+        if key.startswith("hoh"):
+            f = ("del_seq_old", "del_comp_old", "agree_del", "del_ctx_old", "del_stale_old")
+        else:
+            f = ("seq_del", "comp_del", "agree_del", "ctx_del", "stale_del")
+        return (f'<tr><td class="nm2">{lab}</td>' + "".join(f'<td class="n{" big2" if i in (1, 2) else ""}">{pr(g(k, x))}</td>' for i, x in enumerate(f)) + "</tr>")
+    rows2 = "".join(r2(f"{'상자 옮기기' if t == 'moves' else '인수 사슬'}, 메모 {M}개", f"{t}/M{M}") for t in ("moves", "acq") for M in (5, 10, 20))
+    rows2 += "".join(r2(f"HoH-QA, 메모 {M}개 (새 문장을 지움, 옛 값이 정답)", f"hoh/M{M}") for M in (5, 10, 20))
+    rows2b = "".join(f'<tr><td class="nm2">{lab}</td><td class="n">{pr(g(k, a))}</td><td class="n big2">{pr(g(k, b))}</td><td class="n big2">{pr(g(k, c))}</td><td class="n">{pr(g(k, d))}</td></tr>'
+                     for lab, k, a, b, c, d in [(f"{'상자 옮기기' if t == 'moves' else '인수 사슬'}, 메모 {M}개", f"rwkv/{t}/M{M}", "seq", "comp", "agree_full", "agree_ctx") for t in ("moves", "acq") for M in (5, 10, 20)]
+                     + [(f"HoH-QA, 메모 {M}개", f"rwkv/hoh/M{M}", "seq_new", "comp_new", "agree_full", "agree_ctx") for M in (2, 5, 10, 20)])
+    # 판정
+    def avg(keys, f):
+        xs = [(g(k, f), g(k, "n")) for k in keys if g(k, f) is not None]
+        return round(sum(a * n for a, n in xs) / sum(n for _, n in xs), 1) if xs else None
+    c10 = ["rwkv/moves/M10", "rwkv/acq/M10"]
+    m1a_new, m1a_old = g("rwkv/hoh/M5", "seq_new"), g("rwkv/hoh/M5", "seq_old_only")
+    m1b = avg(c10, "seq")
+    m2 = avg(c10, "agree_del")
+    m2c = avg(c10, "agree_ctx")
+    s1a = "na" if m1a_new is None else ("ok" if m1a_new >= 60 and m1a_old <= 20 else "no")
+    s1b = "na" if m1b is None else ("ok" if m1b >= 30 else "no")
+    s2 = "na" if (m2 is None or s1b == "no") else ("ok" if m2 >= 75 else "no")
+    v2 = ("측정 1b가 미달이라 판정하지 않는다(순차가 틀리면 일치율은 '같이 틀림'을 잰다). 참고로 " if s1b == "no" else "") + (f"일치율 {m2}% (대조: 문맥 합성과 순차의 일치율 {m2c}%)" if m2 is not None else "결과 전")
+    crit = [("측정 1a. HoH-QA 메모 5개에서 state만으로 새 값을 말하는가", f"새 값 {pr(m1a_new)}, 옛 값만 {pr(m1a_old)}", s1a, "새 값 60% 이상이고 옛 값만 말한 비율 20% 이하"),
+            ("측정 1b. 연쇄 과제 메모 10개에서 state만으로 이력을 따라가는가", f"두 과제 합쳐 {pr(m1b)} (우연 수준 약 14%)", s1b, "30% 이상. 미만이면 상태 추적을 state 자체가 못 한다(경우 B)"),
+            ("측정 2. 문서마다 따로 읽은 전이를 합성한 state가 소급 삭제 뒤 다시 읽은 것과 같은 답을 내는가", v2, s2, "연쇄 과제 메모 10개의 삭제 문항에서 일치율 75% 이상이면 이 구조를 넓힌다(경우 C), 50% 미만이면 따로 읽은 전이의 segment tree는 접는다(경우 A)")]
+    cr = "".join(f'<div class="crit"><div class="ct">{chip(s)} <b>{E(t)}</b></div><div class="cv">{E(v)}</div><div class="cb">기준: {E(b)}</div></div>' for t, v, s, b in crit)
+    line = (f"측정 1b {('통과' if s1b == 'ok' else '미달' if s1b == 'no' else '결과 전')}: 연쇄 과제 메모 10개에서 state만으로 {pr(m1b)}. "
+            f"측정 2 {('통과' if s2 == 'ok' else '미달' if s2 == 'no' else '판정 안 함' if s1b == 'no' else '결과 전')}") if n_rwkv else "실행 중"
+    tab = f"""<section id="t-v4.0" class="tab" hidden>
+    <div class="card"><div class="vh"><span class="vbadge">v4.0</span> {chip(st)}</div><h2>학습 없이 읽기만 해서 쓰는 기억: 순수 recurrent 모델의 state</h2>
+      <p class="lead"><b>보고 싶은 것.</b> v3.x에서 작은 모델이 질문·답을 학습해 사실을 외우는 방식은, 무엇을 물을지 모를 때 외운 범위가 41 ~ 47%에 머물렀다. 그래서 학습 없이 글을 한 번 읽어 기억에 쓰는 구조를 검토한다.
+      순수 recurrent 모델(RWKV-7 2.9B)은 글을 읽으며 고정 크기의 state를 갱신하고, 그 state만 있으면 글 없이도 질문에 답한다. 기억을 엔티티별로 나눠 state를 하나씩 두고, 문서를 시간 순서대로 segment tree의 잎으로 두면 중간 문서를 지울 때 조상 노드만 다시 합성하면 된다는 구상이다.
+      이 구상이 서려면 두 가지가 먼저 되어야 한다. <b>측정 1</b>: state만 남기고 물어도 답이 나오는가, 옛 메모 뒤 새 메모를 읽으면 새 값을 말하는가. <b>측정 2</b>: 문서마다 따로 읽어 만든 전이를 합성한 state가, 처음부터 다시 읽은 state와 같은 답을 내는가.</p>{ex}
+      <p class="cond"><b>같은 조건.</b> 모델 RWKV-7 G1j 2.9B(32 layer, 학습 없음). 메모 앞에 같은 머리말("메모는 쓴 순서이고, 뒤 메모가 앞 메모와 어긋나면 뒤 메모를 따른다")을 둔다. 답은 greedy, 첫 줄만 채점한다. 기준선은 같은 글을 Qwen3.5-4B가 글 그대로 읽은 값이다(모델이 달라 상한이 아니라 참고값). HoH-QA는 실험 17의 개발용 바뀐 사실 200개, 연쇄 과제는 메모 수마다 100개(상자 옮기기 50, 인수 사슬 50). 채점: HoH-QA는 정답의 낱말이 모두 답에 있으면 맞음(실험 17과 같음), 상자는 색 하나만 정확히 말해야 맞음.</p></div>
+    <div class="card"><h2>측정 1: state만 남기고 물으면 맞히는가</h2><div class="sub">정답률. 높을수록 좋다. RWKV-7은 글을 한 번 읽고 state만으로 답하고, Qwen3.5-4B는 글을 그대로 보며 답한다</div>
+      <div class="tw"><table class="rt"><thead><tr><th>과제</th><th>(paper) RWKV-7이 순서대로 읽은 state</th><th>(paper) Qwen3.5-4B가 글을 읽음</th><th>참고</th></tr></thead><tbody>{rows1}</tbody></table></div>
+      <h3>HoH-QA에서 옛 값만 말한 비율(낮을수록 좋다)과, 가운데 끼운 다른 사람의 사실을 맞힌 비율(높을수록 좋다)</h3>
+      <div class="tw"><table class="rt"><thead><tr><th>과제</th><th>옛 값만: RWKV-7 state</th><th>옛 값만: Qwen3.5-4B 글</th><th>다른 사실: RWKV-7 state</th><th>다른 사실: Qwen3.5-4B 글</th></tr></thead><tbody>{old1}</tbody></table></div></div>
+    <div class="card"><h2>측정 2: 소급 삭제 뒤에도 같은 답을 내는가</h2><div class="sub">중간 메모 하나를 지운 뒤의 정답률(높을수록 좋다)과 일치율. 일치율은 그 방법의 답과 "지운 메모를 빼고 처음부터 다시 읽은 state"의 답이 둘 다 맞거나 글이 같은 비율이다. 높을수록 다시 읽기를 잘 대신한다</div>
+      <div class="tw"><table class="rt"><thead><tr><th>과제</th><th>(paper) 처음부터 다시 읽음<br><span class="sm">정답의 기준, 비용 O(m)</span></th><th>(mixed) 메모마다 따로 읽은 전이를 합성<br><span class="sm">segment tree 루트와 같은 값. 생각은 PICASO와 같다</span></th><th>일치율<br><span class="sm">왼쪽 둘</span></th><th>(mixed) 문맥에서 읽어 둔 전이에서 지운 메모만 빼고 합성<br><span class="sm">뒤 메모를 다시 읽지 않는 단순한 segment tree</span></th><th>지우지 못함<br><span class="sm">삭제 전 state로 답함</span></th></tr></thead><tbody>{rows2}</tbody></table></div>
+      <h3>지우지 않을 때: 메모마다 따로 읽은 전이를 합성해도 순서대로 읽은 것과 같은 답이 나오나</h3>
+      <div class="tw"><table class="rt"><thead><tr><th>과제</th><th>순서대로 읽음</th><th>따로 읽은 전이 합성</th><th>일치율</th><th>대조: 문맥에서 읽은 전이를 모두 합성한 것과의 일치율<br><span class="sm">계산 코드가 맞으면 100%에 가깝다</span></th></tr></thead><tbody>{rows2b}</tbody></table></div>
+      <p class="note">왜 따로 읽나. RWKV-7의 한 layer에서 메모 하나를 읽는 일은 state를 S ← S·A + B로 바꾸는 것이고 이 전이들은 결합법칙대로 합성된다. 하지만 2번째 layer부터는 A와 B가 앞 메모들을 읽은 결과에 달려 있어서, 중간 메모를 지우면 뒤 메모들의 전이가 모두 바뀐다. 그래서 정확히 지우려면 뒤 메모를 다시 읽어야 한다(비용 O(m)). 메모마다 빈 문맥에서 따로 읽으면 전이가 서로 독립이라 O(log m) 합성이 되지만, 순서대로 읽은 것과 달라진다. 그 차이를 재는 것이 측정 2다.</p></div>
+    <div class="card"><h2>판정 (결과를 보기 전에 정한 기준)</h2>{cr}<p class="note">설계와 기준은 12월 2일 22:44 KST에 결과 전에 적었다(docs/exp18-delta-state.md).</p></div>
+    </section>"""
+    return tab, st, line
+
 def page():
     rows = v10_state()
     crit = v10_criteria(rows)
@@ -1188,6 +1261,7 @@ def page():
     v20, st20, line20 = v20_tab()
     st20, line20 = "hold", "보류. 사실 문장 설정은 천장(정답 문장 읽기) 91%에 학습 없는 찾아 읽기가 88 ~ 90%로 붙어 방법을 가를 수 없다. 데이터에도 같은 편집의 반복과 시험셋 누수가 있다. 무대를 HoH-QA로 옮겼다"
     v30, st30, line30 = v30_tab()
+    v40, st40, line40 = v40_tab()
     VERS = [
         ("v1.0", "바뀐 사실을 어떻게 고치는 것이 나은가", "같은 FLOPs, 같은 데이터에서 (ours) 복습과 함께 고치기 대 (paper) MeMo식으로 전체를 다시 학습", v10_state_all, v10_line),
         ("v1.1", "MeMo가 실제로 쓰는 갱신 방식과", "(ours) 대 (paper) 바뀐 사실로 따로 학습한 모델을 원래 모델과 합치기 (MeMo, WikiBigEdit의 LoRA-Merge)", st11, line11),
@@ -1197,6 +1271,7 @@ def page():
         ("v1.6", "바뀐 사실이 여러 번에 나눠 들어오면", "바뀐 사실을 10번에 나눠 넣으며 (ours) 대 (paper) FLOPs와 데이터를 맞춘 MeMo식 대 (paper) 복습 없이 고치기", st16, line16),
         ("v2.0", "실제 세상의 변경이 달마다 들어올 때 (EvolvingQA)", "같은 FLOPs, 같은 데이터에서 (paper) Mix-review 대 (paper) 고르게 다시 학습 대 (paper) 복습 없이 고치기, 그리고 (paper) 찾아 읽기. 우리 방법이 넘을 기준선을 정한다", st20, line20),
         ("v3.0", "실제 Wikipedia 변경이 달마다 들어올 때 (HoH-QA)", "먼저 무대에 여지가 있는지(문 열기 조건), 그다음 같은 FLOPs와 같은 데이터에서 (paper) 기준선들, 그다음 (ours) 후보", st30, line30),
+        ("v4.0", "학습 없이 읽기만 해서 쓰는 기억 (RWKV-7 state)", "(paper) 순서대로 읽은 state 대 (mixed) 메모마다 따로 읽은 전이를 합성한 state(segment tree), 그리고 소급 삭제", st40, line40),
         ("v1.4", "실제 세상의 변경을 시점 순서대로", "WikiBigEdit의 2024년 Wikidata 변경을 시점 순서대로 넣으며 (ours) 대 (paper) 이어서 학습, 합치기, 찾아 읽기", "hold", "보류. 받아 보니 한 시점의 사실이 다음 시점에 다시 바뀌는 경우가 2만 7천 개 가운데 71개뿐이고, 바뀌기 전 값이 들어 있지 않다. 외운 값을 고치기보다 새 사실을 더하기를 재는 벤치마크라서, 정정이 조금씩 들어오는 경우는 v1.6이 MQuAKE-Remastered 안에서 잰다"),
     ]
     VERS.sort(key=lambda x: [int(t) for t in x[0][1:].split(".")])
@@ -1231,8 +1306,8 @@ def page():
     v13 = version_tab("v1.3", st13, "외운 모델이 저장소도 읽으면",
                       "학습 전 0.8B가 지금 유효한 사실 저장소를 찾아 읽기만 해도 높게 나왔다. 외운 모델이 같은 저장소를 읽으면 더 맞히는가. 고치지 않은 옛 기억은 읽기를 방해하는가.",
                       rows13, v13_criteria(rows13), note=v13_note(rows13))
-    plans = v11 + v12 + v13 + v15 + v16 + v20 + v30
-    for v, q, c, s, r in [x for x in VERS[2:] if x[0] not in ("v1.2", "v1.3", "v1.5", "v1.6", "v2.0", "v3.0")]:
+    plans = v11 + v12 + v13 + v15 + v16 + v20 + v30 + v40
+    for v, q, c, s, r in [x for x in VERS[2:] if x[0] not in ("v1.2", "v1.3", "v1.5", "v1.6", "v2.0", "v3.0", "v4.0")]:
         plans += f"""<section id="t-{v}" class="tab" hidden><div class="card"><div class="vh"><span class="vbadge">{v}</span> {chip(s)}</div><h2>{E(q)}</h2>
           <p class="lead"><b>견줄 것.</b> {re.sub(r"\((ours|paper|mixed)\)", lambda m: f"<b class=\"tg tg-{m.group(1)}\">({m.group(1)})</b>", E(c))}</p><p><b>상태.</b> {E(r)}.</p></div></section>"""
     # ---- v0
