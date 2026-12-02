@@ -42,7 +42,7 @@
 \begin{document}
 \maketitle
 
-\note{[1단계, 12월 3일 03:4x KST] 예전 초안(Mix-review로 고치는 비용 비교)을 버리고 네 주장으로 새로 쓴다. abstract가 논문 전체의 약속이고, 본문은 이 약속을 하나씩 받친다. 순서: (1) 구도 한 문장: 작은 LM을 질문으로 학습시켜 기억으로 쓰고 큰 LLM이 묻는다(MeMo). (2) 질문 한 문장: 사실이 바뀌면 이 기억을 맞게 유지할 수 있나. (3) 안 되는 쉬운 길 둘(주장 1, 2): 합치기는 새 값을 넣지 못하고, 고치지 않은 기억은 새 문서를 읽어도 옛 값을 말한다. 다시 학습하면 고쳐진다는 것은 한 구절로만 쓴다(이 논문의 새 주장이 아니라 다음 문장으로 가는 다리). (4) 핵심 관찰(주장 3): 실제 변경에서 고친 기억이 큰 LLM을 돕는 것은 학습 질문이 물을 속성을 겨눌 때뿐이다. 반문 셋(질문을 늘리면, 모델을 키우면, 과거 질문을 참고하면)을 같은 문장에서 막는다. (5) 원인(주장 4): 통제 실험의 숫자 두 개. (6) 함의: 속성 수 곱하기 말바꿈 수만큼 질문이 필요하다. ACL 규정은 200단어 이하다.}
+\note{[1단계, 12월 3일 03:36 KST] 예전 초안(Mix-review로 고치는 비용 비교)을 버리고 네 주장으로 새로 쓴다. abstract가 논문 전체의 약속이고, 본문은 이 약속을 하나씩 받친다. 순서: (1) 구도 한 문장: 작은 LM을 질문으로 학습시켜 기억으로 쓰고 큰 LLM이 묻는다(MeMo). (2) 질문 한 문장: 사실이 바뀌면 이 기억을 맞게 유지할 수 있나. (3) 안 되는 쉬운 길 둘(주장 1, 2): 합치기는 새 값을 넣지 못하고, 고치지 않은 기억은 새 문서를 읽어도 옛 값을 말한다. 다시 학습하면 고쳐진다는 것은 한 구절로만 쓴다(이 논문의 새 주장이 아니라 다음 문장으로 가는 다리). (4) 핵심 관찰(주장 3): 실제 변경에서 고친 기억이 큰 LLM을 돕는 것은 학습 질문이 물을 속성을 겨눌 때뿐이다. 반문 셋(질문을 늘리면, 모델을 키우면, 과거 질문을 참고하면)을 같은 문장에서 막는다. (5) 원인(주장 4): 통제 실험의 숫자 두 개. (6) 함의: 속성 수 곱하기 말바꿈 수만큼 질문이 필요하다. ACL 규정은 200단어 이하다.}
 
 \begin{abstract}
 Memory-as-a-Model systems fine-tune a small language model on questions generated from documents, and a frozen LLM queries this memory instead of retrieving text.
@@ -53,5 +53,65 @@ On real Wikipedia changes (HoH-QA), where sentences state several facts, a corre
 A controlled experiment explains why: at fixed training size, accuracy on unseen questions rises from 9.0\% to 78.2\% as distinct paraphrases aimed at the asked attribute go from zero to six, while one question repeated six times reaches 59.5\%.
 With about five queryable facts per sentence, not knowing what will be asked multiplies the questions a memory needs.
 \end{abstract}
+
+% ================================================================ 뼈대 (2단계)
+\note{[2단계, 뼈대] 논리의 사슬은 넷이다. 쉬운 고치기 둘이 안 된다(합치기, 읽기) → 다시 학습하면 되지만 한 문장에 사실이 하나일 때다 → 실제 변경(한 문장에 사실 여럿)에서는 물을 속성을 알 때만 기억이 쓸모 있다 → 그 이유는 한 속성을 여러 말바꿈으로 학습해야 꺼낼 수 있기 때문이다. 절 순서를 이 사슬 순서로 둔다. 무대가 둘(MQuAKE-Remastered, HoH-QA)이라 2절에서 둘을 함께 소개하고, 3절은 MQuAKE, 4절은 HoH, 5절은 통제 실험이다. 새 방법을 내세우는 논문이 아니므로 ``방법'' 절이 따로 없다. 견주는 방법은 모두 기존 방법(Mix-review, ClashEval, 선형 합치기)이고, 우리 것은 질문(무엇을 재나)과 통제 실험이다.}
+
+\section{Introduction}
+\note{1절의 일: 독자를 ``작은 LM을 기억으로 쓰면 편하지만, 사실이 바뀌면?''이라는 질문 앞에 세우고, 네 주장을 순서대로 미리 보여 준다. 문단: (1) 구도가 왜 매력적인가(검색 없이 한 번의 질의, MeMo 숫자). (2) 사실은 바뀐다, 구체적인 예 하나(HoH의 Luka Dumancic, Rudes → NK Nafta Lendava). (3) 떠오르는 해법 셋(합치기, 새 문서를 읽히기, 다시 학습)과 우리가 각각에서 본 것. (4) 다시 학습해도 남는 문제: 무엇을 물을지 모르면 효과가 사라진다, 그리고 그 원인. (5) 기여 목록.}
+
+\section{Setting}
+\label{sec:setting}
+\note{2절의 일: 숫자를 읽는 데 필요한 것만 정한다. 기억 모델이 무엇이고 어떻게 학습되나, 무대 둘이 무엇을 재나, 비용을 어떻게 맞추나. 무대 둘의 차이(한 문장에 사실 하나 대 여럿)가 4절의 결론을 이끄는 열쇠라서 여기서 먼저 표로 드러낸다.}
+\subsection{Memory as a Model}
+\note{MeMo의 구도를 우리 크기로: 기억 Qwen3.5-0.8B, 질문 생성기 Qwen3.5-9B, 묻는 모델(Claude Haiku 5.5 또는 Qwen3.5-9B). 학습 자료의 세 종류(문서 없이 답하기, 메모를 읽고 답하기, 문장 글).}
+\subsection{Two Testbeds}
+\note{MQuAKE-Remastered: 가상 편집, 문장 하나에 사실 하나, 여러 단계 질문을 묻는 모델이 한 단계씩 기억에 묻는다. HoH-QA: 2024년 7 ~ 12월 실제 Wikipedia 변경, 문장 하나에 사실 여럿, 옛 문장을 지우지 못한 저장소. 표 하나로 나란히 둔다.}
+\subsection{Matching Cost}
+\note{학습 FLOPs와 학습 예시 수를 함께 맞춘다. 사용자가 요구한 원칙(같은 FLOPs, 같은 데이터 양)이다. 계산식은 부록.}
+
+\section{Easy Updates Fail; Retraining Works When One Sentence Holds One Fact}
+\label{sec:mquake}
+\note{3절의 일: 주장 1과 2. 독자가 처음 떠올리는 두 쉬운 길을 먼저 막는다. 그다음 다시 학습(복습과 함께)이 고친다는 것을 짧게 보이고, 그것이 이 무대에서 왜 쉬운지(한 문장에 사실 하나라 질문이 곧 시험 속성을 겨눈다)를 4절로 넘기는 다리로 쓴다.}
+\subsection{Merging Does Not Insert New Values}
+\subsection{An Outdated Memory Overrides What It Reads}
+\subsection{Retraining with Replay Repairs the Memory}
+
+\section{Real Changes: The Memory Helps Only If It Was Asked the Right Questions}
+\label{sec:hoh}
+\note{4절의 일: 주장 3. 실제 변경에서는 기억이 큰 LLM을 크게 도울 수 있다는 것을 먼저 보이고(정답을 보여 주고 만든 질문), 그 이득이 학습 질문이 물을 속성을 겨눌 때에만 나온다는 것을 보인다. 반문(질문을 늘리면, 차이 구간을 겨누면, 문턱을 두면, 모델을 키우면, 과거 질문을 참고하면)을 표 하나에 모아 막는다. 날짜 필터라는 강한 기억 없는 기준선도 정직하게 둔다.}
+\subsection{Setup: An Outdated Store, a Reader, and a Corrected Memory}
+\subsection{With Targeted Questions, the Memory Restores the Reader}
+\subsection{Without Them, the Gain Disappears}
+\subsection{Past Questions Do Not Tell What Will Be Asked}
+
+\section{Why: One Asked Attribute Needs Several Paraphrases}
+\label{sec:why}
+\note{5절의 일: 주장 4. 3, 4절의 관찰을 한 변수(겨눈 말바꿈 수)로 설명하는 통제 실험. 학습 크기를 고정하고 그 수만 바꾼다. 같은 질문 되풀이와 견줘 말바꿈의 몫을 가른다. 2B 기억에서도 보이는지. 그리고 이것을 비용으로 옮긴다: 문장당 속성 약 5개 곱하기 말바꿈 4 ~ 6개. Allen-Zhu \& Li의 사전학습 결과와 같은 방향임을 밝히고, 우리 기여는 이 원리가 기억 모델의 갱신에서 병목이 된다는 것을 보인 데 있다고 선을 긋는다.}
+
+\section{Discussion}
+\note{6절의 일: 결과가 기억 모델 설계에 뜻하는 것. (가) 기억은 질문 분포에 대한 사전 지식이 있어야 쓸모 있다. (나) 날짜와 중복으로 거른 텍스트 저장소가 강한 기준선이다. (다) 학습 없는 대안(순수 recurrent 모델의 state)도 시험했지만 문서마다 따로 읽은 전이의 합성이 무너졌다(부록). 리뷰어의 ``SFT 대신 state를 쓰면?''에 대한 답.}
+
+\section{Related Work}
+\note{관련 연구를 뒤로 둔 이유: 이 논문의 주장은 선행 연구 넷(기억 모델, 지식 편집과 합치기, 지식 충돌, 지식 추출과 증강)의 교차점에 있어서, 결과를 본 뒤에 각각과의 차이를 말하는 편이 짧다. 모든 인용은 본문을 확인한 것만 쓴다(paper/litcheck/).}
+
+\section{Conclusion}
+
+\section*{Limitations}
+\note{기억 0.8B(일부 2B), 질문 생성기 하나(9B), 무대 둘, HoH 시험 질문도 생성기가 만든 것이라 실제 사용자 질문과 다를 수 있음, 연쇄 추론이 필요한 실제 변경(KUP, RippleEdits) 미측정, 실험 13 ~ 16에서 무대를 옮긴 경위.}
+
+\section*{Ethics Statement}
+
+\nocite{memo}
+\bibliography{refs}
+
+\appendix
+\section{Training Details and FLOPs}
+\section{Prompts}
+\section{HoH-QA Construction}
+\section{A Training-Free Alternative: Recurrent State as Memory}
+\note{실험 18. RWKV-7 2.9B. 순서대로 읽은 state는 글 읽기와 비슷한 새 답을 내지만 앞 메모를 더 잊는다. 문서마다 따로 읽은 전이를 합성하는 segment tree는 삭제 일치율 29\%로 무너진다. 진단 둘도 짧게.}
+\section{Testbeds We Tried and Dropped}
+\note{FactConsolidation(정답이 옛 값을 따라 만들어진 문항), EvolvingQA(시험 질문의 59.7\%가 학습용에 그대로), WikiBigEdit(바뀌기 전 값이 없음). 각각 왜 버렸는지 한 문단씩. 투명성을 위해 둔다.}
 
 \end{document}
