@@ -36,7 +36,7 @@ def stage_gen(args):
     fin, fout = os.path.join(RUN, "req.jsonl"), os.path.join(RUN, "resp.jsonl")
     with open(fin, "w") as f:
         for i, x in enumerate(sel):
-            f.write(json.dumps({"id": f"s{i}", "params": {"model": MODEL, "max_tokens": 800,
+            f.write(json.dumps({"id": f"s{i}", "params": {"model": MODEL, "max_tokens": 800, "thinking": {"type": "disabled"},
                                                          "messages": [{"role": "user", "content": prompt(x["t"])}]}}, ensure_ascii=False) + "\n")
     t0 = time.time()
     subprocess.run([VPY, os.path.join(ROOT, "claude_batch.py"), fin, fout], check=True)
