@@ -10,7 +10,7 @@
 
 복습(replay) 기준선에는 반대 근거가 하나 있다. Continual Knowledge Learning(CKL, Jang et al. 2022)에서 Mix-Review는 바뀐 지식을 가장 적게 배웠고 FUAR도 가장 나빴다(UpdatedLAMA EM 6.49, 아무것도 안 섞은 학습은 10.17). 우리 논문은 "correction with replay는 Mix-Review recipe다"라고 쓰므로 이 결과를 설명해야 한다. 7절에 가능한 설명과 고칠 문장을 적었다.
 
-main.tex에서 출처와 어긋나거나 위험한 문장은 7절에 줄 번호와 함께 모았다. 가장 급한 것은 508행이다. Xie et al.이 "큰 LLM일수록 coherent counter-evidence를 더 잘 따른다"고 말한 적은 없다.
+main.tex에서 출처와 어긋나거나 위험한 문장은 7절에 모았다. 작업 중에 main.tex가 새 초안(12월 3일 03:36 KST)으로 바뀌어, 7절은 새 초안 기준으로 다시 썼다. 가장 급한 것은 두 가지다. 78행은 Mix-Review와 TemporalWiki가 우리 결과를 "predict"한다고 쓰는데, CKL에서는 Mix-Review가 업데이트에 가장 약했다. 270행은 ClashEval 규칙을 그대로 쓴 것처럼 읽히는데, 원래 규칙은 한 모델이 문서 없이 낸 답과 문서를 보고 낸 답을 비교하고, 우리는 기억 모델과 reader라는 두 모델의 답을 비교한다. Related Work 절은 지금 비어 있어서, 8편을 어디에 놓을지 7절 끝에 적었다.
 
 ## 읽은 범위
 
@@ -39,6 +39,7 @@ main.tex에서 출처와 어긋나거나 위험한 문장은 7절에 줄 번호�
 - 바뀐 문장 찾기: 문장 단위 Myers diff로 바뀐 문장 쌍을 찾는다. 대명사 교체, 철자 수정, 자주 나오는 표기 변경은 규칙으로 버린다. 남은 쌍은 Qwen2.5-0.5B를 fine-tuning한 분류기가 사실 변경인지 가른다. 분류기 정확도는 96.8%, F1은 95.1%다(3.1절, 표 7). 다섯 달 동안 문장 쌍 3,708,543개가 규칙 뒤 943,142개, 분류기 뒤 133,973개로 줄었다(표 8).
 - QA 생성: Llama-3.1-70B-Instruct가 만든다. "For each identified change, we generate a question that captures the temporal aspect, along with two distinct answer versions: the current correct answer and its outdated counterpart. The corresponding sentence pairs serve as evidence, labeled as current and outdated evidence accordingly." (3.1절, p. 6040). 질문에는 날짜를 넣지 않는다. 품질 검사 항목에 "Temporal Independence: Questions should avoid references to specific times or updates"가 있다(부록 B.3). 같은 질문의 답이 또 바뀌면 새 답을 붙이고 이전 답은 `outdated_infos`에 남긴다(3.1절 Automatic Update, 표 21).
 - 우리가 쓰는 Jul–Dec 2024 범위: 논문 본문은 2024-11-01 snapshot까지만 다룬다. 공개된 HF 파일(`hoh_qas_240601_241201.parquet`)의 dataset card에는 "This release contains **111,972 records**"와 "the snapshot dates range from **2024-06-01** to **2024-12-01**"이 적혀 있다(2026-12-02 확인). 그러니 12월 snapshot은 논문이 아니라 공개 데이터에만 있다. 논문에서는 "공개된 HoH-QA(2024-12-01 snapshot까지)"라고 쓰고, 96,124라는 논문 수치와 섞지 않아야 한다.
+- 날짜의 뜻: 프로젝트에 받아 둔 같은 parquet(`/data/.../Correctable-Memory-as-a-Model/data/ext/hoh/`)를 열어 보니, 질문의 `last_modified_time`은 2024-07-01부터 2024-12-01까지의 snapshot 날짜다(각각 15,426 / 19,510 / 19,712 / 19,617 / 20,186 / 17,521개). 이 날짜는 그 변경이 처음 보인 snapshot의 날짜다. 실제 편집은 그 전 한 달 사이에 일어났다. main.tex 70행의 예, Luka Dumančić의 소속이 Rudeš에서 NK Nafta Lendava로 바뀐 것은 데이터에 있다. 옛 문장은 2024-06-01, 새 문장은 2024-07-01 snapshot에 있다. 그래서 "In July 2024, the sentence became"보다 "between the June and July 2024 snapshots"가 정확하다. 157행의 "July--December 2024 changes"도 "changes first seen in the July to December 2024 snapshots"로 쓰면 오해가 없다.
 
 **검색 쪽 (3.2절, 5.2절, 표 2·3).** HoH-SearchEngine은 Elasticsearch BM25에 Gaussian decay로 시간 가중을 더한 것이다. 말뭉치에는 각 문서의 현재 판과 과거 판이 모두 들어 있다. 시간 가중 없이 BM25만 쓰면 "outdated information (O) actually shows slightly higher retrieval rates than relevant information (R)"이었다. top-5 적중률은 낡은 문서 0.8837, 현재 문서 0.8707이다(표 2). 시간 가중을 켜도 "there remains a nearly 50% probability of retrieving outdated information in the top 5 results"이고, 대신 현재 문서 적중률이 0.7023으로 떨어졌다. 우리 HoH 설정의 BM25 top-5에도 옛 문장과 새 문장이 거의 같은 비율로 올라온다고 예상할 근거가 된다.
 
@@ -76,7 +77,7 @@ main.tex에서 출처와 어긋나거나 위험한 문장은 7절에 줄 번호�
 
 **무엇을 하나.** Wikidata에서 2~4개 사실이 이어진 사슬을 뽑는다. 사슬의 한 사실을 편집하면 마지막 답이 바뀌는 여러 단계 질문을 만들어, 편집된 모델이 바뀐 결과까지 따라가는지 본다. 같은 논문이 MeLLo를 제안한다. MeLLo는 "keeps the base language model frozen and maintains all the edits in an explicit memory"(5.1절)이고, 질문을 하위 질문으로 나눠 하나씩 답한 뒤 검색한 편집 사실과 모순되는지 스스로 확인한다.
 
-**지표 정의.** 3.4절: "Multi-hop accuracy measures the accuracy of the original and edited language models on multi-hop questions. In our datasets, there are three generated multi-hop questions for each instance. If any of the three questions is correctly answered by the model, we regard it as accurate." 부록 B의 식은 편집 뒤 정답을 1[∨_{q∈Q} f*(q) = a*]로 쓴다. 답이 정확히 같아야 한다는 등호다. 별칭(alias), 소문자 변환, 관사 제거는 논문 본문과 부록 B 어디에도 없다. 공개 데이터에는 `answer_alias`와 `new_answer_alias` 필드가 있다. main.tex 293행의 정규화 규칙은 우리 구현으로 밝혀야 하고, "Following MQuAKE"가 그 규칙까지 가리키지 않게 써야 한다.
+**지표 정의.** 3.4절: "Multi-hop accuracy measures the accuracy of the original and edited language models on multi-hop questions. In our datasets, there are three generated multi-hop questions for each instance. If any of the three questions is correctly answered by the model, we regard it as accurate." 부록 B의 식은 편집 뒤 정답을 1[∨_{q∈Q} f*(q) = a*]로 쓴다. 답이 정확히 같아야 한다는 등호다. 별칭(alias), 소문자 변환, 관사 제거는 논문 본문과 부록 B 어디에도 없다. 공개 데이터에는 `answer_alias`와 `new_answer_alias` 필드가 있다. main.tex 151행("contains the gold answer or an alias \citep{mquake}")에서 \citep{mquake}가 받칠 수 있는 것은 "세 질문 중 하나라도 맞으면 맞음"까지다. "포함하면 맞음"과 별칭 사용은 우리 채점 규칙으로 밝혀야 한다.
 
 **통계 (표 2, 각주 3).** MQuAKE-CF는 9,218개다. 편집 수로 나누면 1개 3,755, 2개 3,745, 3개 1,282, 4개 436이다. hop 수로 나누면 2-hop 4,879, 3-hop 2,535, 4-hop 1,804다. MQuAKE-T는 1,868개다. 실험은 전부 3,000개 부분집합에서 했다: "our experiments on MQUAKE-CF are conducted on a randomly sampled subset of the full dataset which includes 3000 instances (1000 instances for each of {2,3,4}-hop questions) due to limited compute resources." (각주 3). "CF-3k"라는 이름은 EMNLP 판 본문에 없다. Remastered가 이 부분집합을 MQuAKE-CF-3K라고 부른다.
 
@@ -114,7 +115,7 @@ main.tex에서 출처와 어긋나거나 위험한 문장은 7절에 줄 번호�
 
 **CF-6334 (부록 F.1, 표 8).** "MQUAKE-REMASTERED-CF-6334 is a dataset extracted from MQUAKE-CF, where all 6,334 cases are edited cases; and they are completely contamination-free from each other. This dataset is suitable for LLM editing with parameter-based approaches, as one can make careful splits among the 6,334 cases of MQUAKE-REMASTERED-CF-6334 to serve as train, validation, and evaluation sets." hop별로 2-hop 4,386, 3-hop 1,376, 4-hop 572이고, 편집 수별로 1개 2,048, 2개 2,905, 3개 951, 4개 430이다. weight를 고치는 우리 방법에 이 판을 쓰는 이유가 원문에 그대로 있다.
 
-**편집 안 된 사례도 재는 이유 (3.1절).** "We consider evaluating an editing method’s performance with both unedited and edited cases while having edited facts present a paramount setting." main.tex 160행 메모의 "한쪽만 재면 엉뚱한 모델이 이긴다"와 같은 논리이므로 이 문장을 인용할 수 있다.
+**편집 안 된 사례도 재는 이유 (3.1절).** "We consider evaluating an editing method’s performance with both unedited and edited cases while having edited facts present a paramount setting." 우리가 edited와 unedited를 둘 다 보고하는 이유로 이 문장을 인용할 수 있다.
 
 **edit-1000 split과 우리 숫자.** 논문은 CF-6334 결과를 "Total Accuracy (Test Edited Accuracy, Train Edited Accuracy, Unedited Accuracy)" 형식으로 100/1000/3000/전체 편집에 대해 보고한다(표 4). 1,000/2,010/1,358/5,186이라는 수는 논문에 없다. split 표지는 공개 데이터의 `split` 필드에 있다. 이 agent가 로컬 HF cache의 `CF6334-00000-of-00001.parquet`(snapshot b54712d4)에서 `split["1000"]`을 직접 셌다.
 
@@ -124,7 +125,7 @@ main.tex에서 출처와 어긋나거나 위험한 문장은 7절에 줄 번호�
 | test_edited | 1,000 (그중 804개는 train_edited이기도 함, 196개는 test만) |
 | train_edited | 1,002 |
 
-train_edited 사례들의 편집 triple은 서로 다른 것이 1,358개다. test에만 있는 편집 사례 196개의 편집도 모두 이 1,358개 안에 들어 있다. 5,186은 "1000" 표지가 붙은 사례 3,208개에서, 원래 사슬의 triple과 새 사슬 가운데 편집이 아닌 hop을 합친 뒤 서로 다른 (subject, relation) 쌍을 센 값과 같았다. 이 정의가 프로젝트 코드의 정의와 같은지는 코드를 읽지 않아 확인하지 않았다(UNVERIFIED).
+train_edited 사례들의 편집 triple은 서로 다른 것이 1,358개다. test에만 있는 편집 사례 196개의 편집도 모두 이 1,358개 안에 들어 있다. 시험 사례 3,010개의 hop 수는 2-hop 2,464, 3-hop 415, 4-hop 131로, main.tex 149행의 수와 같았다. 5,186은 "1000" 표지가 붙은 사례 3,208개에서, 원래 사슬의 triple과 새 사슬 가운데 편집이 아닌 hop을 합친 뒤 서로 다른 (subject, relation) 쌍을 센 값과 같았다. 이 정의가 프로젝트 코드의 정의와 같은지는 코드를 읽지 않아 확인하지 않았다(UNVERIFIED).
 
 **인용할 만한 기준선 (1000-edit, 표 4와 표 20).** 묻는 모델이 7~8B라 우리 수치(Claude Haiku 5.5)와 직접 비교할 수 없다.
 
@@ -139,7 +140,7 @@ train_edited 사례들의 편집 triple은 서로 다른 것이 1,358개다. tes
 
 MEMIT은 Remastered에서 재지 않았다. 또 6.1절 끝에 "we have then updated our datasets for better polishness, which might mean slightly different results than currently reported"라고 적혀 있어, 표의 수치가 현재 공개 데이터와 정확히 대응하지 않을 수 있다. 표 4 머리의 "6344-edit"은 원문의 오타다.
 
-**우리 주장과의 관계.** MQuAKE 4.2절의 해석("current knowledge-editing techniques, instead of integrating new facts into the model as new internal knowledge, are rather hard coding them into the model by updating weights locally")은 1절에서 "기존 편집 방법은 여러 단계 질문으로 번지지 않는다"고 쓸 근거다. MeLLo는 "편집을 밖에 두고 기억 모델은 그대로 두는" 우리 reading 기준선과 같은 계열이다. MeLLo는 묻는 LLM 자신의 답을 검색한 편집 사실로 고친다. 우리 reading은 기억 모델이 문서를 읽고 답한다. 두 방법은 같지 않으므로 "mirrors"보다 "is related to"가 정확하다(main.tex 209행).
+**우리 주장과의 관계.** MQuAKE 4.2절의 해석("current knowledge-editing techniques, instead of integrating new facts into the model as new internal knowledge, are rather hard coding them into the model by updating weights locally")은 1절에서 "기존 편집 방법은 여러 단계 질문으로 번지지 않는다"고 쓸 근거다. MeLLo는 "편집을 밖에 두고 기억 모델은 그대로 두는" 우리 reading 기준선과 같은 계열이다. MeLLo는 묻는 LLM 자신의 답을 검색한 편집 사실로 고친다. 우리 reading은 기억 모델이 문서를 읽고 답한다. 두 방법은 같지 않으므로 Related Work에서 MeLLo를 언급할 때 "같은 방법"이 아니라 "같은 계열"로 써야 한다.
 
 ---
 
@@ -167,7 +168,7 @@ GPT-4o의 결과는 다음과 같다(표 3, Accuracy / Context Bias / Prior Bias
 **한계 (5절).** "our question-generation process is strictly fact-based and does not require multi-step logic", "our dataset contains an enriched rate of contextual errors, so the reported metrics are not meant to represent bias rates in the wild."
 
 **우리 주장과의 관계.**
-- 우리가 비교하는 "ClashEval의 확률 비교 규칙"이 위 두 규칙 가운데 어느 것인지 본문에 밝혀야 한다. 원 규칙은 같은 모델이 문서 없이 낸 답과 문서를 보고 낸 답의 평균 token 확률을 비교한다. 우리 규칙의 두 확률이 무엇인지와 percentile 보정을 했는지를 쓰면 된다.
+- 새 초안 270행은 "the calibrated token-probability rule of ClashEval"과 비교한다고 쓴다. 원 규칙은 한 모델이 문서 없이 낸 답과 같은 모델이 문서를 보고 낸 답의 평균 token 확률을 백분위로 바꿔 비교한다. 우리 설정에서 두 답은 기억 모델(문서 없음)과 9B reader(문서 있음)라는 서로 다른 모델에서 나온다. 백분위로 바꾸면 두 모델의 확률 눈금이 달라도 비교할 수는 있으므로 무리한 적용은 아니다. 그래도 "adapted from ClashEval"이라고 쓰고, 두 확률이 각각 어느 모델의 무엇인지, 백분위를 어느 집합에서 계산했는지를 부록에 적어야 한다.
 - 주장 2와의 대비: ClashEval에서 상용 LLM은 맞는 문서를 받으면 prior를 거의 고집하지 않았다(Prior Bias 2~4%). 우리 기억 모델이 새 문서를 읽고도 옛 값을 답한다면 ClashEval의 LLM과는 다른 행동이다. 4.4절의 메커니즘, 곧 prior 확률이 높으면 문서를 덜 따른다는 관계로는 설명이 된다. 옛 사실로 fine-tuning한 기억 모델은 옛 답에 높은 확률을 준다. 이 연결은 이 agent의 추론이다.
 - ClashEval은 문서를 하나만 주고 질문은 한 단계다. 여러 단계 질문이나 옛 문서와 새 문서가 함께 있는 저장소는 다루지 않는다.
 
@@ -191,7 +192,7 @@ GPT-4o의 결과는 다음과 같다(표 3, Accuracy / Context Bias / Prior Bias
 - span을 고르는 extractive reader(RoBERTa)는 MR이 거의 0이었다(그림 7).
 - 줄이는 법(4.4절, 표 4): 학습셋에 substitution 예제를 섞는다. NQ Train MR이 29.5에서 2.6으로 내려갔고, 처음 보는 NQ Dev EM은 32.9에서 40.0으로 올랐다.
 
-**우리 주장과의 관계.** 주장 2와 가장 많이 겹친다. "fine-tuning으로 외운 사실에 대해서는 문서가 달리 말해도 외운 답을 낸다"는 것을 이미 보였다. 특히 학습 예제에서 MR이 가장 높다는 결과는, 옛 사실로 학습한 기억 모델에게 바뀐 사실을 물을 때와 같은 조건이다. 학습 때 문서가 쓸모없을수록 MR이 오른다는 결과도 관련이 깊다. 우리 기억 모델은 문서 없이 질문만으로 학습했으므로, 문서를 읽도록 배운 적이 없다. 이 점은 우리 결과를 설명하는 데 쓸 수 있다. 차이는 세 가지다. 바꾼 답이 같은 type의 무작위 entity라는 점, reader가 문서와 함께 학습되었다는 점, 질문이 한 단계라는 점이다. main.tex 508행은 "models often answer from memory"라고 쓰는데, NQ 모델에서 원래 답은 최대 20%였다. "often, especially for facts seen in training"처럼 조건을 붙이는 편이 정확하다.
+**우리 주장과의 관계.** 주장 2와 가장 많이 겹친다. "fine-tuning으로 외운 사실에 대해서는 문서가 달리 말해도 외운 답을 낸다"는 것을 이미 보였다. 특히 학습 예제에서 MR이 가장 높다는 결과는, 옛 사실로 학습한 기억 모델에게 바뀐 사실을 물을 때와 같은 조건이다. 학습 때 문서가 쓸모없을수록 MR이 오른다는 결과도 관련이 깊다. 우리 기억 모델은 문서 없이 질문만으로 학습했으므로, 문서를 읽도록 배운 적이 없다. 이 점은 우리 결과를 설명하는 데 쓸 수 있다. 차이는 세 가지다. 바꾼 답이 같은 type의 무작위 entity라는 점, reader가 문서와 함께 학습되었다는 점, 질문이 한 단계라는 점이다. 우리 MQuAKE 결과(옛 기억이 바뀐 hop에서 옛 값 19.8%)는 Longpre의 NQ 모델(원래 답 최대 20%)과 크기도 비슷하다. 인용할 때는 "models often answer from memory"보다 "especially for facts seen in training"처럼 조건을 붙이는 편이 정확하다.
 
 ### 4.2 Xie et al. 2024 (Adaptive Chameleon or Stubborn Sloth)
 
@@ -207,7 +208,8 @@ GPT-4o의 결과는 다음과 같다(표 3, Accuracy / Context Bias / Prior Bias
 **우리 주장과의 관계.** 조건에 따라 지지도 하고 반대도 한다.
 - 지지: 우리 HoH 저장소처럼 옛 증거와 새 증거가 함께 검색되는 경우는 Xie의 양쪽 증거 조건이다. Xie에 따르면 모델은 자기 기억과 맞는 쪽을 고른다. 고치지 않은 기억 모델은 옛 값을 기억하므로 옛 증거 쪽을 고를 것이라고 예상할 수 있다.
 - 반대: 새 문서 하나만 읽힐 때는 Xie의 LLM들이 대체로 문서를 따랐다. 주장 2가 이 조건에서도 성립한다면, 차이는 우리 기억 모델이 해당 사실로 직접 fine-tuning되었다는 점이다. Longpre의 학습 예제 조건과 같다. Xie의 parametric memory는 사전학습에서 온 것이다. 본문에서 이 구분을 밝히면 두 인용이 서로 모순되어 보이지 않는다.
-- main.tex 508행의 "larger LLMs follow coherent counter-evidence more readily"는 원문에 없는 주장이다. Xie가 크기에 대해 말한 것은 반대 방향이고, 그것도 substitution 증거에서만이다. 7절에 고칠 문장을 적었다.
+- 이전 초안(12월 2일판) 508행의 "larger LLMs follow coherent counter-evidence more readily"는 원문에 없는 주장이었다. Xie가 크기에 대해 말한 것은 반대 방향이고, 그것도 substitution 증거에서만이다. 새 초안에는 이 문장이 없지만, Related Work를 쓸 때 같은 문장이 되살아나지 않게 7절 끝에 쓸 문장을 적었다.
+- main.tex 243행의 HoH 결과(복습으로 고친 기억이 옛 문장과 새 문장이 함께 든 메모 다섯 개를 읽으면 옛 값 37%)는 Xie의 양쪽 증거 조건과 같은 모양이다. 이 문장 뒤에 Xie를 인용할 수 있다.
 
 ---
 
@@ -221,7 +223,7 @@ GPT-4o의 결과는 다음과 같다(표 3, Accuracy / Context Bias / Prior Bias
 
 **결과.** test perplexity(표 2, DD/SB/CM)는 NS 사전학습 뒤 보통 fine-tuning이 11.54/26.37/28.06, mix-review가 11.07/25.92/27.54다. 5.3절은 한계도 적는다: "mix-review could be too “aggressive” and does not put enough attention on the target task."
 
-**우리 주장과의 관계.** 우리 correction with replay를 "Mix-Review recipe"라고 부르려면 차이를 밝혀야 한다. 원래 Mix-Review는 거대한 사전학습 말뭉치에서 무작위로 뽑은 일부를 섞고, 섞는 양을 epoch마다 줄인다. 우리 방법이 기억 모델의 원래 학습 데이터, 곧 바뀌지 않은 사실의 질문을 섞는다면 섞는 데이터의 종류가 다르다. 비율을 고정했다면 He et al.의 mix-decay 1에 해당하고, TemporalWiki가 쓴 변형(5절 아래, 비율 2로 고정)과 같다. 우리 구현의 비율과 감쇠 여부는 이 agent가 확인하지 않았다(UNVERIFIED). main.tex 246행의 "training on new data mixed with old data"는 원문과 어긋나지 않는다.
+**우리 주장과의 관계.** 우리 correction with replay를 "Mix-Review recipe"라고 부르려면 차이를 밝혀야 한다. 원래 Mix-Review는 거대한 사전학습 말뭉치에서 무작위로 뽑은 일부를 섞고, 섞는 양을 epoch마다 줄인다. 우리 방법이 기억 모델의 원래 학습 데이터, 곧 바뀌지 않은 사실의 질문을 섞는다면 섞는 데이터의 종류가 다르다. 비율을 고정했다면 He et al.의 mix-decay 1에 해당하고, TemporalWiki가 쓴 변형(6.1절, 비율 2로 고정)과 같다. 우리 구현의 비율과 감쇠 여부는 이 agent가 확인하지 않았다(UNVERIFIED). "새 데이터에 옛 데이터를 섞어 학습한다"는 수준의 설명은 원문과 어긋나지 않는다. 다만 He et al.은 대화 생성 능력의 망각을 다뤘고 사실 업데이트는 다루지 않았으므로, 우리 결과를 "예측한" 논문으로 인용하면 안 된다(7절, 78행).
 
 ---
 
