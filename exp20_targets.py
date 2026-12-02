@@ -73,7 +73,7 @@ def qa_for(x, cond):
 def stage_train(args):
     import exp17_hoh as H
     sel, npool = select()
-    a = SimpleNamespace(seed=args.seed, lr=2e-5, bs=16, max_tokens=6144, epochs=6, reader=None, memory=args.memory)
+    a = SimpleNamespace(seed=args.seed, lr=2e-5, bs=16, max_tokens=args.max_tokens, epochs=6, reader=None, memory=args.memory)
     mem = H.Mem(a)
     mem.qa = {}
     for x in sel:
@@ -100,8 +100,9 @@ def stage_train(args):
            "trained_untargeted_acc": round(100 * sum(acc_u) / len(acc_u), 2) if acc_u else None,
            "trained_targeted_acc": round(100 * sum(acc_t) / len(acc_t), 2) if acc_t else None}
     os.makedirs(RUN, exist_ok=True)
-    pfx = "m2b_" if args.memory else ""   # v5.2: 다른 기억 모델은 이름 앞에 붙여 따로 둔다
+    pfx = {None: "", "Qwen/Qwen3.5-2B": "m2b_", "Qwen/Qwen3.5-4B": "m4b_"}.get(args.memory, "mx_")   # v5.2, v5.3: 다른 기억 모델은 이름 앞에 붙여 따로 둔다
     out["memory"] = args.memory or "Qwen/Qwen3.5-0.8B"
+    out["max_tokens"] = args.max_tokens
     json.dump(out, open(os.path.join(RUN, f"{pfx}{args.cond}_s{args.seed}.json"), "w"), indent=1)
     with open(os.path.join(RUN, f"preds_{pfx}{args.cond}_s{args.seed}.jsonl"), "w") as f:
         for x, p in zip(sel, ans):
@@ -115,11 +116,11 @@ def stage_report(args):
     for fn in sorted(os.listdir(RUN)):
         if fn.endswith(".json"):
             d = json.load(open(os.path.join(RUN, fn)))
-            key = d["cond"] if not fn.startswith("m2b_") else "m2b_" + d["cond"]
+            key = next((p + d["cond"] for p in ("m2b_", "m4b_") if fn.startswith(p)), d["cond"])
             rows[key].append(d)
             meta = {"n": d["n"], "pool": d["pool"]}
     res = {"meta": meta}
-    for c in ("k0", "k1", "k2", "k4", "k6", "rep6") + tuple("m2b_" + x for x in ("k0", "k1", "k2", "k4", "k6", "rep6")):
+    for c in ("k0", "k1", "k2", "k4", "k6", "rep6") + tuple(p + x for p in ("m2b_", "m4b_") for x in ("k0", "k1", "k2", "k4", "k6", "rep6")):
         if c not in rows:
             continue
         xs = rows[c]
@@ -139,6 +140,7 @@ if __name__ == "__main__":
     ap.add_argument("--cond", default="k6", choices=["k0", "k1", "k2", "k4", "k6", "rep6"])
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--memory", default=None)   # v5.2: 예 Qwen/Qwen3.5-2B
+    ap.add_argument("--max_tokens", type=int, default=6144)   # v5.3: 4B는 메모리 때문에 batch 하나의 token 상한을 줄인다
     a = ap.parse_args()
     if a.stage == "select":
         s, n = select()
