@@ -45,7 +45,7 @@
 \note{[1단계, 12월 3일 03:36 KST] 예전 초안(Mix-review로 고치는 비용 비교)을 버리고 네 주장으로 새로 쓴다. abstract가 논문 전체의 약속이고, 본문은 이 약속을 하나씩 받친다. 순서: (1) 구도 한 문장: 작은 LM을 질문으로 학습시켜 기억으로 쓰고 큰 LLM이 묻는다(MeMo). (2) 질문 한 문장: 사실이 바뀌면 이 기억을 맞게 유지할 수 있나. (3) 안 되는 쉬운 길 둘(주장 1, 2): 합치기는 새 값을 넣지 못하고, 고치지 않은 기억은 새 문서를 읽어도 옛 값을 말한다. 다시 학습하면 고쳐진다는 것은 한 구절로만 쓴다(이 논문의 새 주장이 아니라 다음 문장으로 가는 다리). (4) 핵심 관찰(주장 3): 실제 변경에서 고친 기억이 큰 LLM을 돕는 것은 학습 질문이 물을 속성을 겨눌 때뿐이다. 반문 셋(질문을 늘리면, 모델을 키우면, 과거 질문을 참고하면)을 같은 문장에서 막는다. (5) 원인(주장 4): 통제 실험의 숫자 두 개. (6) 함의: 속성 수 곱하기 말바꿈 수만큼 질문이 필요하다. ACL 규정은 200단어 이하다.}
 
 \begin{abstract}
-Memory-as-a-Model systems fine-tune a small language model on questions generated from documents, and a frozen LLM queries this memory instead of retrieving text.
+Memory-as-a-Model systems fine-tune a small language model on questions generated from documents, and a frozen LLM queries it instead of retrieving text.
 We ask whether such a memory can stay correct as facts change.
 On MQuAKE-Remastered, merging in a model trained on the changed facts, as MeMo adds documents, leaves edited answers at 2.4--5.3\%, and an outdated memory answers 58.0\% of edited cases even when it reads the new facts, against 93.4\% for the untrained model.
 Continued training with replay repairs the memory (97.4\%) when, as there, each sentence states one fact.
@@ -83,7 +83,7 @@ On real Wikipedia changes from HoH \citep{ouyang2025hoh}, sentences state severa
 A monthly-updated memory lifts a 9B reader of an outdated store from 47.1\% to 72.7\% correct answers about changed facts, but only when its training questions were written knowing which attribute would be asked.
 Written without that knowledge, the best memory that does not hurt other facts reaches 52.7\%, and showing the question generator past questions about other documents does not tell it which attribute matters.
 A controlled experiment explains why.
-At a fixed budget of six training questions per sentence, accuracy on an unseen question rises from 9.0\% to 78.2\% as the number of distinct paraphrases aimed at the asked attribute goes from zero to six, while repeating one aimed question six times gives 59.5\%; the trained questions themselves are always answered.
+At a fixed budget of six training questions per sentence, accuracy on an unseen question rises from 9.0\% to 78.2\% as the number of distinct paraphrases aimed at the asked attribute goes from zero to six, while repeating one aimed question six times gives 59.5\%; the trained questions themselves are answered 96--100\% of the time.
 A sentence offers about five facts, so a memory that must prepare for all of them needs several times more questions than one that knows what will be asked.
 
 \note{문단 5: 기여 목록. 넷. 방법을 내세우지 않는다는 것과, 모든 비교를 같은 FLOPs와 데이터 양에서, 판정 기준을 결과 전에 적고, 실패한 시도를 모두 보고했다는 방법론적 약속.}
@@ -114,7 +114,7 @@ For every sentence it memorizes, the memory is trained on three kinds of example
 The loss covers only the answer tokens, except for plain text.
 We keep reading examples because a memory trained on closed-book examples alone lost the ability to use notes in its prompt (Appendix~\ref{app:dropped}).
 Memorizing a collection takes six epochs of full fine-tuning (AdamW, learning rate $2\times10^{-5}$, batch size 16).
-MeMo trains a 1.5B--14B memory on 665k generated pairs for 1,000 MuSiQue questions; our memory is smaller so that every comparison below can be repeated with matched training cost.
+MeMo trains 1B--14B memories on 665k generated pairs for 1,000 MuSiQue questions; our memory is smaller so that every comparison below can be repeated with matched training cost.
 
 \subsection{Two Testbeds}
 \note{MQuAKE-Remastered: 가상 편집, 문장 하나에 사실 하나, 여러 단계 질문을 묻는 모델이 한 단계씩 기억에 묻는다. HoH-QA: 2024년 7 ~ 12월 실제 Wikipedia 변경, 문장 하나에 사실 여럿, 옛 문장을 지우지 못한 저장소. 표 하나로 나란히 둔다.}
@@ -158,7 +158,7 @@ From its public data for July--December 2024 we keep, for each month, 300 change
 For example, \emph{``Luka Dumančić (born 27 October 1998) is a Croatian football player who plays for Rudeš.''} becomes \emph{``\ldots plays for NK Nafta Lendava.''} between the June and July 2024 snapshots, and the question is \emph{``Which team does Luka Dumančić play for?''}
 Ten thousand old evidence sentences of other changes serve as facts that do not change.
 The memory first memorizes the 11,800 sentences valid in June 2024 and is then updated once a month with that month's new sentences.
-A text store receives every new sentence but, like most real stores, does not delete the old one; a question retrieves five sentences from it with BM25.
+A text store receives every new sentence but keeps the old one, since deleting it would require knowing which sentence a new one replaces; a question retrieves five sentences from it with BM25.
 We report, on test questions, the share answered with the new value in the month the change arrives (\emph{new}), the share answered with the old value only (\emph{old only}), and accuracy on 1,000 unchanged facts (\emph{retention}); an answer is correct if it contains every word of the gold answer.
 
 \subsection{Matching Cost}
@@ -315,12 +315,12 @@ Evidence check & \textbf{72.7} & 8.8 & \textbf{79.1} \\
 \note{문단 2: 날짜라는 반문. 실제 저장소에는 날짜가 있다. 날짜와 거의 같은 문장으로 저장소를 거르면 기억 없이도 76.6 ~ 77.9\%. 그 위에 같은 체계를 얹으면 80.7\%로 더 오른다(재현 82.6). 그래서 기억의 몫은 날짜가 없을 때 크고, 날짜가 있을 때는 거른 저장소 위의 작은 이득이다. 정직하게.}
 Real stores often carry dates, and dates alone go far.
 Removing every sentence that has a newer near-duplicate gives the reader 76.6\% without any memory (77.9\% if the notes also show dates).
-Running the same system on this filtered store reaches 80.7\% (82.6\% on the disjoint sample), 2.8 points above the dated filtered store (95\% CI $[+1.3, +4.4]$).
+The same check on this filtered store reaches 80.4\%, and 80.7\% when the reader also sees dates, 2.8 points above the dated filtered store without memory (95\% CI $[+1.3, +4.4]$; 82.6\% on the disjoint sample).
 So a targeted memory contributes most when the store cannot tell old from new, and a smaller gain on top of date filtering.
 
-\subsection{Without Them, the Gain Disappears}
+\subsection{Without Them, Most of the Gain Disappears}
 \note{문단 1: 정답을 모르는 현실 조건의 결과. 표 4. 정답 없이 6개면 44.7\%로 읽기만도 못하다. 고칠 때 옛 문장과의 차이 구간을 답으로 주는 질문(바뀐 값을 정답 없이 겨누는 실제적인 방법, 72.3\%의 변경에서 HoH 답을 담음), 확신 문턱(개발용에서 고름), 질문 12개, 예산 두 배를 더해도, 다른 사실을 1점 넘게 해치지 않는 최선이 52.7\%. 거른 저장소 위에서는 오히려 해가 된다(68.3 대 76.6).}
-Without knowing what will be asked, the memory stops helping (Table~\ref{tab:untargeted}).
+Without knowing what will be asked, most of the gain disappears (Table~\ref{tab:untargeted}).
 With six untargeted questions per sentence the check gives 44.7\%, below reading alone.
 We then gave the generator the most targeting information available without the test: for a changed sentence, the words that differ from its old version, which contain HoH's answer for 72.3\% of changes; we also used the memory's answer only when its mean token probability passed a threshold chosen on development questions, doubled the update budget, or asked for twelve questions per sentence.
 No configuration passed our pre-registered criterion of beating every baseline without losing more than one point of retention.
@@ -512,7 +512,7 @@ We count every example the method trains on, including replay.
 \section{HoH-QA Construction}
 \label{app:hoh}
 We start from HoH's QA file for June--December 2024 changes \citep{ouyang2025hoh}.
-A change is kept if it has a question, old and new answers of at most 60 characters, and old and new evidence sentences that contain their answers; we drop changes whose two answers normalize to the same string or are 75\% similar or more (spelling changes), and questions that do not name their subject.
+A change is kept if it has a question, old and new answers of at most 60 characters, and old and new evidence sentences that contain their answers; we drop changes whose two answers normalize to the same string, changes that return to an earlier value, non-numeric changes whose two answers are 75\% similar or more (spelling changes), questions that do not name their subject, and repeated questions.
 For each of the six months we sample 300 changes (150 development, 150 test); the 10,000 facts that never change are old evidence sentences of other changes (1,000 of them test retention).
 The initial memory memorizes the 11,800 sentences valid in June 2024 for six epochs ($3.7\times10^{17}$ FLOPs).
 Each month, the memory is fine-tuned on that month's new sentences only; at matched FLOPs and data, this replay-free update served the evidence check better than training with replay (test, with the 0.8B memory also reading: 70.9\% against 52.6\% new answers), because forgotten facts are recovered by reading.
