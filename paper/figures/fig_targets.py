@@ -1,0 +1,40 @@
+"""그림: 겨눈 말바꿈 수(k)에 따른 처음 보는 시험 질문 정답률 (실험 20). 결과 파일을 실험 checkout에서 읽는다.
+실행: /home/minjun_dev/Introduction_LLM/Square_Attention/.venv/bin/python paper/figures/fig_targets.py
+색은 dataviz 기본 팔레트의 categorical 1 ~ 3(검증 통과, aqua는 대비 경고라 직접 라벨을 붙인다)."""
+import json, os
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+
+R = json.load(open("/home/minjun_dev/Introduction_LLM/Correctable-Memory-as-a-Model/results/exp20_targets.json"))
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fig_targets.pdf")
+BLUE, ORANGE, AQUA, INK, INK2, GRID = "#2a78d6", "#eb6834", "#1baf7a", "#0b0b0b", "#52514e", "#e4e3df"
+plt.rcParams.update({"font.family": "serif", "font.serif": ["TeX Gyre Termes", "Times New Roman", "DejaVu Serif"], "font.size": 8.5,
+                     "axes.edgecolor": INK2, "axes.labelcolor": INK, "xtick.color": INK2, "ytick.color": INK2})
+fig, ax = plt.subplots(figsize=(3.15, 2.15))
+ks = [0, 1, 2, 4, 6]
+for pfx, col, mk, lab in [("", BLUE, "o", "0.8B memory"), ("m2b_", AQUA, "s", "2B memory")]:
+    pts = [(k, R[f"{pfx}k{k}"]["test_q_acc"]) for k in ks if f"{pfx}k{k}" in R and R[f"{pfx}k{k}"].get("test_q_acc") is not None]
+    if not pts:
+        continue
+    ax.plot([p[0] for p in pts], [p[1] for p in pts], color=col, lw=2, marker=mk, ms=4.5, mec="white", mew=0.8, label=lab, zorder=3)
+    k_last, v_last = pts[-1]
+    ax.annotate(f"{v_last:.1f}", (k_last, v_last), xytext=(4, -2 if pfx else 2), textcoords="offset points", fontsize=7.5, color=INK2, va="center")
+    rep = R.get(f"{pfx}rep6", {}).get("test_q_acc")
+    if rep is not None:
+        ax.plot([6], [rep], marker="D" if not pfx else "^", ms=5, color=ORANGE if not pfx else AQUA, mfc="white" if pfx else ORANGE, mec=ORANGE if not pfx else AQUA, mew=1.2, ls="none", zorder=4,
+                label="one question, repeated 6x" + (" (2B)" if pfx else ""))
+        ax.annotate(f"{rep:.1f}", (6, rep), xytext=(4, 0), textcoords="offset points", fontsize=7.5, color=INK2, va="center")
+ax.set_xticks(ks)
+ax.set_xlabel("questions aimed at the asked attribute (of 6)", fontsize=8)
+ax.set_ylabel("unseen-question accuracy (%)")
+ax.set_ylim(0, 100)
+ax.set_xlim(-0.3, 6.9)
+ax.grid(axis="y", color=GRID, lw=0.6)
+for sp in ("top", "right"):
+    ax.spines[sp].set_visible(False)
+ax.legend(frameon=False, fontsize=7, loc="lower right", handlelength=1.6)
+fig.tight_layout(pad=0.3)
+fig.savefig(OUT)
+fig.savefig(OUT.replace(".pdf", ".png"), dpi=200)
+print("wrote", OUT)
