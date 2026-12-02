@@ -333,12 +333,7 @@ Much of the gap is already there before any update.
 Before any update, a memory trained with targeted questions answers 72--73\% of development questions about facts that have not changed; with six untargeted questions it answers 33--36\%, and with twelve 41--47\%.
 For 67.2\% of sentences, at least one of twelve untargeted questions has exactly the tested answer; \S\ref{sec:why} shows that one such question is far from enough, and that knowing only the name of the tested attribute recovers most of the gap.
 
-\paragraph{A log of past questions did not help.}
-\note{문단 1: 과거 질문 기록. 6개와 12개 모두 보고(12개 72.4\%). 원인을 가를 수 없는 부분을 밝힌다.}
-A deployed memory has a log of past questions.
-We showed the generator, for each of 1,000 held-out sentences, the eight most similar of HoH's questions about 4,500 other sentences.
-Some generated question had the tested answer for 59.6\% of sentences, the same as with eight random logged questions (59.8\%); both prompts also asked for short answers, unlike the untargeted prompt (51.0\%).
-With twelve questions it was 72.4\% against 67.4\% for untargeted questions (no random control).
+A log of past questions did not help either: showing the generator the most similar of HoH's questions about other sentences gave a question with the tested answer as often as showing random ones (59.6\% against 59.8\% of sentences; Appendix~\ref{app:more}).
 
 \section{What Untargeted Memories Lack: Questions per Tested Attribute}
 \label{sec:why}
@@ -362,12 +357,12 @@ Accuracy rises with every added paraphrase: 9.0\%, 44.3\%, 63.3\%, 74.6\% and 78
 Repeating one question six times reaches 59.5\%, 15.2 points above one paraphrase and 18.8 below six distinct ones.
 In every condition the memory answers the questions it was trained on 95.7--99.7\% of the time; what differs is whether it retrieves the fact under other wording.
 Targeted questions are longer, so $k=6$ costs 13\% more FLOPs than $k=0$.
-A 2B memory (one seed) lifts the curve (15.8\% at $k=0$, 81.0\% at $k=6$) but still gains 25.0 points from one paraphrase to six and 14.1 from variety over repetition.
+A 2B memory (one seed) lifts the curve but still gains 25.0 points from one paraphrase to six and 14.1 from variety over repetition.
 
 \note{문단 2: 유출 대조. 낱말 겹침이 클수록 맞히기 쉽다는 것은 사실이다. 그러나 여섯 말바꿈이 모두 시험 질문과 겹침 0.4 미만인 문장 434개로 집합을 고정해도 곡선과 되풀이와의 차이가 남는다. 의미 유사도 판은 TBD.}
 Paraphrases close to the test question help, but they do not account for the effect of $k$.
 On the 434 sentences whose six targeted paraphrases all overlap the test question by less than 0.4 (Jaccard), accuracy still rises from 25.0\% ($k=1$) to 38.9\%, 49.9\% and 54.5\% ($k=6$), while repeating one question six times gives 35.7\%; thresholds of 0.3 and 0.5 give the same pattern (Appendix~\ref{app:more}).
-On the 313 sentences where one paraphrase is the training question nearest to the test question (Qwen3-Embedding-4B) under $k=1$, repetition and $k=6$, accuracy is 56.1\%, 72.7\% and 81.0\%; here variety adds 8.3 points over repetition.
+On the 313 sentences where one paraphrase is the training question nearest to the test question (Qwen3-Embedding-4B) under $k=1$, repetition and $k=6$, accuracy is 56.1\%, 72.7\% and 81.0\%; variety over repetition adds 8.3 points here and 11--28 within each bin of nearest-question similarity (Appendix~\ref{app:more}).
 
 \note{문단 3: 4절과 잇기. 곡선을 겨누지 않은 질문에서 실제로 나타난 k의 분포에 걸어 적분한 예측(40.1, 51.1, 약 78) 대 실제(33--36, 41--47, 72). 순서는 같고 실제가 5 \textasciitilde{} 10점 낮다.}
 
@@ -572,8 +567,14 @@ In an exploratory run on a smaller collection (4,800 facts), a 2B memory trained
 With smaller readers the outdated store hurts more and the targeted memory helps more: new-value accuracy rises from 38.1\% to 70.1\% for Qwen3.5-2B and from 50.1\% to 72.0\% for Qwen3.5-4B with the evidence check (retention 76.7\% and 78.5\%).
 With the dated-reading variant J (Table~\ref{tab:candidates}), new-value accuracy is 42.5\%, 74.5\% and 78.7\% at half, one and two times the default monthly budget; at half the budget the memory learns too few new values.
 
+\paragraph{Questions guided by past questions.}
+We showed the generator, for each of 1,000 held-out sentences, the eight most similar of HoH's questions about 4,500 other sentences.
+Some generated question had the tested answer for 59.6\% of sentences, the same as with eight random logged questions (59.8\%); both prompts also asked for short answers, unlike the untargeted prompt (51.0\%).
+With twelve questions it was 72.4\% against 67.4\% for untargeted questions (no random control).
+
 \paragraph{Leakage control at other thresholds.}
 Restricting \S\ref{sec:why} to sentences whose six targeted paraphrases all overlap the test question by less than a threshold gives, for $k = 1, 2, 4, 6$ and the repeated question: 16.8, 28.6, 36.2, 40.8 and 24.3\% below 0.3 (152 sentences); 25.0, 38.9, 49.9, 54.5 and 35.7\% below 0.4 (434); 30.1, 46.6, 60.0, 64.4 and 44.5\% below 0.5 (878).
+Binning sentences by the embedding similarity between the test question and the most similar training question (below 0.8, 0.8--0.85, 0.85--0.9, at least 0.9), six distinct paraphrases reach 49.0, 82.5, 91.2 and 98.0\% and one question repeated six times 38.1, 60.2, 62.9 and 86.7\%; the bins hold different sentences for the two conditions.
 These overlaps are computed on lowercased words with articles kept; on the word sets of the 0.7 filter, which drop articles and punctuation, the subset below 0.4 has 516 sentences.
 
 \end{document}
