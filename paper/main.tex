@@ -532,7 +532,7 @@ A different scheme keeps the transitions computed in context and drops the delet
 \note{FactConsolidation(정답이 옛 값을 따라 만들어진 문항), EvolvingQA(시험 질문의 59.7\%가 학습용에 그대로), WikiBigEdit(바뀌기 전 값이 없음). 각각 왜 버렸는지 한 문단씩. 투명성을 위해 둔다.}
 \label{app:dropped}
 \paragraph{FactConsolidation} \citep{memoryagentbench}: in its longest list, at most 63 of 100 multi-hop questions can be answered by following the changed values; 28 of the rest need an old value and 9 cannot be reached, and published rule-based solutions answer most single-hop questions from the numbering of the sentences.
-\paragraph{EvolvingQA}: 59.7\% of the questions used to test unchanged knowledge also appear in its training split, the same edit recurs across months, and retrieval without training already reaches 88--90\% against a 91\% ceiling of reading the gold sentence.
+\paragraph{EvolvingQA} \citep{kim2024evolvingqa}: 59.7\% of the questions used to test unchanged knowledge also appear in its training split, the same edit recurs across months, and retrieval without training already reaches 88--90\% against a 91\% ceiling of reading the gold sentence.
 \paragraph{WikiBigEdit} \citep{wikibigedit}: of the 26,861 subject--relation pairs in its first time step, only 71 appear again in the next, and the value before a change is not included, so it measures adding facts rather than correcting memorized ones.
 \paragraph{Closed-book training only.} In early experiments, a memory trained on closed-book questions alone lost the ability to answer from notes (reading accuracy fell from 68\% to 17--37\%); mixing reading examples with one, three or five notes kept it at 59--66\%.
 
