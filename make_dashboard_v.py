@@ -1312,13 +1312,14 @@ def v51_card():
     rows = [("k0", "0개 (6개 모두 다른 속성)"), ("k1", "1개"), ("k2", "2개"), ("k4", "4개"), ("k6", "6개 (서로 다른 말바꿈)"), ("rep6", "같은 질문 하나를 6번")]
     trs = "".join(f'<tr><td class="nm2">{E(lab)}</td><td class="n big2">{pr((D.get(k) or {}).get("test_q_acc"))}</td><td class="n">{", ".join(str(v) for v in (D.get(k) or {}).get("per_seed", []))}</td>'
                   f'<td class="n big2">{pr((D.get("m2b_" + k) or {}).get("test_q_acc"))}</td>'
+                  f'<td class="n big2">{pr((D.get("m4b_" + k) or {}).get("test_q_acc"))}</td>'
                   f'<td class="n">{pr((D.get(k) or {}).get("trained_targeted_acc"))}</td><td class="n">{pr((D.get(k) or {}).get("trained_untargeted_acc"))}</td></tr>' for k, lab in rows if k in D)
     g = lambda k: (D.get(k) or {}).get("test_q_acc") or 0
     s1 = "ok" if g("k6") - g("k1") >= 20 else "no"
     s2 = "ok" if g("k6") - g("rep6") >= 10 else "no"
     return f"""<h3>v5.1 통제 실험: 같은 기억, 같은 학습 예시 수에서 시험 속성을 겨눈 질문 수만 바꾸면 (실험 20, 12월 3일 03:03 KST)</h3>
       <p class="note">HoH-QA 문장 2,000개를 0.8B 기억에 외우게 한다. 문장마다 질문 6개 + 문장 글 1개, 6 epoch로 모든 조건이 같고, 6개 가운데 시험 속성을 겨눈 질문(정답을 보여 주고 만든 말바꿈) 수만 바꾼다. 나머지는 정답 없이 만든 질문 가운데 다른 속성을 묻는 것이다. 그다음 학습에 없던 시험 질문을 문서 없이 물었다. seed 2개.</p>
-      <div class="tw"><table class="rt"><thead><tr><th>6개 가운데 겨눈 질문</th><th>시험 질문 정답률<br><span class="sm">0.8B 기억, 처음 보는 말로 물음, 높을수록 좋다</span></th><th>seed별</th><th>같은 시험, 2B 기억<br><span class="sm">v5.2, seed 하나</span></th><th>학습한 겨눈 질문 그대로</th><th>학습한 다른 속성 질문 그대로</th></tr></thead><tbody>{trs}</tbody></table></div>
+      <div class="tw"><table class="rt"><thead><tr><th>6개 가운데 겨눈 질문</th><th>시험 질문 정답률<br><span class="sm">0.8B 기억, 처음 보는 말로 물음, 높을수록 좋다</span></th><th>seed별</th><th>같은 시험, 2B 기억<br><span class="sm">v5.2</span></th><th>같은 시험, 4B 기억<br><span class="sm">v5.3, seed 하나</span></th><th>학습한 겨눈 질문 그대로</th><th>학습한 다른 속성 질문 그대로</th></tr></thead><tbody>{trs}</tbody></table></div>
       <div class="crit"><div class="ct">{chip(s1)} <b>몇 번 묻느냐가 중요한가</b></div><div class="cv">6개일 때 {pr(g("k6"))}, 1개일 때 {pr(g("k1"))}, 차이 {round(g("k6") - g("k1"), 1)}점. k에 따라 역전 없이 오른다</div><div class="cb">기준: 6개가 1개보다 20점 이상 높고 역전이 없음 (결과 전에 적음)</div></div>
       <div class="crit"><div class="ct">{chip(s2)} <b>말바꿈이 필요한가</b></div><div class="cv">서로 다른 말바꿈 6개 {pr(g("k6"))}, 같은 질문 6번 {pr(g("rep6"))}, 차이 {round(g("k6") - g("rep6"), 1)}점</div><div class="cb">기준: 10점 이상 (결과 전에 적음)</div></div>
       <p class="note">학습한 질문 자체는 모든 조건에서 96 ~ 100% 맞힌다. 차이는 외웠느냐가 아니라 처음 보는 말로 물었을 때 꺼낼 수 있느냐에서 난다. Allen-Zhu & Li(ICML 2024)가 사전학습에서 보인 "지식 증강이 있어야 꺼낼 수 있다"와 같은 방향이다.</p>"""
