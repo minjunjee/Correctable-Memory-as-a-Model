@@ -8,27 +8,37 @@ import matplotlib.pyplot as plt
 
 R = json.load(open("/home/minjun_dev/Introduction_LLM/Correctable-Memory-as-a-Model/results/exp20_targets.json"))
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fig_targets.pdf")
-BLUE, ORANGE, AQUA, INK, INK2, GRID = "#2a78d6", "#eb6834", "#1baf7a", "#0b0b0b", "#52514e", "#e4e3df"
+BLUE, ORANGE, AQUA, YELLOW, INK, INK2, GRID = "#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#0b0b0b", "#52514e", "#e4e3df"
 plt.rcParams.update({"font.family": "serif", "font.serif": ["TeX Gyre Termes", "Times New Roman", "DejaVu Serif"], "font.size": 8.5,
                      "axes.edgecolor": INK2, "axes.labelcolor": INK, "xtick.color": INK2, "ytick.color": INK2})
 fig, ax = plt.subplots(figsize=(3.15, 2.15))
 ks = [0, 1, 2, 4, 6]
-for pfx, col, mk, lab in [("", BLUE, "o", "0.8B memory (2 seeds)"), ("m2b_", AQUA, "s", "2B memory (1 seed)")]:
+def seeds(pfx):
+    n = R.get(f"{pfx}k6", {}).get("seeds", 1)
+    return f"{n} seed" + ("s" if n > 1 else "")
+SER = [("", BLUE, "o", "0.8B memory"), ("m2b_", AQUA, "s", "2B memory"), ("m4b_", YELLOW, "v", "4B memory")]
+REP = {"": ("D", ORANGE, ORANGE), "m2b_": ("^", "white", AQUA), "m4b_": ("v", "white", YELLOW)}
+for pfx, col, mk, lab in SER:
+    lab = f"{lab} ({seeds(pfx)})"
     pts = [(k, R[f"{pfx}k{k}"]["test_q_acc"]) for k in ks if f"{pfx}k{k}" in R and R[f"{pfx}k{k}"].get("test_q_acc") is not None]
     if not pts:
         continue
     # 잰 k가 빠진 구간(2B의 k = 4)은 점선으로 잇는다
-    for (k1, v1), (k2, v2) in zip(pts, pts[1:]):
+    if len(pts) < 3:   # 점이 둘뿐이면(4B: k = 1, 6) 잇지 않고 점과 값만 찍는다
+        for k, v in pts[:-1]:
+            ax.annotate(f"{v:.1f}", (k, v), xytext=(-6, 7), textcoords="offset points", fontsize=7.5, color=INK2, va="center", ha="right")
+    for (k1, v1), (k2, v2) in (zip(pts, pts[1:]) if len(pts) >= 3 else []):
         gap = ks.index(k2) - ks.index(k1) > 1
         ax.plot([k1, k2], [v1, v2], color=col, lw=1.2 if gap else 2, ls=(0, (2, 2)) if gap else "-", zorder=3)
-    ax.plot([p[0] for p in pts], [p[1] for p in pts], color=col, lw=2, marker=mk, ms=4.5, mec="white", mew=0.8, ls="none", zorder=3)
-    ax.plot([], [], color=col, lw=2, marker=mk, ms=4.5, mec=col, mew=0.8, label=lab)
+    ax.plot([p[0] for p in pts], [p[1] for p in pts], color=col, lw=2, marker=mk, ms=4.5 if len(pts) >= 3 else 6.5, mec="white", mew=0.8, ls="none", zorder=5 if len(pts) < 3 else 3)
+    ax.plot([], [], color=col, lw=2 if len(pts) >= 3 else 0, marker=mk, ms=4.5 if len(pts) >= 3 else 6.5, mec=col, mew=0.8, label=lab)
     k_last, v_last = pts[-1]
-    ax.annotate(f"{v_last:.1f}", (k_last, v_last), xytext=(5, 5 if pfx else -6), textcoords="offset points", fontsize=7.5, color=INK2, va="center")
+    ax.annotate(f"{v_last:.1f}", (k_last, v_last), xytext=(5, {"": -6, "m2b_": 4, "m4b_": 12}[pfx]), textcoords="offset points", fontsize=7.5, color=INK2, va="center")
     rep = R.get(f"{pfx}rep6", {}).get("test_q_acc")
     if rep is not None:
-        ax.plot([6], [rep], marker="D" if not pfx else "^", ms=5, color=ORANGE if not pfx else AQUA, mfc="white" if pfx else ORANGE, mec=ORANGE if not pfx else AQUA, mew=1.2, ls="none", zorder=4,
-                label="one question repeated 6x" + (", 2B" if pfx else ", 0.8B"))
+        rm, rf, re_ = REP[pfx]
+        ax.plot([6], [rep], marker=rm, ms=5, color=re_, mfc=rf, mec=re_, mew=1.2, ls="none", zorder=4,
+                label="one question repeated 6x, " + {"": "0.8B", "m2b_": "2B", "m4b_": "4B"}[pfx])
         ax.annotate(f"{rep:.1f}", (6, rep), xytext=(4, 0), textcoords="offset points", fontsize=7.5, color=INK2, va="center")
 ax.set_xticks(ks)
 ax.set_xlabel("questions asking for the tested attribute (of 6)", fontsize=8)
