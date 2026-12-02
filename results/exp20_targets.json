@@ -140,5 +140,27 @@
   "trained_targeted_acc": 99.65,
   "flops": 3.785935097654829e+16,
   "examples": 84000.0
+ },
+ "m4b_k1": {
+  "seeds": 1,
+  "test_q_acc": 64.15,
+  "per_seed": [
+   64.15
+  ],
+  "trained_untargeted_acc": 96.45,
+  "trained_targeted_acc": 98.85,
+  "flops": 7.62856908538573e+16,
+  "examples": 84000.0
+ },
+ "m4b_k6": {
+  "seeds": 1,
+  "test_q_acc": 81.95,
+  "per_seed": [
+   81.95
+  ],
+  "trained_untargeted_acc": null,
+  "trained_targeted_acc": 98.05,
+  "flops": 8.448900229151952e+16,
+  "examples": 84000.0
  }
 }
