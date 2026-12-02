@@ -258,13 +258,15 @@ class Mem:
         self.args, self.torch = args, torch
         torch.manual_seed(args.seed)
         self.rng = random.Random(args.seed)
-        mid = getattr(args, "reader", None) or SLM   # v3.6: 읽기만 하는 다른 모델(예: Qwen/Qwen3.5-9B). 학습하지 않으므로 bf16
+        mid = getattr(args, "reader", None) or getattr(args, "memory", None) or SLM   # v3.6: 읽기만 하는 다른 모델(예: Qwen/Qwen3.5-9B, bf16). v3.23: 학습하는 다른 기억(--memory, fp32)
         self.tok = AutoTokenizer.from_pretrained(mid)
         self.tok.padding_side = "left"
         self.end = self.tok.convert_tokens_to_ids("<|im_end|>")
         self.pad = self.tok.pad_token_id if self.tok.pad_token_id is not None else self.tok.eos_token_id
-        self.model = AutoModelForCausalLM.from_pretrained(mid, dtype=torch.bfloat16 if mid != SLM else torch.float32, device_map="cuda")
-        self.nparam = sum(p.numel() for p in self.model.parameters()) if mid != SLM else None   # 다른 모델의 추론 FLOPs는 2 × 매개변수 수 × 토큰으로 센다
+        reader = getattr(args, "reader", None)
+        self.model = AutoModelForCausalLM.from_pretrained(mid, dtype=torch.bfloat16 if reader else torch.float32, device_map="cuda")
+        self.nparam = sum(p.numel() for p in self.model.parameters()) if reader else None
+        self.fscale = (sum(p.numel() for p in self.model.parameters()) / 852e6) if (mid != SLM and not reader) else 1.0   # v3.23: 다른 기억의 학습 FLOPs는 0.8B 식에 매개변수 비로 어림   # 다른 모델의 추론 FLOPs는 2 × 매개변수 수 × 토큰으로 센다
         if init:
             self.model.load_state_dict({k: v.float() for k, v in torch.load(init, map_location="cuda").items()})
         qp = os.path.join(RUN, "qa.jsonl")
@@ -282,6 +284,8 @@ class Mem:
         return [t for t in ts if t in self.qa and self.qa[t]["qs"]]
 
     def qa_ex(self, prompt, ans):
+        if prompt.endswith("<think>\n"):   # 생각 단계를 켜 두는 대화 형식(2B, 9B)은 0.8B처럼 빈 생각 단계로 맞춘다
+            prompt = prompt[:-len("<think>\n")] + "<think>\n\n</think>\n\n"
         p = self.tok(prompt, add_special_tokens=False)["input_ids"]
         t = self.tok(ans, add_special_tokens=False)["input_ids"] + [self.end]
         return p + t, [-100] * len(p) + t
@@ -383,7 +387,7 @@ class Mem:
                     y[j, :len(yi)] = torch.tensor(yi)
                     m[j, :len(xi)] = 1
                     tk += len(xi)
-                    fl += ex_flops(len(xi))
+                    fl += ex_flops(len(xi)) * self.fscale
                     if len(data[i]) == 3 and data[i][2]:
                         ul_rows.append((j,) + tuple(data[i][2]))
                 with torch.autocast("cuda", dtype=torch.bfloat16):
@@ -413,7 +417,7 @@ class Mem:
         torch = self.torch
         self.model.eval()
         ps = [prompt_for(self.tok, q, notes[i] if notes else []) for i, q in enumerate(qs)]
-        if self.nparam is not None:   # 9B의 대화 형식은 생각 단계를 켜 둔다. 0.8B처럼 빈 생각 단계로 바로 답하게 한다
+        if True:   # 9B, 2B의 대화 형식은 생각 단계를 켜 둔다. 0.8B처럼 빈 생각 단계로 바로 답하게 한다 (0.8B에는 해당 없음)
             ps = [p[:-len("<think>\n")] + "<think>\n\n</think>\n\n" if p.endswith("<think>\n") else p for p in ps]
         out, fl = [None] * len(ps), 0
         self.last_p = [None] * len(ps)   # v3.5: 답 토큰의 평균 확률 (ClashEval의 확률 비교 규칙에 쓴다)
@@ -436,7 +440,7 @@ class Mem:
                 g = y[j, enc["input_ids"].shape[1]:]
                 out[i] = self.tok.decode(g, skip_special_tokens=True).strip().split("\n")[0].strip()
                 ntok = int(enc["attention_mask"][j].sum()) + len(g)
-                fl += ex_flops(ntok) / 3 if self.nparam is None else 2 * self.nparam * ntok
+                fl += ex_flops(ntok) / 3 * self.fscale if self.nparam is None else 2 * self.nparam * ntok
                 if lp is not None:
                     gl = g.tolist()
                     n = next((k for k, t in enumerate(gl) if t in stop), len(gl))
@@ -470,7 +474,10 @@ def load_facts(args):
 
 
 def tag_(args):
-    return "tiny" if getattr(args, "tiny", False) else ("small" if getattr(args, "small", False) else "")
+    t = "tiny" if getattr(args, "tiny", False) else ("small" if getattr(args, "small", False) else "")
+    if getattr(args, "memory", None):   # v3.23: 다른 기억 모델은 폴더를 나눈다 (예: small_m2B)
+        t = (t + "_" if t else "") + "m" + args.memory.split("-")[-1]
+    return t
 
 
 def ck_dir(args):
@@ -795,7 +802,8 @@ if __name__ == "__main__":
     ap.add_argument("--qx_pfx", default=None)
     ap.add_argument("--resample", action="store_true")
     ap.add_argument("--unaware", action="store_true")
-    ap.add_argument("--nq", type=int, default=6)   # v3.21: 정답 없는 질문을 문장마다 몇 개 만들지   # v3.18: genqa에서 정답을 알려 주지 않는다
+    ap.add_argument("--nq", type=int, default=6)
+    ap.add_argument("--memory", default=None)   # v3.23: 기억 모델 (예: Qwen/Qwen3.5-2B). 없으면 0.8B   # v3.21: 정답 없는 질문을 문장마다 몇 개 만들지   # v3.18: genqa에서 정답을 알려 주지 않는다
     ap.add_argument("--retriever", default="bm25", choices=["bm25", "dense"])   # v3.14   # v3.13: prep에서 겹치지 않는 새 바뀐 사실 표본   # v3.12: 검색어에 덧붙일 기억 예측의 이름 (예: ft_s0.5_m6_readappend)   # read 단계에서 잴 묶음. 로그에는 dev 값만 찍는다
     ap.add_argument("--name", default="")
     ap.add_argument("--shard", type=int, default=0)
