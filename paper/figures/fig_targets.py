@@ -22,7 +22,7 @@ for pfx, col, mk, lab in [("", BLUE, "o", "0.8B memory (2 seeds)"), ("m2b_", AQU
         gap = ks.index(k2) - ks.index(k1) > 1
         ax.plot([k1, k2], [v1, v2], color=col, lw=1.2 if gap else 2, ls=(0, (2, 2)) if gap else "-", zorder=3)
     ax.plot([p[0] for p in pts], [p[1] for p in pts], color=col, lw=2, marker=mk, ms=4.5, mec="white", mew=0.8, ls="none", zorder=3)
-    ax.plot([], [], color=col, lw=2, marker=mk, ms=4.5, mec="white", mew=0.8, label=lab)
+    ax.plot([], [], color=col, lw=2, marker=mk, ms=4.5, mec=col, mew=0.8, label=lab)
     k_last, v_last = pts[-1]
     ax.annotate(f"{v_last:.1f}", (k_last, v_last), xytext=(5, 5 if pfx else -6), textcoords="offset points", fontsize=7.5, color=INK2, va="center")
     rep = R.get(f"{pfx}rep6", {}).get("test_q_acc")
@@ -38,7 +38,7 @@ ax.set_xlim(-0.3, 6.9)
 ax.grid(axis="y", color=GRID, lw=0.6)
 for sp in ("top", "right"):
     ax.spines[sp].set_visible(False)
-ax.legend(frameon=False, fontsize=7, loc="lower right", handlelength=1.6)
+ax.legend(frameon=False, fontsize=7, loc="lower right", handlelength=2.6)
 fig.tight_layout(pad=0.3)
 fig.savefig(OUT)
 fig.savefig(OUT.replace(".pdf", ".png"), dpi=200)
