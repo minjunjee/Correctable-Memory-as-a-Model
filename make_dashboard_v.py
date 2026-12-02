@@ -1267,6 +1267,39 @@ def v41_card():
       <div class="crit"><div class="ct">{chip(s2)} <b>조금만 다시 읽어 거의 정확히 지울 수 있나</b></div><div class="cv">연쇄 메모 10개에서 w = 2의 일치율 {pr(avg2("rr2_agree"))}(다시 읽은 token 약 13%). w를 늘리면 오르지만 인수 사슬은 w = 4에서도 {pr(g("acq/M10", "rr4_agree"))}</div><div class="cb">기준: 연쇄 메모 10개에서 w = 2로 90% 이상</div></div>
       <p class="interp"><b>읽는 법.</b> 학습 없이 할 수 있는 두 고치기 모두 기준에 못 미쳤다. 따로 읽은 전이의 합성을 살리려면 학습이 필요한데, PICASO도 합성한 state를 쓰도록 fine-tuning하는 단계를 이미 두고 있어 새로움을 따로 따져야 한다. 그리고 순서대로 읽은 state가 Qwen3.5-4B의 글 읽기보다 옛 값을 덜 말한 것(메모 20개에서 25% 대 43%)은 고치기를 더 잘해서가 아니라 앞 메모를 전반적으로 더 잊어서다. 가운데 다른 사실도 같은 폭으로 덜 맞혔다(66.0% 대 84.5%, 문항을 짝지은 차이 -18.5, 95% 구간 -25.5 ~ -11.5).</p></div>"""
 
+
+def v50_tab():
+    """실험 19: 과거 질문 기록을 보고 만든 학습 질문의 시험 속성 포함 (results/exp19_workload.json)."""
+    D = J(os.path.join(ROOT, "results", "exp19_workload.json")) or {}
+    pr = lambda x: "–" if x is None else f"{x}%"
+    g = lambda k, f: (D.get(k) or {}).get(f)
+    tgt = {"aware6": 5.50, "unaware6": 1.10, "unaware12": 2.05, "wa6_v2": 1.38, "rand6_v2": 1.28, "wa12_v2": 2.74}
+    rows = [("(paper) 정답을 보여 주고 6개 (실험 17, 참고)", "aware6", 100.0, 100.0), ("(paper) 정답 없이 6개", "unaware6", None, None), ("(paper) 정답 없이 12개", "unaware12", None, None),
+            ("(ours) 과거 질문 8개를 찾아 보여 주고 6개", "wa6_v2", None, None), ("(대조) 무작위 과거 질문 8개를 보여 주고 6개", "rand6_v2", None, None), ("(ours) 과거 질문 8개를 찾아 보여 주고 12개", "wa12_v2", None, None)]
+    def tr(lab, k, c, l):
+        m = re.match(r"^\((ours|paper|mixed|대조)\)\s*(.*)$", lab)
+        tg = m.group(1) if m else ""
+        nm = (f'<b class="tg tg-{tg}">({tg})</b> ' if tg in ("ours", "paper", "mixed") else f"<b>({tg})</b> ") + E(m.group(2) if m else lab)
+        return (f'<tr{" class=\"hl\"" if tg == "ours" else ""}><td class="nm2">{nm}</td><td class="n big2">{pr(c if c is not None else g(k, "cover"))}</td>'
+                f'<td class="n">{pr(l if l is not None else g(k, "cover_lenient"))}</td><td class="n">{tgt.get(k, "–")}</td></tr>')
+    trs = "".join(tr(*r) for r in rows)
+    v = g("wa6_v2", "cover")
+    st = "done" if v is not None else "run"
+    ok = "na" if v is None else ("ok" if v >= 80 and v - (g("unaware6", "cover") or 0) >= 20 else "no")
+    line = f"미달. 과거 질문을 보고 만든 6개가 시험 속성을 {pr(v)} 덮어 정답 없이 6개({pr(g('unaware6', 'cover'))})보다 오른 몫이 무작위 과거 질문({pr(g('rand6_v2', 'cover'))})과 같다" if v is not None else "실행 중"
+    tab = f"""<section id="t-v5.0" class="tab" hidden>
+    <div class="card"><div class="vh"><span class="vbadge">v5.0</span> {chip(st)}</div><h2>과거 질문 기록을 보면, 기억이 나중에 물을 속성을 외우게 할 수 있나</h2>
+      <p class="lead"><b>보고 싶은 것.</b> v3.x에서 작은 기억 모델의 이득은 학습 질문이 시험이 물을 속성을 겨누는지에 달려 있었다. 9B에게 정답을 보여 주고 질문을 만들면 날짜 없는 저장소에서 새 답이 47%에서 73 ~ 76%로 올랐고, 정답 없이 만들면 45 ~ 53%였다. 실제 서비스에는 다른 문서들에 대한 과거 질문이 쌓인다. 시험 정답 대신 그 기록만 보고 질문을 만들면 시험이 물을 속성을 얼마나 덮는지, 기억을 외우기 전에 질문 생성만으로 잰다.</p>
+      <div class="ex"><div class="exk">예시</div><p>문장 <b>"There are 582 properties and districts listed on the National Register in Philadelphia, including 67 National Historic Landmarks."</b>의 시험 질문은 "How many properties and districts are listed on the National Register in Philadelphia?", 정답은 <b>582</b>다. 과거 질문 기록에서 비슷한 질문("How many properties and districts are listed on the National Register in Douglas County?" 등)을 찾아 9B에게 보여 주고, 이 문장에 대해 사용자가 물을 법한 질문과 짧은 답을 쓰게 한다. 만든 질문 가운데 하나라도 답이 582이면 "시험 속성을 덮었다"고 센다.</p></div>
+      <p class="cond"><b>같은 조건.</b> HoH-QA 학습용 사실 9,000개 가운데 절반(4,500개)의 질문 글만 과거 질문 기록으로 쓰고, 나머지 절반에서 고른 문장 1,000개로 잰다. 같은 Wikipedia 문서의 질문은 기록에서 뺀다. 질문은 모두 Qwen3.5-9B가 만들고 걸러내는 규칙은 실험 17과 같다. 이 기록은 시험 질문과 같은 HoH 생성기에서 나와 실제 서비스 기록보다 시험 분포에 가까운, 낙관적인 가정이다.</p></div>
+    <div class="card"><h2>결과: 시험이 물을 속성을 학습 질문이 덮는 비율 (높을수록 좋다)</h2><div class="sub">판정 지표는 학습 질문의 답과 시험 정답의 낱말이 같은 문장의 비율이다. 느슨한 지표는 시험 정답의 낱말이 학습 답 안에 모두 있으면 센다. 오른쪽은 문장마다 시험 속성을 겨눈 학습 질문 수의 평균이다</div>
+      <div class="tw"><table class="rt"><thead><tr><th>학습 질문을 만든 방법</th><th>시험 속성 포함</th><th>느슨한 포함 (참고)</th><th>시험 속성을 겨눈 질문 수</th></tr></thead><tbody>{trs}</tbody></table></div>
+      <p class="note">첫 실행에서는 과거 질문을 보여 주자 9B가 답으로 절 전체를 복사해("582" 대신 "582 properties and districts") 포함이 41.6%로 오히려 낮았다. 답을 짧은 구로 쓰라는 한 문장만 덧붙여 다시 만든 값이 위의 표다. 정답 없이 만든 질문은 실험 17의 것을 그대로 썼다.</p>
+      <div class="crit"><div class="ct">{chip(ok)} <b>과거 질문 기록이 시험 속성을 덮게 하나</b></div><div class="cv">과거 질문을 보고 6개: {pr(v)}. 정답 없이 6개 {pr(g("unaware6", "cover"))}, 12개 {pr(g("unaware12", "cover"))}. 오른 몫은 무작위 과거 질문을 보여 줘도 같아서({pr(g("rand6_v2", "cover"))}), 기록의 내용이 아니라 답 형식 지시 덕이다</div><div class="cb">기준: 80% 이상이고 정답 없이 6개보다 20점 이상 높음 (결과 전에 적음)</div></div>
+      <p class="interp"><b>읽는 법.</b> 정답을 보여 주고 만든 질문은 문장마다 시험 속성을 묻는 말바꿈 질문이 평균 5.5개이고, 다른 방법은 1.1 ~ 2.7개다. 실험 17에서 외운 기억이 시험 질문을 맞힌 비율(정답을 보여 준 6개 약 75%, 정답 없이 6개 33%, 12개 41 ~ 47%)은 "한 번이라도 묻는가"보다 "몇 번 되풀이해 묻는가"와 더 같이 움직인다. 정답 없이 만든 질문은 한 문장의 여러 속성에 몫을 나눠 줘서 실제로 물을 속성에 한두 개밖에 돌아가지 않는다는 것이 지금의 추측이다. 미리 정한 대로 이 갈래는 접는다.</p></div>
+    </section>"""
+    return tab, st, line
+
 def page():
     rows = v10_state()
     crit = v10_criteria(rows)
@@ -1296,6 +1329,7 @@ def page():
     st20, line20 = "hold", "보류. 사실 문장 설정은 천장(정답 문장 읽기) 91%에 학습 없는 찾아 읽기가 88 ~ 90%로 붙어 방법을 가를 수 없다. 데이터에도 같은 편집의 반복과 시험셋 누수가 있다. 무대를 HoH-QA로 옮겼다"
     v30, st30, line30 = v30_tab()
     v40, st40, line40 = v40_tab()
+    v50, st50, line50 = v50_tab()
     VERS = [
         ("v1.0", "바뀐 사실을 어떻게 고치는 것이 나은가", "같은 FLOPs, 같은 데이터에서 (ours) 복습과 함께 고치기 대 (paper) MeMo식으로 전체를 다시 학습", v10_state_all, v10_line),
         ("v1.1", "MeMo가 실제로 쓰는 갱신 방식과", "(ours) 대 (paper) 바뀐 사실로 따로 학습한 모델을 원래 모델과 합치기 (MeMo, WikiBigEdit의 LoRA-Merge)", st11, line11),
@@ -1306,6 +1340,7 @@ def page():
         ("v2.0", "실제 세상의 변경이 달마다 들어올 때 (EvolvingQA)", "같은 FLOPs, 같은 데이터에서 (paper) Mix-review 대 (paper) 고르게 다시 학습 대 (paper) 복습 없이 고치기, 그리고 (paper) 찾아 읽기. 우리 방법이 넘을 기준선을 정한다", st20, line20),
         ("v3.0", "실제 Wikipedia 변경이 달마다 들어올 때 (HoH-QA)", "먼저 무대에 여지가 있는지(문 열기 조건), 그다음 같은 FLOPs와 같은 데이터에서 (paper) 기준선들, 그다음 (ours) 후보", st30, line30),
         ("v4.0", "학습 없이 읽기만 해서 쓰는 기억 (RWKV-7 state)", "(paper) 순서대로 읽은 state 대 (mixed) 메모마다 따로 읽은 전이를 합성한 state(segment tree), 그리고 소급 삭제", st40, line40),
+        ("v5.0", "과거 질문 기록으로 기억이 물을 속성을 외우게 하기", "(paper) 정답 없이 만든 학습 질문 대 (ours) 다른 문서들의 과거 질문을 보고 만든 학습 질문 (외우기 전, 질문이 시험 속성을 덮는 비율)", st50, line50),
         ("v1.4", "실제 세상의 변경을 시점 순서대로", "WikiBigEdit의 2024년 Wikidata 변경을 시점 순서대로 넣으며 (ours) 대 (paper) 이어서 학습, 합치기, 찾아 읽기", "hold", "보류. 받아 보니 한 시점의 사실이 다음 시점에 다시 바뀌는 경우가 2만 7천 개 가운데 71개뿐이고, 바뀌기 전 값이 들어 있지 않다. 외운 값을 고치기보다 새 사실을 더하기를 재는 벤치마크라서, 정정이 조금씩 들어오는 경우는 v1.6이 MQuAKE-Remastered 안에서 잰다"),
     ]
     VERS.sort(key=lambda x: [int(t) for t in x[0][1:].split(".")])
@@ -1340,8 +1375,8 @@ def page():
     v13 = version_tab("v1.3", st13, "외운 모델이 저장소도 읽으면",
                       "학습 전 0.8B가 지금 유효한 사실 저장소를 찾아 읽기만 해도 높게 나왔다. 외운 모델이 같은 저장소를 읽으면 더 맞히는가. 고치지 않은 옛 기억은 읽기를 방해하는가.",
                       rows13, v13_criteria(rows13), note=v13_note(rows13))
-    plans = v11 + v12 + v13 + v15 + v16 + v20 + v30 + v40
-    for v, q, c, s, r in [x for x in VERS[2:] if x[0] not in ("v1.2", "v1.3", "v1.5", "v1.6", "v2.0", "v3.0", "v4.0")]:
+    plans = v11 + v12 + v13 + v15 + v16 + v20 + v30 + v40 + v50
+    for v, q, c, s, r in [x for x in VERS[2:] if x[0] not in ("v1.2", "v1.3", "v1.5", "v1.6", "v2.0", "v3.0", "v4.0", "v5.0")]:
         plans += f"""<section id="t-{v}" class="tab" hidden><div class="card"><div class="vh"><span class="vbadge">{v}</span> {chip(s)}</div><h2>{E(q)}</h2>
           <p class="lead"><b>견줄 것.</b> {re.sub(r"\((ours|paper|mixed)\)", lambda m: f"<b class=\"tg tg-{m.group(1)}\">({m.group(1)})</b>", E(c))}</p><p><b>상태.</b> {E(r)}.</p></div></section>"""
     # ---- v0

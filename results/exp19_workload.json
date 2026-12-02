@@ -2,27 +2,50 @@
  "n": 1000,
  "unaware6": {
   "cover": 51.0,
+  "cover_lenient": 72.5,
   "q_per_sentence": 5.3,
   "no_questions": 4
  },
  "unaware12": {
   "cover": 67.4,
+  "cover_lenient": 82.0,
   "q_per_sentence": 9.66,
   "no_questions": 0
  },
  "wa6": {
   "cover": 41.6,
+  "cover_lenient": 70.8,
   "q_per_sentence": 4.69,
   "no_questions": 70
  },
  "rand6": {
   "cover": 47.1,
+  "cover_lenient": 71.1,
   "q_per_sentence": 4.94,
   "no_questions": 36
  },
  "wa12": {
   "cover": 50.2,
+  "cover_lenient": 78.9,
   "q_per_sentence": 8.54,
   "no_questions": 72
+ },
+ "wa6_v2": {
+  "cover": 59.6,
+  "cover_lenient": 74.2,
+  "q_per_sentence": 5.18,
+  "no_questions": 11
+ },
+ "rand6_v2": {
+  "cover": 59.8,
+  "cover_lenient": 72.0,
+  "q_per_sentence": 5.24,
+  "no_questions": 6
+ },
+ "wa12_v2": {
+  "cover": 72.4,
+  "cover_lenient": 85.8,
+  "q_per_sentence": 10.0,
+  "no_questions": 1
  }
 }

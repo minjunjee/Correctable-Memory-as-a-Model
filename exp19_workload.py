@@ -37,6 +37,7 @@ def jacc(a, b):
 
 
 ART = {"the", "a", "an"}
+V2 = False   # v2 지시문: 답을 짧은 구로 쓰라고 덧붙임 (첫 실행에서 9B가 절 전체를 답으로 복사해서)
 
 
 def same_ans(x, y):
@@ -62,7 +63,9 @@ def prompt(tok, fact, examples, n):
          f"Write {n} questions that users are likely to ask about facts stated in this sentence, in the same style as the questions above, "
          "each with its short answer copied exactly from the sentence. Prefer the kinds of facts the users above asked about. "
          "Each question must name the subject explicitly, must be understandable without the sentence, and must not contain its answer.\n"
-         'Output one JSON object and nothing else, like {"qa": [{"q": "...", "a": "..."}, ...]}.')
+         + ("The answer must be the shortest phrase from the sentence that answers the question, usually one to four words "
+            "(for example \"582\", \"Elisa Spiropali\", \"Rudeš\"), never a whole clause or sentence.\n" if V2 else "")
+         + 'Output one JSON object and nothing else, like {"qa": [{"q": "...", "a": "..."}, ...]}.')
     return tok.apply_chat_template([{"role": "user", "content": u}], tokenize=False, add_generation_prompt=True, enable_thinking=False)
 
 
@@ -71,7 +74,9 @@ def stage_gen(args):
     from exp2_sleep import GEN, load
     from exp16_evolving import gen_batches
     log, gate = split()
-    n = 12 if args.variant.endswith("12") else 6
+    global V2
+    V2 = args.variant.endswith("_v2")
+    n = 12 if "12" in args.variant else 6
     tokd = [sorted(toks(f["q"])) for f in log]
     bm = BM25Okapi([list(t) for t in tokd])
     rng = random.Random(191)
@@ -115,21 +120,22 @@ def stage_report(args):
     ans = {f["ev"]: f["a"] for f in gate}
     res = {"n": len(gate)}
     srcs = {"unaware6": os.path.join(ROOT, "runs", "exp17u", "qa.jsonl"), "unaware12": os.path.join(ROOT, "runs", "exp17u12", "qa.jsonl")}
-    for v in ("wa6", "rand6", "wa12"):
+    for v in ("wa6", "rand6", "wa12", "wa6_v2", "rand6_v2", "wa12_v2"):
         srcs[v] = os.path.join(RUN, f"qa_{v}.jsonl")
     for v, p in srcs.items():
         if not os.path.exists(p):
             continue
         qa = {r["text"]: r for r in jl(p)}
-        cov, nq, noq = [], [], 0
+        cov, lcov, nq, noq = [], [], [], 0
         for f in gate:
             r = qa.get(f["ev"])
             am = (r or {}).get("amap") or {}
             if not am:
                 noq += 1
             cov.append(any(same_ans(a, ans[f["ev"]]) for a in am.values()))
+            lcov.append(any(toks(ans[f["ev"]]) - ART <= toks(a) for a in am.values()))
             nq.append(len(am))
-        res[v] = {"cover": round(100 * sum(cov) / len(cov), 1), "q_per_sentence": round(sum(nq) / len(nq), 2), "no_questions": noq}
+        res[v] = {"cover": round(100 * sum(cov) / len(cov), 1), "cover_lenient": round(100 * sum(lcov) / len(lcov), 1), "q_per_sentence": round(sum(nq) / len(nq), 2), "no_questions": noq}
     json.dump(res, open(os.path.join(ROOT, "results", "exp19_workload.json"), "w"), ensure_ascii=False, indent=1)
     print(json.dumps(res, ensure_ascii=False, indent=1))
 
@@ -137,6 +143,6 @@ def stage_report(args):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("stage", choices=["gen", "report"])
-    ap.add_argument("--variant", default="wa6", choices=["wa6", "rand6", "wa12"])
+    ap.add_argument("--variant", default="wa6", choices=["wa6", "rand6", "wa12", "wa6_v2", "rand6_v2", "wa12_v2"])
     a = ap.parse_args()
     {"gen": stage_gen, "report": stage_report}[a.stage](a)
