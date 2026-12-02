@@ -531,14 +531,23 @@ class Diag(Fast):
             for a, b in spans:
                 idx.extend(range(a, b))
             cu.append(len(idx))
+        extra = 0
+        if len(idx) % 256:   # autotune을 피하려 길이를 맞춘다. 덧붙인 segment는 0 state에서 시작하고 버린다
+            idx.extend([0] * (256 - len(idx) % 256))
+            cu.append(len(idx))
+            extra = 1
         ix = torch.tensor(idx, device="cuda")
         cu_t = torch.tensor(cu, device="cuda", dtype=torch.int32)
         out = []
         for l in range(self.L):
             g = {k: calls[l][k].index_select(1, ix) for k in ("w", "k", "v", "a", "b")}
+            if extra:
+                init_l = torch.cat([init[l], torch.zeros_like(init[l][:1])])
+            else:
+                init_l = init[l]
             v = torch.zeros_like(g["v"]) if zero_v else g["v"]
             _, st = L._orig_chunk(r=torch.zeros_like(g["k"]), w=g["w"], k=g["k"], v=v, a=g["a"], b=g["b"], scale=1.,
-                                  initial_state=init[l].contiguous(), output_final_state=True, cu_seqlens=cu_t, safe_gate=True,
+                                  initial_state=init_l.contiguous(), output_final_state=True, cu_seqlens=cu_t, safe_gate=True,
                                   lower_bound=-0.6065306597126334, chunk_size=64)
             out.append(st)
         return out
@@ -683,6 +692,9 @@ def stage_diag_report(args):
                 d[f"rr{w}_acc"] = pct([score(task, a, r["gold_del"]) for r, a, b in ans])
                 d[f"rr{w}_cost"] = round(100 * float(np.mean([o["rr_cost"].get(str(w), o["rr_cost"].get(w, 0)) if o.get("rr_cost") else 0 for r, o, b in xs])), 1)
             d["seq_del_acc"] = pct([score(task, b["seq_del"], r["gold_del"]) for r, o, b in xs])
+            # 확인: 다시 읽기가 끝 문서까지 닿은 경우는 처음부터 다시 읽기와 같아야 한다
+            full = [(r, o, b) for r, o, b in xs for w in (1, 2, 4) if f"rr{w}" in o and r["del_doc"] + w >= r["M"] - 1]
+            d["check_rr_full_agree"] = pct([agree(task, o[f"rr{w}"], b["seq_del"], r["gold_del"]) for r, o, b in xs for w in (1, 2, 4) if f"rr{w}" in o and r["del_doc"] + w >= r["M"] - 1])
         rat = [o["ratio"] for r, o, b in xs if o.get("ratio")]
         if rat:
             d["ratio_n"] = len(rat)
@@ -693,9 +705,9 @@ def stage_diag_report(args):
     json.dump(res, open(os.path.join(ROOT, "results", "exp18_diag.json"), "w"), ensure_ascii=False, indent=1)
     for k, v in res.items():
         if isinstance(v, dict):
-            print(k, {a: b for a, b in v.items() if not a.startswith("ratio_")})
+            print(k, {a: b for a, b in v.items() if not isinstance(b, list)})
             for a, b in v.items():
-                if a.startswith("ratio_"):
+                if isinstance(b, list):
                     print("   ", a, "앞 8 layer", b[:8], "| 평균", round(sum(b) / len(b), 3))
 
 

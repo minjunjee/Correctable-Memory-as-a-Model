@@ -1231,8 +1231,41 @@ def v40_tab():
       <p class="interp"><b>읽는 법.</b> {E(R.get("_note", "")) if R.get("_note") else "메모마다 따로 읽은 전이를 합성한 state는 맨 뒤 메모만 남기고 앞 메모를 잃는다. HoH-QA에서 이 state가 새 값을 더 많이 맞힌 것은 정답이 늘 맨 뒤 메모에 있기 때문이다. 같은 state로 가운데 메모의 사실을 물으면 메모 5, 10, 20개에서 44.5, 37.0, 8.5%로 무너지고(순서대로 읽은 state는 70.5, 66.5, 66.0%), 맨 뒤 새 문장을 지운 뒤 맨 앞 옛 값을 물으면 32.0, 8.0, 2.5%다(다시 읽으면 73.0, 73.5, 70.5%). 이때의 답은 대부분 지어낸 값이었다. 반면 문맥 안에서 읽어 둔 전이를 그대로 두고 지운 메모만 빼고 합성하는 단순한 segment tree는 연쇄 과제에서 다시 읽기와 52 ~ 88% 같은 답을 냈다. 이것은 미리 정한 판정 대상이 아니어서 다음 실험의 출발점으로만 쓴다."}</p>
       <p class="note">왜 따로 읽나. RWKV-7의 한 layer에서 메모 하나를 읽는 일은 state를 S ← S·A + B로 바꾸는 것이고 이 전이들은 결합법칙대로 합성된다. 하지만 2번째 layer부터는 A와 B가 앞 메모들을 읽은 결과에 달려 있어서, 중간 메모를 지우면 뒤 메모들의 전이가 모두 바뀐다. 그래서 정확히 지우려면 뒤 메모를 다시 읽어야 한다(비용 O(m)). 메모마다 빈 문맥에서 따로 읽으면 전이가 서로 독립이라 O(log m) 합성이 되지만, 순서대로 읽은 것과 달라진다. 그 차이를 재는 것이 측정 2다.</p></div>
     <div class="card"><h2>판정 (결과를 보기 전에 정한 기준)</h2>{cr}<p class="note">설계와 기준은 12월 2일 22:44 KST에 결과 전에 적었다(docs/exp18-delta-state.md).</p></div>
+    {v41_card()}
     </section>"""
     return tab, st, line
+
+
+def v41_card():
+    """v4.1 진단 두 개 (results/exp18_diag.json)."""
+    D = J(os.path.join(ROOT, "results", "exp18_diag.json"))
+    if not D:
+        return ""
+    g = lambda k, f: (D.get(k) or {}).get(f)
+    pr = lambda x: "–" if x is None else f"{x}%"
+    avg2 = lambda f: round((g("moves/M10", f) + g("acq/M10", f)) / 2, 1) if g("moves/M10", f) is not None else None
+    t1 = "".join(f'<tr><td class="nm2">{lab}</td>' + "".join(f'<td class="n">{pr(v)}</td>' for v in vals) + f'<td class="n">{ref}</td></tr>' for lab, vals, ref in [
+        ("HoH-QA 메모 20개: 가운데 다른 사실을 맞힘", [g("hoh/M20", "comp_ret"), g("hoh/M20", "comp_p1_ret"), g("hoh/M20", "comp_p3_ret")], "기준 40% 이상 · 순서대로 읽으면 66.0%"),
+        ("HoH-QA 메모 5개: 가운데 다른 사실을 맞힘", [g("hoh/M5", "comp_ret"), g("hoh/M5", "comp_p1_ret"), g("hoh/M5", "comp_p3_ret")], "순서대로 읽으면 70.5%"),
+        ("연쇄 과제 메모 10개: 삭제 뒤 다시 읽기와 일치", [avg2("comp_agree_del"), avg2("comp_p1_agree_del"), avg2("comp_p3_agree_del")], "기준 50% 이상")])
+    t2 = "".join(f'<tr><td class="nm2">{lab}</td>' + "".join(f'<td class="n">{pr(g(k, f"rr{w}_agree"))}' + (f'<div class="sm">다시 읽은 token {g(k, f"rr{w}_cost")}%</div>' if w else "") + "</td>" for w in (0, 1, 2, 4)) + "</tr>"
+                 for lab, k in [(f"{'상자 옮기기' if t == 'moves' else '인수 사슬'}, 메모 {M}개", f"{t}/M{M}") for t in ("moves", "acq") for M in (5, 10, 20)])
+    rh = D.get("hoh/M20", {})
+    ratio = (f'순서대로 읽은 state S에 문서 하나의 전이 A만 곱했을 때 남는 비율 ‖S·A‖/‖S‖(1에 가까울수록 앞 메모를 많이 남김)은 HoH 메모 20개에서 문맥 안에서 읽은 전이가 layer 1 ~ 3에서 '
+             f'{", ".join(str(x) for x in rh.get("ratio_ctx", [])[1:4])}, 따로 읽은 전이가 {", ".join(str(x) for x in rh.get("ratio_ind_p0", [])[1:4])}였다. A가 0이 되는 리셋은 아니지만 메모마다 조금씩 더 지우는 것이 메모 수만큼 쌓인다.') if rh.get("ratio_ctx") else ""
+    s1 = "ok" if (g("hoh/M20", "comp_p3_ret") or 0) >= 40 and (avg2("comp_p3_agree_del") or 0) >= 50 else "no"
+    s2 = "ok" if (avg2("rr2_agree") or 0) >= 90 else "no"
+    return f"""<div class="card"><div class="vh"><span class="vbadge">v4.1</span> {chip("done")}</div><h2>진단: 따로 읽은 합성은 왜 무너지나, 삭제 뒤 조금만 다시 읽으면 되나</h2>
+      <p class="lead">외부 검토가 제안한 두 가지를 학습 없이 쟀다(12월 3일 01:05 KST, 기준은 결과 전에 적음). <b>진단 1</b>: 문서를 빈 state에서 따로 읽으면 그 문서가 "첫 메모"로 읽혀 앞 state를 지우는가. 고치기 시도로 따로 읽을 때 내용 없는 메모("This note has no new information.")를 1개나 3개 앞에 깔았다. <b>진단 2</b>: 메모 하나를 지운 뒤, 문맥 안에서 읽어 둔 전이는 그대로 쓰고 지운 메모 바로 뒤 w개만 올바른 문맥에서 다시 읽으면 처음부터 다시 읽은 것과 얼마나 같은가.</p>
+      <h3>진단 1: 내용 없는 메모를 앞에 깔고 따로 읽은 전이 합성 (높을수록 좋다)</h3>
+      <div class="tw"><table class="rt"><thead><tr><th>무엇을 쟀나</th><th>(mixed) 그대로 따로 읽음</th><th>(mixed) 빈 메모 1개를 깔고</th><th>(mixed) 빈 메모 3개를 깔고</th><th>참고</th></tr></thead><tbody>{t1}</tbody></table></div>
+      <p class="note">{ratio}</p>
+      <div class="crit"><div class="ct">{chip(s1)} <b>첫 메모 효과가 주 원인인가</b></div><div class="cv">빈 메모 3개로 HoH 메모 20개의 가운데 사실 {pr(g("hoh/M20", "comp_p3_ret"))}, 연쇄 메모 10개 삭제 일치율 {pr(avg2("comp_p3_agree_del"))}. 메모 5개에서는 조금 듣지만 메모가 많거나 연쇄 과제면 거의 듣지 않는다. 원인의 일부일 뿐이다</div><div class="cb">기준: 가운데 사실 40% 이상이고 삭제 일치율 50% 이상</div></div>
+      <h3>진단 2: 삭제 뒤 w개만 다시 읽음, 처음부터 다시 읽은 답과의 일치율 (높을수록 좋다)</h3>
+      <div class="tw"><table class="rt"><thead><tr><th>과제</th><th>w = 0<br><span class="sm">지운 것만 빼고 합성</span></th><th>w = 1</th><th>w = 2</th><th>w = 4</th></tr></thead><tbody>{t2}</tbody></table></div>
+      <p class="note">작은 글씨는 다시 읽은 token 수를 처음부터 다시 읽는 token 수로 나눈 값이다(낮을수록 쌈). 다시 읽기가 끝 메모까지 닿은 경우(정의상 처음부터 다시 읽기와 같다)에도 일치율이 91.8 ~ 100%라, 이 과제에서는 계산 수치 차이만으로 답이 바뀌는 문항이 몇 % 있다.</p>
+      <div class="crit"><div class="ct">{chip(s2)} <b>조금만 다시 읽어 거의 정확히 지울 수 있나</b></div><div class="cv">연쇄 메모 10개에서 w = 2의 일치율 {pr(avg2("rr2_agree"))}(다시 읽은 token 약 13%). w를 늘리면 오르지만 인수 사슬은 w = 4에서도 {pr(g("acq/M10", "rr4_agree"))}</div><div class="cb">기준: 연쇄 메모 10개에서 w = 2로 90% 이상</div></div>
+      <p class="interp"><b>읽는 법.</b> 학습 없이 할 수 있는 두 고치기 모두 기준에 못 미쳤다. 따로 읽은 전이의 합성을 살리려면 학습이 필요한데, PICASO도 합성한 state를 쓰도록 fine-tuning하는 단계를 이미 두고 있어 새로움을 따로 따져야 한다. 그리고 순서대로 읽은 state가 Qwen3.5-4B의 글 읽기보다 옛 값을 덜 말한 것(메모 20개에서 25% 대 43%)은 고치기를 더 잘해서가 아니라 앞 메모를 전반적으로 더 잊어서다. 가운데 다른 사실도 같은 폭으로 덜 맞혔다(66.0% 대 84.5%, 문항을 짝지은 차이 -18.5, 95% 구간 -25.5 ~ -11.5).</p></div>"""
 
 def page():
     rows = v10_state()
