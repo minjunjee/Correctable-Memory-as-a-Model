@@ -1344,7 +1344,9 @@ def v53_card():
     u12, n12 = avg(seeds("exp22", "U12"))
     ff, nf = avg(seeds("exp22", "F"))
     s6, ns6 = avg(seeds("exp24", "S6"))
+    h6, nh6 = avg(seeds("exp25", "H6"))
     rows = [("(paper) 정답 없이 6개", u6, n6),
+            ("(paper) 정답 없이 6개, 생성기를 Claude Haiku 5.5로 바꿈 (실험 25)", h6, nh6),
             ("(paper) 정답 없이 12개 요청", u12, n12),
             ("(ours) 자주 묻는 필드 50개의 목록만 알고 6개 (실험 24)", s6, ns6),
             ("(paper) 사실마다 말바꿈 4개 (Mecklenburg 등 2024의 방식)", ff, nf),
@@ -1377,7 +1379,7 @@ def v53_card():
     sv = acc(s6)
     s6s = "na" if sv is None else ("ok" if sv >= 62.8 else ("no" if sv <= 51.8 else "mid"))
     return f"""<h3>v5.3 물을 속성을 모를 때 현실적으로 할 수 있는 것 (실험 22, 23, 12월 3일 05시대)</h3>
-      <p class="note">v5.1과 같은 HoH-QA 문장 2,000개, 같은 0.8B 기억, 같은 학습 설정(문서 없이 답하는 질문 전부 + 문장 글, 6 epoch)에서 학습 질문을 만드는 방법만 바꿨다. 위 다섯 방법은 시험 정답을 보지 않는다. "속성 이름만 알고"는 시험 질문에서 9B가 뽑은 속성 이름(예: "current football club", "year of death")만 주고 그 속성을 묻는 질문 6개를 쓰게 한 것이다. 서비스가 개체마다 물을 필드 목록을 아는 경우에 해당한다.</p>
+      <p class="note">v5.1과 같은 HoH-QA 문장 2,000개, 같은 0.8B 기억, 같은 학습 설정(문서 없이 답하는 질문 전부 + 문장 글, 6 epoch)에서 학습 질문을 만드는 방법만 바꿨다. 위 여섯 방법은 시험 정답을 보지 않는다. 생성기는 표시가 없으면 Qwen3.5-9B다. "속성 이름만 알고"는 시험 질문에서 9B가 뽑은 속성 이름(예: "current football club", "year of death")만 주고 그 속성을 묻는 질문 6개를 쓰게 한 것이다. 서비스가 개체마다 물을 필드 목록을 아는 경우에 해당한다.</p>
       <div class="tw"><table class="rt"><thead><tr><th>학습 질문을 만든 방법</th><th>문장당 질문</th><th>시험 답과 같은 답의 질문이 있는 문장</th><th>문장당 겨눈 질문</th><th>학습 FLOPs<br><span class="sm">오라클 = 1</span></th><th>처음 보는 시험 질문 정답률<br><span class="sm">높을수록 좋다</span></th><th>seed</th></tr></thead><tbody>{trs}</tbody></table></div>
       <div class="crit"><div class="ct">{chip(fs)} <b>사실마다 다 만들면 물을 것을 몰라도 되나</b></div><div class="cv">{fline}</div><div class="cb">기준: 오라클보다 5점 안이면 "다 만들면 된다", 5 ~ 20점 낮으면 "일부만 메운다", 정답 없이 12개보다 높지 않으면 "풀지 못한다" (결과 전에 적음)</div></div>
       <div class="crit"><div class="ct">{chip("na" if not a6v else ("ok" if a6v >= 73.2 else ("mid" if a6v > 44.3 else "no")))} <b>속성 이름만 알면 되나</b></div><div class="cv">{pr(a6v)}: 오라클 78.2%와 정답 없이 6개 47.4% 사이의 격차 대부분을 메우지만, 오라클보다 5점 안은 아니다</div><div class="cb">기준: 오라클보다 5점 안이면 "속성 종류만 알면 된다", 겨눈 질문 1개(44.3%)보다 높지 않으면 "속성 이름만으로는 겨누지 못한다" (결과 전에 적음)</div></div>
