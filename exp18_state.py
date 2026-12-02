@@ -516,6 +516,189 @@ class Fast(Rwkv):
         return o
 
 
+DUMMY = ["This note has no new information.", "Nothing changed since the previous note.", "This note only marks a new entry."]
+
+
+class Diag(Fast):
+    """진단 1 (따로 읽은 문서가 앞 state를 지우는가)과 진단 2 (삭제 뒤 w개만 다시 읽기). docs/exp18-delta-state.md의 v4.1."""
+
+    def compose_init(self, calls, spans_list, init, zero_v=True):
+        """init[layer] = [N, H, K, V]에서 시작해 spans_list[n]의 전이를 적용한 끝 state. zero_v면 S·A만 남는다."""
+        torch = self.torch
+        import fla.layers.rwkv7 as L
+        idx, cu = [], [0]
+        for spans in spans_list:
+            for a, b in spans:
+                idx.extend(range(a, b))
+            cu.append(len(idx))
+        ix = torch.tensor(idx, device="cuda")
+        cu_t = torch.tensor(cu, device="cuda", dtype=torch.int32)
+        out = []
+        for l in range(self.L):
+            g = {k: calls[l][k].index_select(1, ix) for k in ("w", "k", "v", "a", "b")}
+            v = torch.zeros_like(g["v"]) if zero_v else g["v"]
+            _, st = L._orig_chunk(r=torch.zeros_like(g["k"]), w=g["w"], k=g["k"], v=v, a=g["a"], b=g["b"], scale=1.,
+                                  initial_state=init[l].contiguous(), output_final_state=True, cu_seqlens=cu_t, safe_gate=True,
+                                  lower_bound=-0.6065306597126334, chunk_size=64)
+            out.append(st)
+        return out
+
+    def diag_row(self, r, ks=(1, 3), ws=(1, 2, 4), want_ratio=False):
+        docs, q = r["docs"], r["q"]
+        head, leaves, tail = self.pieces(docs, q)
+        M, H = len(docs), len(head)
+        dl = r.get("del_doc")
+        keep = [i for i in range(M) if i != dl]
+        dummy = {0: []}
+        for k in ks:
+            dummy[k] = sum([self.ids(f"\n- {DUMMY[i]}") for i in range(k)], [])
+        segs = [head + sum(leaves, []), head + sum([leaves[i] for i in keep], [])]
+        ind = {}
+        for k in (0,) + tuple(ks):
+            for i in range(M):
+                ind[(k, i)] = len(segs)
+                segs.append(head + dummy[k] + leaves[i])
+        rr = {}
+        if r["task"] != "hoh":
+            for w in ws:
+                after = list(range(dl + 1, min(M, dl + 1 + w)))
+                if after:
+                    rr[w] = (len(segs), after)
+                    segs.append(head + sum(leaves[:dl], []) + sum([leaves[i] for i in after], []))
+        h, cache, calls, cu = self.fwd(segs, capture=True, pad_to=512)
+        off, ctx_sp = H, []
+        for lv in leaves:
+            ctx_sp.append((off, off + len(lv)))
+            off += len(lv)
+        isp = lambda k, i: (cu[ind[(k, i)]] + H + len(dummy[k]), cu[ind[(k, i)] + 1])
+        hd = [(0, H)]
+        plans, shift = {}, {}
+        for k in ks:
+            plans[f"comp_p{k}"] = hd + [isp(k, i) for i in range(M)]
+            shift[f"comp_p{k}"] = ind[(k, M - 1)]
+            plans[f"comp_p{k}_del"] = hd + [isp(k, i) for i in keep]
+            shift[f"comp_p{k}_del"] = ind[(k, keep[-1])]
+        pre = sum(len(leaves[i]) for i in range(dl)) if dl is not None else 0
+        for w, (si, after) in rr.items():
+            sp, o2 = [], cu[si] + H + pre
+            for i in after:
+                sp.append((o2, o2 + len(leaves[i])))
+                o2 += len(leaves[i])
+            plans[f"rr{w}"] = hd + [ctx_sp[i] for i in range(dl)] + sp + [ctx_sp[i] for i in range(after[-1] + 1, M)]
+            shift[f"rr{w}"] = si if after[-1] == M - 1 else 0
+        names = list(plans)
+        comp = self.compose_many(calls, [plans[n] for n in names])
+        cv = lambda n, l: cache[l]["conv_state"][n]
+        ff = lambda n, l: cache[l]["ffn_state"][n]
+        items, keys = [], []
+        for c, n in enumerate(names):
+            sh = shift[n]
+            items.append(([comp[l][c] for l in range(self.L)], [cv(sh, l) for l in range(self.L)], [ff(sh, l) for l in range(self.L)], tail))
+            keys.append(n)
+        if r.get("ret_q"):
+            t2 = self.pieces(docs, r["ret_q"])[2]
+            for k in ks:
+                c = names.index(f"comp_p{k}")
+                items.append(([comp[l][c] for l in range(self.L)], [cv(shift[f"comp_p{k}"], l) for l in range(self.L)], [ff(shift[f"comp_p{k}"], l) for l in range(self.L)], t2))
+                keys.append(f"ret_comp_p{k}")
+        o = {"id": r["id"]}
+        o.update(dict(zip(keys, self.gen_batch(items))))
+        o["rr_cost"] = {w: sum(len(leaves[i]) for i in after) / (H + sum(len(leaves[i]) for i in keep)) for w, (_, after) in rr.items()}
+        if want_ratio and M >= 2:
+            # 진단 1-가: 순서대로 읽은 state S(문서 i 직전)에 문서 i의 전이 A만 곱했을 때 남는 비율 ||S·A|| / ||S||
+            torch = self.torch
+            prev = self.compose_many(calls, [hd + ctx_sp[:i] for i in range(1, M)])   # [layer] -> [M-1, H, K, V]
+            init = [prev[l][: M - 1] for l in range(self.L)]
+            res = {}
+            for name, spans in [("ctx", [[ctx_sp[i]] for i in range(1, M)])] + [(f"ind_p{k}", [[isp(k, i)] for i in range(1, M)]) for k in (0,) + tuple(ks)]:
+                sa = self.compose_init(calls, spans, init)
+                res[name] = [float((sa[l][: M - 1].flatten(1).norm(dim=1) / init[l].flatten(1).norm(dim=1).clamp_min(1e-6)).mean()) for l in range(self.L)]
+            o["ratio"] = res
+        del calls
+        return o
+
+
+def stage_diag(args):
+    R = Diag()
+    rows = []
+    for part in ("hoh", "chain"):
+        for r in jl(os.path.join(DATA, f"{part}.jsonl")):
+            if (part == "hoh" and r["M"] in (5, 10, 20)) or (part == "chain"):
+                rows.append(r)
+    rows = [r for i, r in enumerate(rows) if i % args.nshard == args.shard]
+    outp = os.path.join(RUN, f"diag_s{args.shard}.jsonl")
+    import glob
+    done = {x["id"] for p in glob.glob(os.path.join(RUN, "diag_s*.jsonl")) for x in jl(p)}
+    f = open(outp, "a")
+    t0 = time.time()
+    hoh20 = collections.Counter()
+    for n, r in enumerate(rows):
+        if r["id"] in done:
+            continue
+        want = (r["task"] == "hoh" and r["M"] == 20 and int(r["id"][1:].split("_")[0]) < 60) or (r["task"] != "hoh" and r["M"] == 10)
+        o = R.diag_row(r, want_ratio=want)
+        f.write(json.dumps(o, ensure_ascii=False) + "\n")
+        f.flush()
+        if n % 50 == 0:
+            print(f"{n}/{len(rows)} {time.time() - t0:.0f}s", flush=True)
+    print("끝", time.time() - t0)
+
+
+def stage_diag_report(args):
+    import glob
+    import numpy as np
+    data = {}
+    for part in ("hoh", "chain"):
+        data.update({r["id"]: r for r in jl(os.path.join(DATA, f"{part}.jsonl"))})
+    base = {}
+    for p in glob.glob(os.path.join(RUN, "rwkv_*_s*.jsonl")):
+        base.update({x["id"]: x for x in jl(p)})
+    D = {}
+    for p in glob.glob(os.path.join(RUN, "diag_s*.jsonl")):
+        D.update({x["id"]: x for x in jl(p)})
+    res = {"n": len(D)}
+    G = collections.defaultdict(list)
+    for i, o in D.items():
+        G[(data[i]["task"], data[i]["M"])].append((data[i], o, base[i]))
+    for (task, M), xs in sorted(G.items()):
+        d = {"n": len(xs)}
+        sc = (lambda p, g: whole(p, g)) if task == "hoh" else (lambda p, g, t=task: score(t, p, g))
+        for k in (0, 1, 3):
+            ck = "comp" if k == 0 else f"comp_p{k}"
+            src = (lambda r, o, b: b) if k == 0 else (lambda r, o, b: o)
+            d[f"{ck}_new"] = pct([sc(src(r, o, b)[ck], r["gold"]) for r, o, b in xs])
+            d[f"{ck}_del"] = pct([sc(src(r, o, b)[ck + "_del"], r["gold_del"]) for r, o, b in xs])
+            d[f"{ck}_agree_del"] = pct([agree(task, src(r, o, b)[ck + "_del"], b["seq_del"], r["gold_del"]) for r, o, b in xs])
+            if task == "hoh":
+                d[f"{ck}_ret"] = pct([whole(src(r, o, b)["ret_" + ck], r["ret_gold"]) for r, o, b in xs])
+        if task != "hoh":
+            d["rr0_agree"] = pct([agree(task, b["ctx_del"], b["seq_del"], r["gold_del"]) for r, o, b in xs])
+            d["rr0_acc"] = pct([score(task, b["ctx_del"], r["gold_del"]) for r, o, b in xs])
+            for w in (1, 2, 4):
+                ys = [(r, o, b) for r, o, b in xs if f"rr{w}" in o]
+                zs = [(r, o, b) for r, o, b in xs if f"rr{w}" not in o]   # 지운 문서가 끝 가까이라 다시 읽을 것이 w개보다 적거나 없음
+                # 다시 읽을 문서가 없으면(지운 것이 맨 뒤) 문맥 합성이 곧 다시 읽기다
+                ans = [(r, o.get(f"rr{w}", b["ctx_del"]), b) for r, o, b in xs]
+                d[f"rr{w}_agree"] = pct([agree(task, a, b["seq_del"], r["gold_del"]) for r, a, b in ans])
+                d[f"rr{w}_acc"] = pct([score(task, a, r["gold_del"]) for r, a, b in ans])
+                d[f"rr{w}_cost"] = round(100 * float(np.mean([o["rr_cost"].get(str(w), o["rr_cost"].get(w, 0)) if o.get("rr_cost") else 0 for r, o, b in xs])), 1)
+            d["seq_del_acc"] = pct([score(task, b["seq_del"], r["gold_del"]) for r, o, b in xs])
+        rat = [o["ratio"] for r, o, b in xs if o.get("ratio")]
+        if rat:
+            d["ratio_n"] = len(rat)
+            for nm in rat[0]:
+                arr = np.array([x[nm] for x in rat])   # [rows, layers]
+                d[f"ratio_{nm}"] = [round(float(v), 3) for v in arr.mean(0)]
+        res[f"{task}/M{M}"] = d
+    json.dump(res, open(os.path.join(ROOT, "results", "exp18_diag.json"), "w"), ensure_ascii=False, indent=1)
+    for k, v in res.items():
+        if isinstance(v, dict):
+            print(k, {a: b for a, b in v.items() if not a.startswith("ratio_")})
+            for a, b in v.items():
+                if a.startswith("ratio_"):
+                    print("   ", a, "앞 8 layer", b[:8], "| 평균", round(sum(b) / len(b), 3))
+
+
 def stage_fastcheck(args):
     """빠른 경로가 느린 경로와 같은 답을 내는지 몇 행에서 본다."""
     R = Fast()
@@ -699,10 +882,10 @@ def stage_report(args):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("stage", choices=["data", "sanity", "fastcheck", "rwkv", "text", "report"])
+    ap.add_argument("stage", choices=["data", "sanity", "fastcheck", "rwkv", "text", "report", "diag", "diag_report"])
     ap.add_argument("--part", default="hoh", choices=["hoh", "chain"])
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--shard", type=int, default=0)
     ap.add_argument("--nshard", type=int, default=1)
     a = ap.parse_args()
-    {"data": stage_data, "sanity": stage_sanity, "fastcheck": stage_fastcheck, "rwkv": stage_rwkv, "text": stage_text, "report": stage_report}[a.stage](a)
+    {"data": stage_data, "sanity": stage_sanity, "fastcheck": stage_fastcheck, "diag": stage_diag, "diag_report": stage_diag_report, "rwkv": stage_rwkv, "text": stage_text, "report": stage_report}[a.stage](a)
