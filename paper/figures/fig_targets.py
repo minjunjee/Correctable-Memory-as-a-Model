@@ -19,14 +19,14 @@ for pfx, col, mk, lab in [("", BLUE, "o", "0.8B memory (2 seeds)"), ("m2b_", AQU
         continue
     ax.plot([p[0] for p in pts], [p[1] for p in pts], color=col, lw=2, marker=mk, ms=4.5, mec="white", mew=0.8, label=lab, zorder=3)
     k_last, v_last = pts[-1]
-    ax.annotate(f"{v_last:.1f}", (k_last, v_last), xytext=(4, -2 if pfx else 2), textcoords="offset points", fontsize=7.5, color=INK2, va="center")
+    ax.annotate(f"{v_last:.1f}", (k_last, v_last), xytext=(5, 5 if pfx else -6), textcoords="offset points", fontsize=7.5, color=INK2, va="center")
     rep = R.get(f"{pfx}rep6", {}).get("test_q_acc")
     if rep is not None:
         ax.plot([6], [rep], marker="D" if not pfx else "^", ms=5, color=ORANGE if not pfx else AQUA, mfc="white" if pfx else ORANGE, mec=ORANGE if not pfx else AQUA, mew=1.2, ls="none", zorder=4,
                 label="one question repeated 6x" + (", 2B" if pfx else ", 0.8B"))
         ax.annotate(f"{rep:.1f}", (6, rep), xytext=(4, 0), textcoords="offset points", fontsize=7.5, color=INK2, va="center")
 ax.set_xticks(ks)
-ax.set_xlabel("questions aimed at the asked attribute (of 6)", fontsize=8)
+ax.set_xlabel("questions asking for the tested attribute (of 6)", fontsize=8)
 ax.set_ylabel("unseen-question accuracy (%)")
 ax.set_ylim(0, 100)
 ax.set_xlim(-0.3, 6.9)

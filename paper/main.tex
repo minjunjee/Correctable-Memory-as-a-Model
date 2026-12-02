@@ -344,7 +344,7 @@ We used HoH's questions about 4,500 other sentences as the log and showed the ge
 We then counted, for 1,000 held-out sentences, how often some generated question had the tested answer.
 With six questions this happened for 59.6\% of sentences, the same as with eight random logged questions (59.8\%); both are above the 51.0\% of untargeted questions because both prompts asked for short answers.
 With twelve questions it was 72.4\% against 67.4\% for untargeted questions (no random control).
-Even a log written by HoH's own question generator did not tell ours which attribute would be asked.
+A log written by HoH's own question generator did not tell ours which attribute would be asked.
 
 \section{Why: An Asked Attribute Needs Several Paraphrases}
 \label{sec:why}
@@ -360,7 +360,7 @@ Every condition has the same number of examples, and the test question is HoH's 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{figures/fig_targets.pdf}
-\caption{Accuracy on the HoH question about a sentence's tested attribute after training on six questions per sentence, of which $k$ are distinct paraphrases asking for that attribute (2,000 sentences, Qwen3.5-0.8B, mean of two seeds). The diamond repeats one targeted question six times.}
+\caption{Accuracy on the HoH question about a sentence's tested attribute after training on six questions per sentence, of which $k$ are distinct paraphrases asking for that attribute (2,000 sentences; Qwen3.5-0.8B, mean of two seeds, and Qwen3.5-2B, one seed). The diamond repeats one targeted question six times.}
 \label{fig:targets}
 \end{figure}
 
@@ -369,13 +369,13 @@ Accuracy rises with every added paraphrase: 9.0\%, 44.3\%, 63.3\%, 74.6\% and 78
 Repeating one question six times reaches 59.5\%, 18.8 points below six distinct paraphrases.
 In every condition the memory answers the questions it was trained on 95.7--99.7\% of the time; what differs is whether it retrieves the fact under other wording.
 Targeted questions are slightly longer, so $k=6$ costs 13\% more training FLOPs than $k=0$ at the same number of examples.
-\tbd{2B 기억(실험 20 v5.2)의 결과 문장. 지금까지: k=6 80.95\%, 같은 질문 6번 66.9\%.}
+With a 2B memory (one seed), accuracy is 15.8\%, 56.0\%, 72.5\% and 81.0\% for $k = 0, 1, 2, 6$ and 66.9\% for the repeated question: the larger memory lifts the curve but still gains 25.0 points from one paraphrase to six and 14.1 points from variety over repetition.
 
 \note{문단 2: 유출 대조. 낱말 겹침이 클수록 맞히기 쉽다는 것은 사실이다. 그러나 여섯 말바꿈이 모두 시험 질문과 겹침 0.4 미만인 문장 434개로 집합을 고정해도 곡선과 되풀이와의 차이가 남는다. 의미 유사도 판은 TBD.}
 Paraphrases close to the test question help: within every condition, accuracy rises with the largest word overlap between the test question and a training question.
 But the effect of $k$ is not only the chance that one paraphrase lands near the test question.
 On the 434 sentences whose six targeted paraphrases all overlap the test question by less than 0.4 (Jaccard), accuracy still rises from 25.0\% ($k=1$) to 38.9\%, 49.9\% and 54.5\% ($k=6$), while repeating one question six times gives 35.7\%; thresholds of 0.3 and 0.5 give the same pattern (Appendix~\ref{app:more}).
-Embedding similarity (Qwen3-Embedding-4B) gives the same picture: among the 313 sentences where the paraphrase used by $k=1$ and by the repeated question is also the one closest to the test question, so that the nearest training question is identical in all three conditions, accuracy is 56.1\% for $k=1$, 72.7\% for the repeated question and 81.0\% for $k=6$.
+With embedding similarity (Qwen3-Embedding-4B), on the 313 sentences whose training question nearest to the test question is the same under $k=1$, the repeated question and $k=6$, accuracy is 56.1\%, 72.7\% and 81.0\%.
 
 \note{문단 3: 4절과 잇기. 곡선을 겨누지 않은 질문에서 실제로 나타난 k의 분포에 걸어 적분한 예측(40.1, 51.1, 약 78) 대 실제(33--36, 41--47, 72). 순서는 같고 실제가 5 \textasciitilde{} 10점 낮다.}
 The curve also predicts the order of how much the memories of \S\ref{sec:hoh} know.
