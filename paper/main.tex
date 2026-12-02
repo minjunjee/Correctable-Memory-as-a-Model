@@ -49,7 +49,7 @@ Memory-as-a-model systems such as MeMo fine-tune a small language model on quest
 We ask whether such a memory can stay correct as facts change.
 On MQuAKE-Remastered, merging in a model trained on the changes leaves accuracy on edited cases at 2.4--7.3\% across five merges; with the outdated 0.8B memory reading the new facts, accuracy is 58.0\%, against 93.4\% before memorization; training with replay restores 97.4\%.
 On real Wikipedia changes (HoH-QA), checking a memory's answers against retrieved notes raises a 9B reader's new-value accuracy from 47.1\% to 72.7\% on a store with old sentences, but only when its training questions were written from the test answer, an oracle; otherwise, the best memories reach 52.7--57.7\% while losing 0.5--2.2 points on unchanged facts, below the 76.6\% of filtering the store by date.
-A controlled experiment points to the cause: at fixed training size, accuracy on held-out questions about an attribute rises from 9.0\% to 78.2\% as distinct paraphrases asking for it go from zero to six (59.5\% for one question repeated six times); questions written from the attribute's name reach 67.8\%, but from a list of common attributes only 51.8\%.
+A controlled experiment points to the cause: at fixed training size, accuracy on held-out questions about an attribute rises from 9.0\% to 78.2\% as distinct paraphrases asking for it go from zero to six (59.5\% for one question repeated six times); questions written from the attribute's name reach 67.8\%, but from a list of common attributes only 52.4\%.
 \end{abstract}
 
 % ================================================================ 뼈대 (2단계)
@@ -83,7 +83,7 @@ This raises new-value accuracy from 47.1\% to 72.7\%, but only when the memory's
 Without the oracle, the best memories reach 52.7--57.7\% while losing 0.5--2.2 points on unchanged facts, and filtering the store by date, without any memory, reaches 76.6\%.
 A controlled experiment points to the cause.
 With six training questions per sentence, accuracy on a held-out question about one attribute rises from 9.0\% to 78.2\% as the number of distinct paraphrases asking for that attribute goes from zero to six, while repeating one such question six times gives 59.5\%; the effect holds among sentences whose paraphrases share little wording with the test question.
-On the same sentences, questions written from the name of each sentence's tested attribute reach 67.8\%, but a list of the 50 most commonly asked attributes gives 51.8\%, and paraphrasing every fact of a sentence uses three times as many questions and reaches 63.7\%.
+On the same sentences, questions written from the name of each sentence's tested attribute reach 67.8\%, but a list of the 50 most commonly asked attributes gives 52.4\%, and paraphrasing every fact of a sentence uses three times as many questions and reaches 63.7\%.
 
 Our contributions are:
 \begin{itemize}
@@ -373,11 +373,11 @@ Table~\ref{tab:sources} trains the same 2,000 sentences with question sets that 
 Untargeted generation reaches 46.8\% with six questions per sentence and 50.9\% with twelve.
 Generating four paraphrases for every fact the generator finds in a sentence (fact-based generation; \citealp{mecklenburg2024injecting} use ten) reaches 63.7\% with 18.8 questions per sentence, at 2.54 times the oracle's training FLOPs; it covers the tested answer in fewer sentences than twelve untargeted questions (62.8\% against 68.4\%) but aims more questions at it (2.4 against 1.2), and accuracy follows the latter.
 Knowing only the name of the tested attribute (taken from the test question), such as ``current football club'', reaches 67.8\% with six questions per sentence.
-A list of the 50 attribute names most often asked about other sentences, closer to what a deployment knows, covers only 32\% of their questions and gives 51.8\%.
+A list of the 50 attribute names most often asked about other sentences, closer to what a deployment knows, covers only 32\% of their questions and gives 52.4\%, a quarter of the way from untargeted questions to the attribute name.
 In pretraining, augmenting some people's biographies made the facts of other people extractable \citep{allenzhu2024physics31}; in our fine-tuning, when a random half of the sentences gets six targeted paraphrases and the other half none, the second half answers 8.6\%, as when no sentence gets any (9.0\%), so in our setting the cost is paid per sentence.
 
 The curve also predicts accuracy from the number of training questions per sentence whose answer contains the tested answer.
-Weighting it by each set's distribution of these counts predicts 41.3\%, 51.1\%, 45.2\%, 66.5\% and 67.5\% for the five sets of Table~\ref{tab:sources} written without the test answer, which reach 46.8\%, 50.9\%, 51.8\%, 63.7\% and 67.8\%.
+Weighting it by each set's distribution of these counts predicts 41.3\%, 51.1\%, 45.2\%, 66.5\% and 67.5\% for the five sets of Table~\ref{tab:sources} written without the test answer, which reach 46.8\%, 50.9\%, 52.4\%, 63.7\% and 67.8\%.
 For the memories of \S\ref{sec:hoh}, which hold six times as many sentences, the predictions (40.1\%, 51.1\% and about 78\%) exceed what they knew (33--36\%, 41--47\% and 72--73\%) by 4--10 points.
 
 \begin{table}[t]
@@ -390,13 +390,13 @@ Question set & Q/s. & Hit & Aim/s. & Acc. & FLOPs \\
 \midrule
 Untargeted, 6 & 5.5 & 54.2 & 0.7 & 46.8 & 0.85 \\
 Untargeted, 12 & 10.2 & 68.4 & 1.2 & 50.9 & 1.43 \\
-Field list, 6 & 5.7 & 62.2 & 1.0 & 51.8 & 0.88 \\
+Field list, 6 & 5.7 & 62.2 & 1.0 & 52.4 & 0.88 \\
 Per fact, 4 each & 18.8 & 62.8 & 2.4 & 63.7 & 2.54 \\
 Attribute name, 6 & 5.6 & 73.2 & 3.9 & 67.8 & 0.90 \\
 Targeted, 6 (oracle) & 6.0 & 100 & 6.0 & 78.2 & 1.00 \\
 \bottomrule
 \end{tabular}
-\caption{The 2,000 sentences and 0.8B memory of Figure~\ref{fig:targets}, trained with questions written without (top five) or with (bottom) the test answer; two seeds (field list: one). Q/s.: questions per sentence (of all 2,000). Hit: \% of sentences with a question whose answer has the tested answer's words (case and articles ignored); Aim/s.: such questions per sentence. FLOPs: relative to the oracle.}
+\caption{The 2,000 sentences and 0.8B memory of Figure~\ref{fig:targets}, trained with questions written without (top five) or with (bottom) the test answer; two seeds. Q/s.: questions per sentence (of all 2,000). Hit: \% of sentences with a question whose answer has the tested answer's words (case and articles ignored); Aim/s.: such questions per sentence. FLOPs: relative to the oracle.}
 \label{tab:sources}
 \end{table}
 
@@ -409,7 +409,7 @@ Generated questions cover a document's facts unevenly \citep{mecklenburg2024inje
 \note{6절의 일: 설계에 뜻하는 것. 바뀐 점: 배포 가능성 서술을 4.1과 맞춘다(속성 종류를 아는 경우와 값을 아는 경우를 구분). 구조화된 저장소라는 기준선. RWKV 문단을 줄이고 제목을 고친다.}
 \paragraph{A memory needs to know what will be asked.}
 With targeted questions, one 0.8B query (2\% of the reader's cost) raised new-value accuracy from 47.1\% to 72.7\%, still below date filtering.
-Our targeted questions used the answer itself, which no deployment has; knowing each sentence's tested attribute recovered most of the gap, but a list of commonly asked fields did not (Table~\ref{tab:sources}).
+Our targeted questions used the answer itself, which no deployment has; knowing each sentence's tested attribute recovered most of the gap, but a list of commonly asked fields recovered a quarter of it (Table~\ref{tab:sources}).
 Where fields are known, a timestamped structured store is the baseline to beat.
 Methods that compress documents into parameters through generated queries \citep{memo,eyuboglu2025cartridges,su2025parametricrag} may face the same dependence; we measured it only for fine-tuned memories.
 
