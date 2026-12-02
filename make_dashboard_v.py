@@ -1297,6 +1297,7 @@ def v50_tab():
       <p class="note">첫 실행에서는 과거 질문을 보여 주자 9B가 답으로 절 전체를 복사해("582" 대신 "582 properties and districts") 포함이 41.6%로 오히려 낮았다. 답을 짧은 구로 쓰라는 한 문장만 덧붙여 다시 만든 값이 위의 표다. 정답 없이 만든 질문은 실험 17의 것을 그대로 썼다.</p>
       <div class="crit"><div class="ct">{chip(ok)} <b>과거 질문 기록이 시험 속성을 덮게 하나</b></div><div class="cv">과거 질문을 보고 6개: {pr(v)}. 정답 없이 6개 {pr(g("unaware6", "cover"))}, 12개 {pr(g("unaware12", "cover"))}. 오른 몫은 무작위 과거 질문을 보여 줘도 같아서({pr(g("rand6_v2", "cover"))}), 기록의 내용이 아니라 답 형식 지시 덕이다</div><div class="cb">기준: 80% 이상이고 정답 없이 6개보다 20점 이상 높음 (결과 전에 적음)</div></div>
       {v51_card()}
+      {v53_card()}
       <p class="interp"><b>읽는 법.</b> 정답을 보여 주고 만든 질문은 문장마다 시험 속성을 묻는 말바꿈 질문이 평균 5.5개이고, 다른 방법은 1.1 ~ 2.7개다. 실험 17에서 외운 기억이 시험 질문을 맞힌 비율(정답을 보여 준 6개 약 75%, 정답 없이 6개 33%, 12개 41 ~ 47%)은 "한 번이라도 묻는가"보다 "몇 번 되풀이해 묻는가"와 더 같이 움직인다. 정답 없이 만든 질문은 한 문장의 여러 속성에 몫을 나눠 줘서 실제로 물을 속성에 한두 개밖에 돌아가지 않는다는 것이 지금의 추측이다. 미리 정한 대로 이 갈래는 접는다.</p></div>
     </section>"""
     return tab, st, line
@@ -1321,6 +1322,51 @@ def v51_card():
       <div class="crit"><div class="ct">{chip(s1)} <b>몇 번 묻느냐가 중요한가</b></div><div class="cv">6개일 때 {pr(g("k6"))}, 1개일 때 {pr(g("k1"))}, 차이 {round(g("k6") - g("k1"), 1)}점. k에 따라 역전 없이 오른다</div><div class="cb">기준: 6개가 1개보다 20점 이상 높고 역전이 없음 (결과 전에 적음)</div></div>
       <div class="crit"><div class="ct">{chip(s2)} <b>말바꿈이 필요한가</b></div><div class="cv">서로 다른 말바꿈 6개 {pr(g("k6"))}, 같은 질문 6번 {pr(g("rep6"))}, 차이 {round(g("k6") - g("rep6"), 1)}점</div><div class="cb">기준: 10점 이상 (결과 전에 적음)</div></div>
       <p class="note">학습한 질문 자체는 모든 조건에서 96 ~ 100% 맞힌다. 차이는 외웠느냐가 아니라 처음 보는 말로 물었을 때 꺼낼 수 있느냐에서 난다. Allen-Zhu & Li(ICML 2024)가 사전학습에서 보인 "지식 증강이 있어야 꺼낼 수 있다"와 같은 방향이다.</p>"""
+
+
+def v53_card():
+    """실험 22, 23: 물을 속성을 모를 때의 현실적 대안과 문장 사이 전이 (runs/exp22, runs/exp23)."""
+    rd = lambda sub, fn: J(os.path.join(ROOT, "runs", sub, fn))
+    k6 = rd("exp20", "k6_s0.json") or {}
+    base = k6.get("flops")
+    pr = lambda x: "–" if x is None else f"{x}%"
+    def acc(d):
+        return None if not d else d.get("test_q_acc", d.get("test_q_acc_all"))
+    a6 = [d for d in (rd("exp23", "A6_s0.json"), rd("exp23", "A6_s1.json")) if d]
+    rows = [("(paper) 정답 없이 6개", rd("exp22", "U6_s0.json"), "1"),
+            ("(paper) 정답 없이 12개 요청", rd("exp22", "U12_s0.json"), "1"),
+            ("(paper) 사실마다 말바꿈 4개 (Mecklenburg 등 2024의 방식)", rd("exp22", "F_s0.json"), "1"),
+            ("(ours) 시험 속성의 이름만 알고 6개", a6[0] if a6 else None, str(len(a6))),
+            ("(대조) 정답을 보여 주고 6개 (오라클, 실험 20 k = 6)", {"q_per_sentence": 6, "coverage": 100, "targeted_per_sentence": 6, "flops": base, "test_q_acc": 78.2}, "2")]
+    def tr(lab, d, seeds):
+        m = re.match(r"^\((ours|paper|mixed|대조)\)\s*(.*)$", lab)
+        tg = m.group(1)
+        nm = (f'<b class="tg tg-{tg}">({tg})</b> ' if tg in ("ours", "paper", "mixed") else f"<b>({tg})</b> ") + E(m.group(2))
+        if not d:
+            return f'<tr><td class="nm2">{nm}</td><td class="n" colspan="5">학습 중</td><td class="n">–</td></tr>'
+        a = acc(d)
+        if tg == "ours" and len(a6) > 1:
+            a = round(sum(acc(x) for x in a6) / len(a6), 1)
+        q = d.get("q_per_sentence", 5.61 if tg == "ours" else None)
+        f = d.get("flops")
+        rel = f"{f / base:.2f}" if f and base else "–"
+        return (f'<tr{" class=\"hl\"" if tg == "ours" else ""}><td class="nm2">{nm}</td><td class="n">{q if q is not None else "–"}</td><td class="n">{pr(d.get("coverage"))}</td>'
+                f'<td class="n">{round(d.get("targeted_per_sentence"), 2) if d.get("targeted_per_sentence") is not None else "–"}</td><td class="n">{rel}</td><td class="n big2">{pr(a)}</td><td class="n">{seeds}</td></tr>')
+    trs = "".join(tr(*r) for r in rows)
+    t50 = rd("exp23", "T50_s0.json")
+    tg_ = (t50 or {}).get("by_group", {})
+    t50s = "ok" if t50 and abs(tg_.get("k0", {}).get("acc", 99) - 9.0) < 5 else ("na" if not t50 else "no")
+    F = rd("exp22", "F_s0.json")
+    fa = acc(F)
+    fs = "na" if fa is None else ("ok" if fa >= 73.2 else "no")
+    fline = "학습 중" if fa is None else (f"{fa}%: 오라클(78.2%)보다 {round(78.2 - fa, 1)}점 낮고, 학습 FLOPs는 오라클의 {F['flops'] / base:.2f}배")
+    a6v = None if not a6 else round(sum(acc(x) for x in a6) / len(a6), 1)
+    return f"""<h3>v5.3 물을 속성을 모를 때 현실적으로 할 수 있는 것 (실험 22, 23, 12월 3일 05시대)</h3>
+      <p class="note">v5.1과 같은 HoH-QA 문장 2,000개, 같은 0.8B 기억, 같은 학습 설정(문서 없이 답하는 질문 전부 + 문장 글, 6 epoch)에서 학습 질문을 만드는 방법만 바꿨다. 위 네 방법은 시험 정답을 보지 않는다. "속성 이름만 알고"는 시험 질문에서 9B가 뽑은 속성 이름(예: "current football club", "year of death")만 주고 그 속성을 묻는 질문 6개를 쓰게 한 것이다. 서비스가 개체마다 물을 필드 목록을 아는 경우에 해당한다.</p>
+      <div class="tw"><table class="rt"><thead><tr><th>학습 질문을 만든 방법</th><th>문장당 질문</th><th>시험 답과 같은 답의 질문이 있는 문장</th><th>문장당 겨눈 질문</th><th>학습 FLOPs<br><span class="sm">오라클 = 1</span></th><th>처음 보는 시험 질문 정답률<br><span class="sm">높을수록 좋다</span></th><th>seed</th></tr></thead><tbody>{trs}</tbody></table></div>
+      <div class="crit"><div class="ct">{chip(fs)} <b>사실마다 다 만들면 물을 것을 몰라도 되나</b></div><div class="cv">{fline}</div><div class="cb">기준: 오라클보다 5점 안이면 "다 만들면 된다", 5 ~ 20점 낮으면 "일부만 메운다", 정답 없이 12개보다 높지 않으면 "풀지 못한다" (결과 전에 적음)</div></div>
+      <div class="crit"><div class="ct">{chip("ok" if a6v and a6v > 44.3 else "na")} <b>속성 이름만 알면 되나</b></div><div class="cv">{pr(a6v)}: 오라클 78.2%와 정답 없이 6개 47.4% 사이의 격차 대부분을 메운다. 오라클보다 5점 안은 아니다</div><div class="cb">기준: 오라클보다 5점 안이면 "속성 종류만 알면 된다", 겨눈 질문 1개(44.3%)보다 높지 않으면 "속성 이름만으로는 겨누지 못한다" (결과 전에 적음)</div></div>
+      <div class="crit"><div class="ct">{chip(t50s)} <b>다른 문장이 겨눈 질문을 받으면 이 문장도 덕을 보나</b></div><div class="cv">한 기억 안에서 절반은 겨눈 말바꿈 6개, 절반은 0개로 학습: 0개 절반 {pr(tg_.get("k0", {}).get("acc"))}(전부 0개일 때 9.0%), 6개 절반 {pr(tg_.get("k6", {}).get("acc"))}(전부 6개일 때 78.2%). 전이가 없어서 비용은 문장마다 치러야 한다</div><div class="cb">기준: 0개 절반이 9.0%보다 10점 이상 높으면 "전이가 있다", 5점 미만이면 "전이는 작다" (결과 전에 적음)</div></div>"""
 
 
 # ------------------------------------------------------------------ v1.7 (실험 21)
