@@ -427,17 +427,17 @@ Date and near-duplicate filtering of the store beat every untargeted memory with
 \note{[윤문 2] 쪽수를 맞추려 짧게 다시 썼다. 지식 습득과 추출에 관한 선행 연구는 5절 끝 문단에서 이미 자리를 잡았으므로 여기서는 한 문장으로 가리킨다. 모든 인용은 본문을 확인한 것(paper/litcheck/).}
 \paragraph{Knowledge in small models and parameters.}
 MeMo trains a memory on generated questions and merges memories of disjoint collections, without changing memorized facts \citep{memo}; one of its generation steps groups documents by the evidence of test questions, and removing it lowers MuSiQue accuracy from 42.90\% to 24.17\% for the 1.5B memory, although it also removes most of the training data.
-Other work stores knowledge in small modular models \citep{wikidyk2026}, per-document LoRAs \citep{su2025parametricrag}, KV caches trained on synthetic conversations \citep{eyuboglu2025cartridges}, or self-written training data \citep{zweiger2025seal}.
+Other work stores knowledge in small modular models \citep{wikidyk2026}, per-document LoRAs \citep{su2025parametricrag}, KV caches trained on synthetic conversations \citep{eyuboglu2025cartridges}, memory tokens written without gradients \citep{wang2024memoryllm}, or self-written training data \citep{zweiger2025seal}.
 These add knowledge; we study what happens when it changes.
 
 \paragraph{Editing, continual learning and merging.}
 Editing methods rewrite facts in weights \citep{rome,memit,fang2025alphaedit} or route edits to side memories \citep{grace,wise}, and MQuAKE tests whether edits propagate to multi-hop questions \citep{mquake,mquake_remastered}.
-Continual knowledge learning updates models on changing corpora with replay and regularization \citep{jang2022ckl,jang2022temporalwiki,he2021mixreview}, and lifelong editing at scale favors fine-tuning with repeated interpolation and retrieval \citep{wikibigedit}.
+Continual knowledge learning updates models on changing corpora with replay and regularization \citep{jang2022ckl,jang2022temporalwiki,he2021mixreview}; on streaming news QA, updating the retrieval index helps more than retraining the model \citep{liska2022streamingqa}; and lifelong editing at scale favors fine-tuning with repeated interpolation and retrieval \citep{wikibigedit}.
 Merging methods \citep{wortsman2022soups,ilharco2023taskarith,yadav2023ties,yu2024dare} combine models fine-tuned for different tasks; we merge memories that disagree on the same facts.
 
 \paragraph{Knowledge conflicts and extraction.}
 Readers and LLMs often favor memorized knowledge over contradicting context \citep{longpre2021conflicts,xie2024conflicts,wu2024clasheval}, and outdated documents reduce RAG accuracy \citep{ouyang2025hoh}.
-Facts learned in one form are often not retrievable in another \citep{allenzhu2024physics31,jiang2024preinstruct,berglund2024reversal}, and varied or synthetic data helps \citep{ovadia2024finetuning,yang2025entigraph,mecklenburg2024injecting}; \S\ref{sec:why} relates our controlled experiment to these and to \citet{chang2024acquire}.
+Facts learned in one form are often not retrievable in another \citep{allenzhu2024physics31,jiang2024preinstruct,berglund2024reversal}, fine-tuning on unknown facts is slow and raises hallucination \citep{gekhman2024finetuning}, and varied or synthetic data helps \citep{ovadia2024finetuning,yang2025entigraph,mecklenburg2024injecting,lin2025activereading}; \S\ref{sec:why} relates our controlled experiment to these and to \citet{chang2024acquire}.
 
 \section{Conclusion}
 A small language model kept as a memory can be updated by retraining, but in our experiments neither merging nor reading updated an outdated one, and on real changes a retrained memory helped a reader of an outdated store mainly when its training questions targeted the facts that would be asked.
