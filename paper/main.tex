@@ -47,9 +47,9 @@
 \begin{abstract}
 Memory-as-a-model systems such as MeMo fine-tune a small language model on questions generated from documents, and a larger LLM queries it instead of retrieving text.
 We ask whether such a memory can be kept correct as facts change.
-On MQuAKE-Remastered, merging in a model trained on the changes leaves multi-hop accuracy on edited cases at 2.4--7.3\% across five merges; with the outdated 0.8B memory reading the new facts, accuracy is 58.0\% (53.1\% if the memory is told to follow them), against 93.4\% before memorization; training with replay restores 97.4\%.
-On real Wikipedia changes (HoH-QA), checking an updated memory's answers against retrieved notes raises a 9B reader's new-value accuracy from 47.1\% to 72.7\% on a store keeping old sentences, but only when the memory's training questions were written from the test answer, an oracle; otherwise, the best memory that keeps unchanged facts within one point reaches 52.7\%, below the 76.6\% of filtering the store by date.
-A controlled experiment points to the cause: at fixed training size, accuracy on held-out questions about an attribute rises from 9.0\% to 78.2\% as distinct paraphrases asking for it go from zero to six, against 59.5\% for one question repeated six times.
+On MQuAKE-Remastered, merging in a model trained on the changes leaves multi-hop accuracy on edited cases at 2.4--7.3\% across five merges; with the outdated 0.8B memory reading the new facts, accuracy is 58.0\% (53.1\% if told to follow them), against 93.4\% before memorization; training with replay restores 97.4\%.
+On real Wikipedia changes (HoH-QA), checking an updated memory's answers against retrieved notes raises a 9B reader's new-value accuracy from 47.1\% to 72.7\% on a store keeping old sentences, but only when the memory's training questions were written from the test answer, an oracle; otherwise, the best memory that preserves retention reaches 52.7\%, below the 76.6\% of filtering the store by date.
+A controlled experiment points to the cause: at fixed training size, accuracy on held-out questions about an attribute rises from 9.0\% to 78.2\% as distinct paraphrases asking for it go from zero to six (59.5\% for one question repeated six times), and questions written from the attribute's name alone reach 68.5\%.
 \end{abstract}
 
 % ================================================================ 뼈대 (2단계)
@@ -72,7 +72,7 @@ We ask whether a memory model can be kept correct as facts change, and what limi
 \note{문단 3: MQuAKE에서 본 것. 합치기, 읽기(지시를 넣어도), 복습과 함께 다시 학습. 숫자 하나씩.}
 We first test three updates on MQuAKE-Remastered \citep{mquake_remastered}, where a 0.8B memory has memorized 5,186 facts before 1,358 of them change.
 Merging a model trained on the changes into the memory, MeMo's way of adding a collection, leaves the LLM that queries it (the \emph{questioner}) at 2.4--7.3\% on \emph{edited} cases, whose answer changed, with linear, task-arithmetic, TIES or DARE merging.
-Reading does not fix an outdated memory either: given five retrieved current facts as notes, it still gives the old value on 19.8\% of the sub-questions whose fact changed, and the questioner answers 58.0\% of the edited cases, against 93.4\% when the pretrained model reads the same notes; telling the memory to follow its notes lowers 58.0\% to 53.1\%.
+Reading does not fix an outdated memory either: given five retrieved current facts as notes, it still gives the old value on 19.8\% of the sub-questions whose fact changed, and the questioner answers 58.0\% of the edited cases, against 93.4\% when the pretrained model reads the same notes; telling it to follow its notes gives 53.1\%.
 Training on the changes together with replayed unchanged facts (\emph{training with replay}) restores 97.4\% on edited cases at 28.5\% of the FLOPs of retraining from scratch.
 
 \note{문단 4: 실제 변경에서. 근거 확인 규칙을 먼저 말하고, 오라클 조건과 날짜 필터를 숨기지 않는다. 현실적 대안의 결과(TBD 자리). 통제 실험과 유출 대조.}
@@ -380,7 +380,7 @@ Table~\ref{tab:sources} trains the same 2,000 sentences with question sets that 
 Untargeted generation reaches 47.4\% with six questions per sentence and 50.5\% with twelve.
 Generating four paraphrases for every fact the generator finds in a sentence, as \citet{mecklenburg2024injecting} propose, uses 18.8 questions per sentence and reaches \tbdc\%, at \tbdc{} times the training FLOPs of the oracle.
 Knowing only the name of the tested attribute, such as ``current football club'', reaches 68.5\% with six questions per sentence.
-Training does not transfer across sentences: when half of the sentences get six targeted paraphrases and the other half none, the second half answers 8.6\%, as when no sentence gets any (9.0\%), so the cost is paid per sentence.
+In pretraining, augmenting some people's biographies made the facts of other people extractable \citep{allenzhu2024physics31}; in our fine-tuning, when half of the sentences get six targeted paraphrases and the other half none, the second half answers 8.6\%, as when no sentence gets any (9.0\%), so the cost is paid per sentence.
 
 \begin{table}[t]
 \centering
@@ -416,7 +416,7 @@ Where fields are known, a timestamped structured store is a natural baseline tha
 Methods that compress documents into parameters through generated queries \citep{memo,eyuboglu2025cartridges,su2025parametricrag} may face the same dependence; we measured it only for fine-tuned memories.
 
 \paragraph{Baselines for updatable memories.}
-Date and near-duplicate filtering of the store beat every untargeted memory without training anything, and a recurrent model's state used as a training-free memory forgets earlier notes and cannot compose independently read notes (Appendix~\ref{app:state}); evaluations of updatable memories should include such baselines.
+Filtering the store by date and near-duplicates beat every untargeted memory without any training; evaluations of updatable memories should include such baselines. A recurrent model's state is no training-free substitute: it forgets earlier notes (Appendix~\ref{app:state}).
 
 \section{Related Work}\label{sec:related}
 \note{[윤문 2] 쪽수를 맞추려 짧게 다시 썼다. 지식 습득과 추출에 관한 선행 연구는 5절 끝 문단에서 이미 자리를 잡았으므로 여기서는 한 문장으로 가리킨다. 모든 인용은 본문을 확인한 것(paper/litcheck/).}
