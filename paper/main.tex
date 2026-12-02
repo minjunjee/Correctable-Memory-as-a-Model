@@ -361,8 +361,11 @@ Twelve untargeted questions include one whose answer is the tested answer for 67
 \subsection{Past Questions Do Not Tell What Will Be Asked}
 \note{문단 1: 과거 질문 기록. 6개와 12개 모두 보고(12개 72.4\%). 원인을 가를 수 없는 부분을 밝힌다.}
 A deployed memory has a log of past questions.
-Showing the generator the eight logged questions (HoH questions about 4,500 other sentences) most similar to each sentence, some generated question had the tested answer for 59.6\% of 1,000 held-out sentences, the same as with eight random logged questions (59.8\%) and above the 51.0\% of untargeted questions only because both prompts asked for short answers; with twelve questions it was 72.4\% against 67.4\%, without a random control.
-Even a log from the same generator as the test questions did not tell the generator which attribute would be asked.
+We used HoH's questions about 4,500 other sentences as the log and showed the generator, for each sentence, the eight most similar logged questions.
+We then counted, for 1,000 held-out sentences, how often some generated question had the tested answer.
+With six questions this happened for 59.6\% of sentences, the same as with eight random logged questions (59.8\%); both are above the 51.0\% of untargeted questions because both prompts asked for short answers.
+With twelve questions it was 72.4\% against 67.4\%, without a random control.
+Even a log written by the test questions' own generator did not tell the generator which attribute would be asked.
 
 \section{Why: An Asked Attribute Needs Several Paraphrases}
 \label{sec:why}
@@ -395,9 +398,9 @@ On the 434 sentences whose six targeted paraphrases all overlap the test questio
 \tbd{의미 유사도(embedding)로 같은 대조를 한 결과 문장.}
 
 \note{문단 3: 4절과 잇기. 곡선을 겨누지 않은 질문에서 실제로 나타난 k의 분포에 걸어 적분한 예측(40.1, 51.1, 약 78) 대 실제(33--36, 41--47, 72). 순서는 같고 실제가 5 \textasciitilde{} 10점 낮다.}
-The curve predicts what the memories of \S\ref{sec:hoh} know.
+The curve also orders what the memories of \S\ref{sec:hoh} know.
 Counting, for each of their 11,765 sentences, the generated questions whose answer contains the tested answer, 28.7\% of sentences get none and 44.0\% get one with six untargeted questions, and 17.7\% and 29.3\% with twelve.
-Weighting the curve by these distributions predicts 40.1\% and 51.1\%, and about 78\% for targeted questions; the memories knew 33--36\%, 41--47\% and 72\%, the same order and 5--10 points lower in each case, plausibly because they memorize six times as many sentences.
+Weighting the curve by these distributions gives 40.1\% and 51.1\%, and about 78\% for targeted questions; the memories knew 33--36\%, 41--47\% and 72\%, the same order but 5--10 points lower, plausibly because they memorize six times as many sentences.
 
 \note{문단 4: 비용. 5.3의 정의를 밝힌다. 하한이라는 말을 뺀다. 전이 실험과 사실마다 다 만들기의 측정이 이 계산을 대신하거나 고친다(TBD).}
 Not knowing what will be asked is therefore expensive.
