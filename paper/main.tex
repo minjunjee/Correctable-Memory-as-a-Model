@@ -65,17 +65,158 @@ With about five queryable facts per sentence, not knowing what will be asked mul
 \note{2절의 일: 숫자를 읽는 데 필요한 것만 정한다. 기억 모델이 무엇이고 어떻게 학습되나, 무대 둘이 무엇을 재나, 비용을 어떻게 맞추나. 무대 둘의 차이(한 문장에 사실 하나 대 여럿)가 4절의 결론을 이끄는 열쇠라서 여기서 먼저 표로 드러낸다.}
 \subsection{Memory as a Model}
 \note{MeMo의 구도를 우리 크기로: 기억 Qwen3.5-0.8B, 질문 생성기 Qwen3.5-9B, 묻는 모델(Claude Haiku 5.5 또는 Qwen3.5-9B). 학습 자료의 세 종류(문서 없이 답하기, 메모를 읽고 답하기, 문장 글).}
+\note{문단 1: 시스템의 두 부분과 각자의 일. 기억은 무엇이고 어떻게 답하나. 독자가 MeMo를 몰라도 따라올 수 있게 한 문단으로 닫는다.}
+A memory-as-a-model system has two parts \citep{memo}.
+The \emph{memory} $M_\theta$ is a small language model with weights $\theta$; given a question, it returns a short answer from its weights.
+A larger, frozen LLM uses the memory as a tool: it writes sub-questions, reads the memory's answers, and composes the final answer.
+The memory learns a document collection by fine-tuning on question--answer pairs that another LLM generates from the documents, so that at test time it can answer questions about the collection without retrieval.
+
+\note{문단 2: 우리 크기와 학습 자료. 숫자 하나하나가 뒤에서 쓰인다(질문 6개, 6 epoch). 읽기 예시를 넣는 이유를 한 문장으로. MeMo와 크기가 다르다는 것을 숨기지 않는다.}
+Our memory is Qwen3.5-0.8B \citep{qwen35}, and Qwen3.5-9B writes its training questions.
+For every sentence it memorizes, the memory is trained on three kinds of examples: \emph{closed-book} examples (a generated question and its answer, with no context), \emph{reading} examples (the same kind of question with a few sentences given as notes), and the sentence itself as plain text.
+The loss covers only the answer tokens, except for plain text.
+We keep reading examples because a memory trained on closed-book examples alone lost the ability to use notes in its prompt (Appendix~\ref{app:dropped}).
+Memorizing a collection takes six epochs of full fine-tuning (AdamW, learning rate $2\times10^{-5}$, batch size 16).
+MeMo trains a 1.5B--14B memory on 665k generated pairs for 1,000 MuSiQue questions; our memory is smaller so that every comparison below can be repeated with matched training cost.
+
 \subsection{Two Testbeds}
 \note{MQuAKE-Remastered: 가상 편집, 문장 하나에 사실 하나, 여러 단계 질문을 묻는 모델이 한 단계씩 기억에 묻는다. HoH-QA: 2024년 7 ~ 12월 실제 Wikipedia 변경, 문장 하나에 사실 여럿, 옛 문장을 지우지 못한 저장소. 표 하나로 나란히 둔다.}
+\note{문단 1: 왜 무대가 둘인가. 둘의 차이(한 문장에 사실 하나 대 여럿, 가상 편집 대 실제 변경)가 이 논문의 결론을 가른다는 것을 처음부터 말해 둔다. 표 1로 나란히.}
+We use two testbeds that differ in one property that turns out to matter: how many facts a sentence states (Table~\ref{tab:testbeds}).
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lll}
+\toprule
+& MQuAKE-Remastered & HoH-QA \\
+\midrule
+Changes & counterfactual edits & real Wikipedia edits \\
+Facts memorized & 5,186 & 11,800 \\
+Facts changed & 1,358 (at once) & 1,800 (over 6 months) \\
+Facts per sentence & one & several (5.3 found) \\
+Test questions & 2--4 hop, via an LLM & single hop \\
+Reader & Claude Haiku 5.5 & Qwen3.5-9B \\
+\bottomrule
+\end{tabular}
+\caption{The two testbeds. ``Facts per sentence'': the mean number of distinct answers Qwen3.5-9B found when asked for twelve questions about a HoH-QA sentence (\S\ref{sec:why}).}
+\label{tab:testbeds}
+\end{table}
+
+\note{문단 2: MQuAKE-Remastered의 구성. 숫자(5,186, 1,358, 1,000, 2,010, 단계 수)와 예 하나. 사실 하나가 문장 하나라는 점을 예로 보인다.}
+\paragraph{MQuAKE-Remastered.}
+We use the CF-6334 set of MQuAKE-Remastered \citep{mquake_remastered}, which corrects contaminated and conflicting cases of MQuAKE \citep{mquake}, with its official 1,000-edit split.
+Each fact is one sentence formed from the benchmark's cloze prompt, such as \emph{``The author of The French Lieutenant's Woman is John Fowles.''}
+The memory first memorizes 5,186 facts, of which 1,358 then change (\emph{John Fowles} $\rightarrow$ \emph{William Gibson}).
+We test with 1,000 \emph{edited} cases, whose answer path passes through a changed fact, and 2,010 \emph{unedited} cases, whose path does not; paths have two (2,464 cases), three (415) or four (131) hops.
+Claude Haiku 5.5 answers each case's multi-hop questions by asking the memory one sub-question at a time and is told to rely only on the memory's answers (Appendix~\ref{app:prompts}).
+A case is correct if the final answer to any of its three paraphrased questions contains the gold answer or an alias \citep{mquake}.
+We also ask the memory every gold sub-question directly and report this \emph{hop accuracy}.
+
+\note{문단 3: HoH-QA의 구성. 실제 변경의 예(Luka Dumancic) 하나로 시작. 옛 문장을 지우지 못한 저장소라는 무대의 핵심을 이 문단에서 정의한다. 숫자: 달마다 300개(개발 150, 시험 150), 바뀌지 않는 사실 1만 개(유지 평가 1,000), 처음 기억 11,800 문장.}
+\paragraph{HoH-QA.}
+HoH \citep{ouyang2025hoh} pairs Wikipedia revisions with questions about the changed fact.
+From its July--December 2024 changes we keep, for each month, 300 changes that have an old answer, a new answer and the evidence sentence for each (150 for development, 150 for test), dropping spelling-only changes, reverts and questions that do not name their subject (Appendix~\ref{app:hoh}).
+For example, \emph{``Luka Dumančić (born 27 October 1998) is a Croatian football player who plays for Rudeš.''} becomes \emph{``\ldots plays for NK Nafta Lendava.''} in July 2024, and the question is \emph{``Which team does Luka Dumančić play for?''}
+Ten thousand old evidence sentences of other changes serve as facts that do not change.
+The memory first memorizes the 11,800 sentences valid in June 2024 and is then updated once a month with that month's new sentences.
+A text store receives every new sentence but, like most real stores, does not delete the old one; a question retrieves five sentences from it with BM25.
+We report, on test questions, the share answered with the new value in the month the change arrives (\emph{new}), the share answered with the old value only (\emph{old only}), and accuracy on 1,000 unchanged facts (\emph{retention}); an answer is correct if it contains every word of the gold answer.
+
 \subsection{Matching Cost}
 \note{학습 FLOPs와 학습 예시 수를 함께 맞춘다. 사용자가 요구한 원칙(같은 FLOPs, 같은 데이터 양)이다. 계산식은 부록.}
+\note{한 문단: 비교의 규칙. 학습 FLOPs와 예시 수를 둘 다 맞춘다는 것과 왜 둘 다인지(예시 길이가 방법마다 다름).}
+When we compare ways to train the memory, we match both training compute and data.
+Examples differ in length across methods (a reading example with five notes is several times longer than a bare question), so we count training FLOPs per example from its length (Appendix~\ref{app:training}) and report the number of examples beside it; two methods are \emph{matched} when both agree.
+Inference adds little: on HoH-QA a query to the 0.8B memory costs 2\% of a 9B reader's query.
+For differences between two rows we report 95\% confidence intervals from a paired bootstrap over test questions (2,000 resamples).
+
 
 \section{Easy Updates Fail; Retraining Works When One Sentence Holds One Fact}
 \label{sec:mquake}
 \note{3절의 일: 주장 1과 2. 독자가 처음 떠올리는 두 쉬운 길을 먼저 막는다. 그다음 다시 학습(복습과 함께)이 고친다는 것을 짧게 보이고, 그것이 이 무대에서 왜 쉬운지(한 문장에 사실 하나라 질문이 곧 시험 속성을 겨눈다)를 4절로 넘기는 다리로 쓴다.}
+\note{절 머리 문단: 무엇을 견주나(표 2의 행들)를 짧게. 모든 행이 같은 처음 기억 $\theta_0$에서 출발한다는 것, 묻는 모델이 모든 행에 같다는 것.}
+All rows in Table~\ref{tab:mquake} start from the same memory $\theta_0$, which has memorized the 5,186 original facts, and all use the same questioner, so differences between rows come from the memory.
+With $\theta_0$ and no update, the questioner answers 98.1\% of unedited cases (49.4\% with the pretrained model), so answers come from memorized facts, and 2.4\% of edited cases: on the changed hops $\theta_0$ gives the old value 99.4\% of the time.
+
+\begin{table*}[t]
+\centering
+\small
+\begin{tabular}{lrrrrrr}
+\toprule
+& \multicolumn{2}{c}{Multi-hop accuracy} & \multicolumn{2}{c}{Hop accuracy} & \multicolumn{2}{c}{Training cost} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+Memory & Edited & Unedited & Edited & Unedited & FLOPs & Examples \\
+\midrule
+Pretrained, no reading & 5.9 & 49.4 & 13.1 & 39.6 & 0 & 0 \\
+Pretrained, reading & 93.4 & 97.4 & 96.7 & 99.1 & 0 & 0 \\
+Outdated ($\theta_0$), no reading & 2.4 & 98.1 & 18.0 & 98.9 & 0 & 0 \\
+Outdated ($\theta_0$), reading & 58.0 & 98.8 & 77.0 & 99.0 & 0 & 0 \\
+Outdated ($\theta_0$), reading, told to follow notes & \tbdc & \tbdc & \tbdc & \tbdc & 0 & 0 \\
+\midrule
+Merging (MeMo-style), linear $\alpha=0.25$ & 2.4 & 97.8 & 18.1 & 99.0 & 26.3\% & 98,376 \\
+Merging (MeMo-style), linear $\alpha=0.5$ & 5.3 & 95.7 & 24.4 & 97.4 & 26.3\% & 98,376 \\
+Merging (MeMo-style), task arithmetic & \tbdc & \tbdc & \tbdc & \tbdc & 26.3\% & 98,376 \\
+Merging (MeMo-style), TIES & \tbdc & \tbdc & \tbdc & \tbdc & 26.3\% & 98,376 \\
+Merging (MeMo-style), DARE & \tbdc & \tbdc & \tbdc & \tbdc & 26.3\% & 98,376 \\
+Merging with fine-tuned copy, $\alpha=0.25$ & 2.9 & 97.7 & 18.3 & 98.8 & 17.5\% & 65,584 \\
+Merging with fine-tuned copy, $\alpha=0.5$ & 24.3 & 95.7 & 49.3 & 97.5 & 17.5\% & 65,584 \\
+Merging with fine-tuned copy, $\alpha=0.6$--$0.9$ & \tbdc & \tbdc & \tbdc & \tbdc & 17.5\% & 65,584 \\
+\midrule
+Fine-tuning on the changes only & 78.0 & 36.0 & 90.8 & 54.3 & 17.5\% & 65,584 \\
+Continued training, matched & 96.9 & 97.3 & 99.7 & 98.5 & 28.5\% & 131,168 \\
+Changes with replay (Mix-Review) & 97.4 & 97.4 & 99.7 & 98.8 & 28.5\% & 131,168 \\
+Retraining from scratch & 96.8 & 98.0 & 99.8 & 99.2 & 100\% & 374,922 \\
+\bottomrule
+\end{tabular}
+\caption{Updating a memory after 1,358 of its 5,186 facts change (MQuAKE-Remastered, 1,000-edit split). Multi-hop accuracy: Claude Haiku 5.5 answers 1,000 edited and 2,010 unedited cases by querying the memory one hop at a time. Hop accuracy: the memory answers each gold sub-question directly. Reading: the memory reads the five BM25-retrieved sentences of the currently valid facts before answering. Training cost is relative to retraining from scratch. One seed.}
+\label{tab:mquake}
+\end{table*}
+
 \subsection{Merging Does Not Insert New Values}
+\note{문단 1: MeMo의 합치기가 무엇이고 왜 시험하나. MeMo는 새 문서 묶음마다 기억을 따로 학습해 합친다. 그 설정은 서로 겹치지 않는 문서를 더하는 것이고, 여기서는 같은 질문에 두 기억이 다른 답을 낸다. 식 하나.}
+MeMo adds a document collection by training a separate memory on it and merging the memories \citep{memo}.
+That setting adds disjoint documents; here the two memories disagree on the same questions.
+We train the pretrained model on the changed facts alone with the memorization recipe and combine its weights $\theta_E$ with $\theta_0$, by linear interpolation $(1-\alpha)\theta_0 + \alpha\theta_E$ and, on the task vectors $\theta_0-\theta_{\mathrm{pre}}$ and $\theta_E-\theta_{\mathrm{pre}}$, by task arithmetic \citep{ilharco2023taskarith}, TIES \citep{yadav2023ties} and DARE \citep{yu2024dare}.
+We also interpolate $\theta_0$ with a copy of itself fine-tuned on the changes, the variant studied for lifelong editing \citep{wikibigedit}.
+
+\note{문단 2: 결과. 합친 기억은 옛 값을 지킨다(바뀐 단계 87.4\%가 옛 값). 미세조정 복사본과의 보간은 한쪽 오류를 다른 쪽 오류로 바꾼다. 새 합치기 방법들의 숫자는 실험 21이 나오면 넣는다. 원인을 모른다고 밝힌다.}
+Merging keeps the old values.
+At $\alpha=0.5$ the merged memory gives the old value on 87.4\% of the changed hops and the new value on 9.0\%, and the questioner answers 5.3\% of the edited cases.
+\tbd{task arithmetic, TIES, DARE의 결과 문장 (실험 21-나).}
+Interpolating with a fine-tuned copy instead trades one error for the other: as $\alpha$ grows from 0.25 to 0.5, edited accuracy rises from 2.9\% to 24.3\% and unedited accuracy falls from 97.7\% to 95.7\%, and fine-tuning alone ($\alpha=1$) reaches 78.0\% and 36.0\%.
+\tbd{$\alpha$ 0.6--0.9 결과 문장.}
+We have not identified why the old answer survives averaging; for this setting, merging is not a way to change memorized values.
+
 \subsection{An Outdated Memory Overrides What It Reads}
+\note{문단 1: 읽기는 가장 싼 갱신이고 학습 전 모델에게는 잘 된다(93.4\%). 같은 문장을 고치지 않은 기억이 읽으면 58.0\%. 검색은 기억과 무관해 두 기억이 같은 문장을 읽는다는 점을 짚어 원인을 좁힌다. 예 하나.}
+Reading the currently valid facts is the cheapest update and works for a memory that has memorized nothing: with the pretrained model reading five retrieved sentences, the questioner answers 93.4\% of the edited cases.
+With the outdated memory reading the same five sentences, it answers 58.0\% (difference $-35.4$, 95\% CI $[-38.8, -32.2]$).
+Retrieval does not depend on the memory, so both read identical notes, and the new fact is almost always among them: the pretrained model gives the new value on 96.1\% of the changed hops after reading them.
+The outdated memory gives the new value on 72.4\% and the memorized old value on 19.8\%.
+Asked \emph{``Which company is C-130J Super Hercules produced by?''} with a note saying Rolls-Royce, it answers Lockheed Martin.
+One wrong hop derails a chain, so a 19.8\% error on the changed hops costs 35 points on multi-hop questions.
+
+\note{문단 2: 반문 막기. 지시문이 어긋날 때 무엇을 할지 말하지 않았고, 처음 기억은 메모와 기억이 어긋나는 예를 본 적이 없다. 그래서 ``메모를 따르라''는 지시를 넣고 다시 쟀다(실험 21-가). 결과가 나오면 숫자를 넣고, 판정 기준에 따라 주장의 범위를 정한다. HoH에서 같은 현상(Mix-review 기억이 옛 문장이 섞인 메모를 읽으면 새 답이 55\%에서 45\%로)도 한 문장.}
+The memory's prompt did not say what to do when notes contradict what it remembers, and during memorization its notes always agreed with the memorized value.
+\tbd{``메모를 따르라'' 지시를 넣은 결과 문장 (실험 21-가).}
+The effect is not specific to counterfactual edits: on HoH-QA, a memory updated with replay answers 55\% of changed facts with the new value on its own and 45\% after reading five retrieved notes that contain both the old and the new sentence, giving the old value on 37\% (development questions, \S\ref{sec:hoh}).
+Memorized facts therefore help when current and hurt when outdated, and retrieval does not remove the need to correct the weights.
+
 \subsection{Retraining with Replay Repairs the Memory}
+\note{문단 1: 다시 학습하면 고쳐진다. 바뀐 사실만 학습하면 나머지를 잊고(36.0\%), 복습을 섞으면(Mix-Review) 둘 다 97.4\%로 처음부터 다시 외운 것과 같고 FLOPs는 28.5\%. FLOPs와 데이터를 맞춘 이어서 학습도 같다. 이것은 새 방법이 아니라 다음 절로 가는 조건이라는 것을 분명히 한다.}
+Training the memory on the changes works if unchanged facts are trained alongside.
+Fine-tuning on the changed facts alone learns them (78.0\% of edited cases) but loses most of the rest (36.0\% of unedited cases).
+Mixing the changes with replayed questions about unchanged facts, the Mix-Review recipe \citep{he2021mixreview}, brings both to 97.4\%, against 96.8\% and 98.0\% for retraining from scratch, at 28.5\% of its FLOPs.
+Continued training on a uniform sample of all current facts, matched in FLOPs and in the number of examples of each kind, does as well (96.9\% and 97.3\%; difference on edited cases $+0.5$, 95\% CI $[-0.5, +1.5]$), so what matters is that changed and unchanged facts are trained together, not that the changes are singled out.
+These are known continual-learning recipes \citep{rolnick2019replay,jang2022temporalwiki}, and we do not propose a new one.
+
+\note{문단 2: 다리. 왜 여기서는 다시 학습이 쉬웠나. 문장 하나에 사실이 하나라서, 문장마다 만든 학습 질문이 모두 그 사실의 값을 묻는다. 즉 학습 질문이 시험이 물을 속성을 저절로 겨눈다. 실제 문서는 그렇지 않다(HoH 문장 하나에 속성 약 5개). 다음 절이 그 경우를 본다.}
+Retraining is easy here for a reason that does not carry over to real documents.
+Each MQuAKE fact is a sentence with a single value, so every question the generator writes about it asks for that value, and the training questions target exactly the attribute the test will ask about.
+A Wikipedia sentence states several facts, and the generator must guess which one will be asked; \S\ref{sec:hoh} measures what happens then.
+
 
 \section{Real Changes: The Memory Helps Only If It Was Asked the Right Questions}
 \label{sec:hoh}
