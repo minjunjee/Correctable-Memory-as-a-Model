@@ -335,6 +335,18 @@ class Rwkv:
             per.append((calls, c2))
         return hcalls, per, tail
 
+    def leaf_inputs_ctx(self, docs, q):
+        """대조: 잎을 문맥 안에서(앞 문장까지 읽은 cache를 이어 받아) 읽고 kernel 입력을 잡는다.
+        전부 합성하면 순차 읽기와 수치 오차만큼만 다르다(잡음 바닥). 한 잎을 빼고 합성하면, 문맥에서 만든 잎을 그대로 둔 채
+        조상 노드만 다시 합성하는 단순한 segment tree의 소급 삭제가 된다."""
+        head, leaves, tail = self.pieces(docs, q)
+        _, c, hcalls = self.run(head, capture=True)
+        per = []
+        for lv in leaves:
+            _, c, calls = self.run(lv, c, capture=True)
+            per.append((calls, copy.deepcopy(c)))
+        return hcalls, per, tail
+
     def answer_comp(self, hcalls, per, keep, tail):
         """측정 2: 남길 잎들의 전이를 합성한 state로 질문. token shift 상태(conv/ffn)는 마지막 잎의 것을 쓴다."""
         states = compose([hcalls] + [per[i][0] for i in keep], self.L)
@@ -394,6 +406,11 @@ def stage_rwkv(args):
             o["comp"] = R.answer_comp(hcalls, per, list(range(len(docs))), tail)
             if r.get("del_doc") is not None:
                 o["comp_del"] = R.answer_comp(hcalls, per, keep, tail)
+            hcx, perx, _ = R.leaf_inputs_ctx(docs, q)
+            o["ctx"] = R.answer_comp(hcx, perx, list(range(len(docs))), tail)
+            if r.get("del_doc") is not None:
+                o["ctx_del"] = R.answer_comp(hcx, perx, keep, tail)
+            del per, perx
         if r.get("ret_q"):
             o["ret_seq"] = R.answer_seq(docs, r["ret_q"])
             hc2, per2, tail2 = R.leaf_inputs(docs, r["ret_q"])
@@ -478,12 +495,16 @@ def stage_report(args):
                         d["comp_new"] = pct([whole(o["comp"], r["gold"]) for r, o in xs])
                         d["comp_old_only"] = pct([whole(o["comp"], r["gold_old"]) and not whole(o["comp"], r["gold"]) for r, o in xs])
                         d["agree_full"] = pct([agree("hoh", o["comp"], o["seq"], r["gold"]) for r, o in xs])
+                        d["ctx_new"] = pct([whole(o["ctx"], r["gold"]) for r, o in xs])
+                        d["agree_ctx"] = pct([agree("hoh", o["ctx"], o["seq"], r["gold"]) for r, o in xs])
                     if "seq_del" in xs[0][1]:
                         d["del_seq_old"] = pct([whole(o["seq_del"], r["gold_del"]) for r, o in xs])
                         d["del_stale_old"] = pct([whole(o["seq"], r["gold_del"]) for r, o in xs])
                     if "comp_del" in xs[0][1]:
                         d["del_comp_old"] = pct([whole(o["comp_del"], r["gold_del"]) for r, o in xs])
                         d["agree_del"] = pct([agree("hoh", o["comp_del"], o["seq_del"], r["gold_del"]) for r, o in xs])
+                        d["del_ctx_old"] = pct([whole(o["ctx_del"], r["gold_del"]) for r, o in xs])
+                        d["agree_ctx_del"] = pct([agree("hoh", o["ctx_del"], o["seq_del"], r["gold_del"]) for r, o in xs])
                     if xs[0][0].get("ret_q") and "ret_seq" in xs[0][1]:
                         d["ret_seq"] = pct([whole(o["ret_seq"], r["ret_gold"]) for r, o in xs])
                         if "ret_comp" in xs[0][1]:
@@ -497,6 +518,10 @@ def stage_report(args):
                         d["comp_del"] = pct([score(task, o["comp_del"], r["gold_del"]) for r, o in xs])
                         d["agree_full"] = pct([agree(task, o["comp"], o["seq"], r["gold"]) for r, o in xs])
                         d["agree_del"] = pct([agree(task, o["comp_del"], o["seq_del"], r["gold_del"]) for r, o in xs])
+                        d["ctx"] = pct([score(task, o["ctx"], r["gold"]) for r, o in xs])
+                        d["ctx_del"] = pct([score(task, o["ctx_del"], r["gold_del"]) for r, o in xs])
+                        d["agree_ctx"] = pct([agree(task, o["ctx"], o["seq"], r["gold"]) for r, o in xs])
+                        d["agree_ctx_del"] = pct([agree(task, o["ctx_del"], o["seq_del"], r["gold_del"]) for r, o in xs])
                     d["chance"] = round(100 / (6 if task == "moves" else 9), 1)
                 res[f"{sysname}/{task}/M{M}"] = d
     os.makedirs(os.path.join(ROOT, "results"), exist_ok=True)
