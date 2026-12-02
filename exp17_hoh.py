@@ -165,7 +165,7 @@ def stage_genqa(args):
         for s in range(0, len(todo), 960):   # 960개마다 진행을 찍는다
             part = todo[s:s + 960]
             if args.unaware:
-                outs = gen_batches(tok, model, [qa_prompt_unaware(tok, t) for t in part], 400, sample=attempt > 0)
+                outs = gen_batches(tok, model, [qa_prompt_unaware(tok, t, args.nq) for t in part], 400 if args.nq <= 6 else 800, sample=attempt > 0)
             else:
                 outs = gen_batches(tok, model, [qa_prompt_known(tok, t, items[t][0]) for t in part], 220, sample=attempt > 0)
             for t, o in zip(part, outs):
@@ -179,7 +179,7 @@ def stage_genqa(args):
                     pairs = [(q, aa) for q, aa in pairs if q and aa and len(aa) <= 60 and whole(t, aa) and not whole(q, aa) and jacc(q, tq) < 0.7]
                     pairs = list(dict((q, aa) for q, aa in pairs).items())
                     if len(pairs) >= 3:
-                        qa[t] = {"text": t, "a": pairs[0][1], "qs": [q for q, _ in pairs[:6]], "amap": dict(pairs[:6])}
+                        qa[t] = {"text": t, "a": pairs[0][1], "qs": [q for q, _ in pairs[:args.nq]], "amap": dict(pairs[:args.nq])}
                     continue
                 try:
                     qs = json.loads(o[x:y + 1])["qs"]
@@ -212,7 +212,7 @@ def stage_genqa_diff(args):
     from exp2_sleep import GEN, load
     from exp16_evolving import gen_batches, qa_prompt_known
     facts = jl(os.path.join(RUN, "facts.jsonl"))
-    base = {r["text"]: r for r in jl(os.path.join(ROOT, "runs", "exp17u", "qa.jsonl"))}
+    base = {r["text"]: r for r in jl(os.path.join(ROOT, "runs", os.environ.get("EXP17_QA_BASE", "exp17u"), "qa.jsonl"))}
     items = [(f["ev"], sp, f["q"]) for f in facts if f["kind"] == "update" for sp in diff_spans(f["ev_old"], f["ev"])]
     tok, model = load(GEN)
     model.eval()
@@ -794,7 +794,8 @@ if __name__ == "__main__":
     ap.add_argument("--read_splits", default="dev,test")
     ap.add_argument("--qx_pfx", default=None)
     ap.add_argument("--resample", action="store_true")
-    ap.add_argument("--unaware", action="store_true")   # v3.18: genqa에서 정답을 알려 주지 않는다
+    ap.add_argument("--unaware", action="store_true")
+    ap.add_argument("--nq", type=int, default=6)   # v3.21: 정답 없는 질문을 문장마다 몇 개 만들지   # v3.18: genqa에서 정답을 알려 주지 않는다
     ap.add_argument("--retriever", default="bm25", choices=["bm25", "dense"])   # v3.14   # v3.13: prep에서 겹치지 않는 새 바뀐 사실 표본   # v3.12: 검색어에 덧붙일 기억 예측의 이름 (예: ft_s0.5_m6_readappend)   # read 단계에서 잴 묶음. 로그에는 dev 값만 찍는다
     ap.add_argument("--name", default="")
     ap.add_argument("--shard", type=int, default=0)
