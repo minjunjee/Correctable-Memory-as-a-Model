@@ -65,6 +65,17 @@
    "old": 87.4
   }
  },
+ "merge_ta": {
+  "multihop_edited": 5.0,
+  "multihop_unedited": 88.5,
+  "hop_edited": 22.1,
+  "hop_unedited": 89.6,
+  "changed_hops": {
+   "n": 1986,
+   "new": 7.2,
+   "old": 86.1
+  }
+ },
  "mergeft_a0.25": {
   "multihop_edited": 2.9,
   "multihop_unedited": 97.7,
