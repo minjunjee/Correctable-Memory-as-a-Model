@@ -13,7 +13,7 @@ plt.rcParams.update({"font.family": "serif", "font.serif": ["TeX Gyre Termes", "
                      "axes.edgecolor": INK2, "axes.labelcolor": INK, "xtick.color": INK2, "ytick.color": INK2})
 fig, ax = plt.subplots(figsize=(3.15, 2.15))
 ks = [0, 1, 2, 4, 6]
-for pfx, col, mk, lab in [("", BLUE, "o", "0.8B memory"), ("m2b_", AQUA, "s", "2B memory")]:
+for pfx, col, mk, lab in [("", BLUE, "o", "0.8B memory (2 seeds)"), ("m2b_", AQUA, "s", "2B memory (1 seed)")]:
     pts = [(k, R[f"{pfx}k{k}"]["test_q_acc"]) for k in ks if f"{pfx}k{k}" in R and R[f"{pfx}k{k}"].get("test_q_acc") is not None]
     if not pts:
         continue
@@ -23,7 +23,7 @@ for pfx, col, mk, lab in [("", BLUE, "o", "0.8B memory"), ("m2b_", AQUA, "s", "2
     rep = R.get(f"{pfx}rep6", {}).get("test_q_acc")
     if rep is not None:
         ax.plot([6], [rep], marker="D" if not pfx else "^", ms=5, color=ORANGE if not pfx else AQUA, mfc="white" if pfx else ORANGE, mec=ORANGE if not pfx else AQUA, mew=1.2, ls="none", zorder=4,
-                label="one question, repeated 6x" + (" (2B)" if pfx else ""))
+                label="one question repeated 6x" + (", 2B" if pfx else ", 0.8B"))
         ax.annotate(f"{rep:.1f}", (6, rep), xytext=(4, 0), textcoords="offset points", fontsize=7.5, color=INK2, va="center")
 ax.set_xticks(ks)
 ax.set_xlabel("questions aimed at the asked attribute (of 6)", fontsize=8)

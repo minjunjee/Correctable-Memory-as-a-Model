@@ -395,7 +395,7 @@ Targeted questions are slightly longer, so $k=6$ costs 13\% more training FLOPs 
 Paraphrases close to the test question help: within every condition, accuracy rises with the largest word overlap between the test question and a training question.
 But the effect of $k$ is not only the chance that one paraphrase lands near the test question.
 On the 434 sentences whose six targeted paraphrases all overlap the test question by less than 0.4 (Jaccard), accuracy still rises from 25.0\% ($k=1$) to 38.9\%, 49.9\% and 54.5\% ($k=6$), while repeating one question six times gives 35.7\%; thresholds of 0.3 and 0.5 give the same pattern (Appendix~\ref{app:more}).
-\tbd{의미 유사도(embedding)로 같은 대조를 한 결과 문장.}
+Embedding similarity (Qwen3-Embedding-4B) gives the same picture: among the 313 sentences where the paraphrase used by $k=1$ and by the repeated question is also the one closest to the test question, so that the nearest training question is identical in all three conditions, accuracy is 56.1\% for $k=1$, 72.7\% for the repeated question and 81.0\% for $k=6$.
 
 \note{문단 3: 4절과 잇기. 곡선을 겨누지 않은 질문에서 실제로 나타난 k의 분포에 걸어 적분한 예측(40.1, 51.1, 약 78) 대 실제(33--36, 41--47, 72). 순서는 같고 실제가 5 \textasciitilde{} 10점 낮다.}
 The curve also orders what the memories of \S\ref{sec:hoh} know.
