@@ -937,6 +937,7 @@ def v35_card():
                  f'<td class="n">{cell(o8)} {ch("0.8B")}</td><td class="n">{cell(n7)} {ch("날짜없음")}</td><td class="n">{cell(j_)} {ch("J")}</td><td class="n">{cell(l_)} {ch("L")}</td><td class="n">{cell(jf)} {ch("J_거른저장소")}</td></tr>')
     out += f"""<div class="card"><h2>같은 판정을 다른 조건에서: 다른 사실 표본, 다른 처음 기억, 정답을 모르고 만든 학습 질문</h2>
       <div class="sub">값은 시험용 들어온 달의 새 답 / 유지(seed 3개). 판정 기준은 각 실험을 돌리기 전에 적었다(docs/exp17-hoh.md의 v3.13, v3.16, v3.18). 후보 L은 원래 표본의 시험용 오류 분석을 보고 만들었으므로, L의 처음 보는 자료 판정은 아래 세 줄이다. 학습 FLOPs는 모든 기억 행이 같은 예산(배수 0.5)이다</div>
+      {(lambda M: f'<p class="note">{chip("no")} <b>v3.20 후보 M</b> (v3.19의 현실적 기억 + 확신 문턱 0.9, 문턱은 개발용에서 고름): 날짜 없는 저장소에서 새 답 {M["M"]["new"]}% / 유지 {M["M"]["ret"]}%. 9B + 읽기보다 새 답 {M["차이"]["9B 읽기"]["new"][0]:+} (구간 {M["차이"]["9B 읽기"]["new"][1]:+} ~ {M["차이"]["9B 읽기"]["new"][2]:+}), 유지 {M["차이"]["9B 읽기"]["ret"][0]:+}로 유지 기준(-1점 안)을 0.3점 넘겨 탈락. 다음: 정답 없는 질문을 문장마다 12개로 늘린 처음 기억(v3.21, 16:30 무렵)</p>' if M else "")(J(os.path.join(ROOT, "runs", "exp17d", "v320_summary.json")))}
       <div class="tw"><table class="rt"><thead><tr><th>조건</th><th>{tag("(paper) 9B + 읽기")}</th><th>{tag("(paper) 9B + 거른 저장소 날짜")}</th><th>{tag("(ours) 규칙 + 0.8B 읽기")}</th><th>{tag("(ours) 규칙 + 9B 읽기, 날짜 없음 (v3.7)")}</th><th>{tag("(ours) 후보 J")}</th><th>{tag("(ours) 후보 L")}</th><th>{tag("(ours) 거른 저장소 위의 J")}</th></tr></thead><tbody>{rows}</tbody></table></div></div>"""
     rt = J(os.path.join(RUN17, "train_retrain.json"))
     if rt:
