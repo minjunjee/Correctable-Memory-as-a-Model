@@ -59,6 +59,43 @@ With about five queryable facts per sentence, not knowing what will be asked mul
 
 \section{Introduction}
 \note{1절의 일: 독자를 ``작은 LM을 기억으로 쓰면 편하지만, 사실이 바뀌면?''이라는 질문 앞에 세우고, 네 주장을 순서대로 미리 보여 준다. 문단: (1) 구도가 왜 매력적인가(검색 없이 한 번의 질의, MeMo 숫자). (2) 사실은 바뀐다, 구체적인 예 하나(HoH의 Luka Dumancic, Rudes → NK Nafta Lendava). (3) 떠오르는 해법 셋(합치기, 새 문서를 읽히기, 다시 학습)과 우리가 각각에서 본 것. (4) 다시 학습해도 남는 문제: 무엇을 물을지 모르면 효과가 사라진다, 그리고 그 원인. (5) 기여 목록.}
+\note{문단 1: 구도가 왜 매력적인가. 검색 대신 작은 LM을 문서로 만든 질문으로 학습시키고 큰 LLM이 묻는다. MeMo의 숫자 하나(14B 기억이 MuSiQue 48.30, HippoRAG2 42.17). 비슷한 흐름 둘(WikiDYK, PRAG)을 한 구절로.}
+Retrieval-augmented generation keeps knowledge in text and reads it at question time.
+Memory-as-a-model systems instead fine-tune a small language model on questions generated from a document collection and let a frozen LLM query it as a tool \citep{memo}.
+The memory answers from its weights, so the LLM never reads long retrieved passages; with a 14B memory and Qwen2.5-32B as the querying LLM, MeMo reports 48.3\% on MuSiQue against 42.2\% for HippoRAG2 \citep{memo,gutierrez2025hipporag2}.
+Related systems store knowledge in small modular models \citep{wikidyk2026} or in per-document parameters \citep{su2025parametricrag}.
+
+\note{문단 2: 사실은 바뀐다. 실제 예 하나(HoH). 기억은 바뀐 값을 배우면서 다른 것을 잃지 말아야 하고, 문서 저장소에는 옛 판이 대개 남는다. 질문을 한 문장으로.}
+Facts change.
+In July 2024, the Wikipedia sentence \emph{``Luka Dumančić \ldots\ plays for Rudeš''} became \emph{``\ldots\ plays for NK Nafta Lendava.''}
+A memory that has learned the first version must start answering the second without losing what did not change, while the document store it was built from often still holds the old sentence.
+We ask whether a memory model can be kept correct as facts change, and at what cost.
+
+\note{문단 3: 떠오르는 세 길과 MQuAKE에서 본 것. 합치기(MeMo가 문서를 더하는 방식)는 새 값을 못 넣는다. 고치지 않은 기억에게 새 문서를 읽히면 옛 값을 말한다. 복습과 함께 다시 학습하면 고쳐진다. 각각 숫자 하나.}
+Three updates come to mind, and we test each on MQuAKE-Remastered \citep{mquake_remastered}, where a 0.8B memory has memorized 5,186 facts before 1,358 of them change.
+Merging a model trained on the changes into the memory, the way MeMo adds documents, leaves the questioning LLM at 2.4--5.3\% on questions whose answer changed.
+Letting the outdated memory read the new facts helps less than one would hope: it still gives the old value on 19.8\% of the changed hops, and the LLM answers 58.0\% of the changed questions, against 93.4\% when the pretrained model reads the same text.
+Training on the changes together with replayed unchanged facts repairs the memory (97.4\%) at 28.5\% of the cost of retraining, as known continual-learning recipes predict \citep{he2021mixreview,jang2022temporalwiki}.
+
+\note{문단 4: 다시 학습해도 남는 문제. MQuAKE의 문장은 사실 하나라 학습 질문이 시험 속성을 저절로 겨눈다. 실제 변경(HoH-QA)에서는 겨눈 질문일 때만 이득(47.1 → 72.7), 아니면 최선 52.7. 과거 질문을 참고해도 안 열린다. 통제 실험의 숫자. 비용 한 문장.}
+Retraining works there because every MQuAKE sentence states a single fact, so every training question asks for the value that the test will ask about.
+On real Wikipedia changes from HoH \citep{ouyang2025hoh}, sentences state several facts.
+A monthly-updated memory lifts a 9B reader of an outdated store from 47.1\% to 72.7\% correct answers about changed facts, but only when its training questions were written knowing which attribute would be asked.
+Written without that knowledge, the best memory that does not hurt other facts reaches 52.7\%, and showing the question generator past questions about other documents does not tell it which attribute matters.
+A controlled experiment explains why.
+At a fixed budget of six training questions per sentence, accuracy on an unseen question rises from 9.0\% to 78.2\% as the number of distinct paraphrases aimed at the asked attribute goes from zero to six, while repeating one aimed question six times gives 59.5\%; the trained questions themselves are always answered.
+A sentence offers about five facts, so a memory that must prepare for all of them needs several times more questions than one that knows what will be asked.
+
+\note{문단 5: 기여 목록. 넷. 방법을 내세우지 않는다는 것과, 모든 비교를 같은 FLOPs와 데이터 양에서, 판정 기준을 결과 전에 적고, 실패한 시도를 모두 보고했다는 방법론적 약속.}
+Our contributions are:
+\begin{itemize}
+\setlength\itemsep{0pt}
+\item We show that the two cheapest ways to update a memory model fail: weight merging does not insert changed values, and an outdated memory overrides retrieved new facts (\S\ref{sec:mquake}).
+\item On real Wikipedia changes, we show that a corrected memory restores a reader of an outdated store only when its training questions target the attribute that will be asked, and that more questions, a larger memory or past questions do not close the gap (\S\ref{sec:hoh}).
+\item With a controlled experiment at fixed training size, we trace the gap to the number of distinct paraphrases that reach the asked attribute, and translate it into the cost of not knowing the questions (\S\ref{sec:why}).
+\item All comparisons match training FLOPs and data; we wrote every success criterion before seeing test results and report every configuration we tried, including those that failed.
+\end{itemize}
+
 
 \section{Setting}
 \label{sec:setting}
@@ -187,7 +224,9 @@ At $\alpha=0.5$ the merged memory gives the old value on 87.4\% of the changed h
 \tbd{task arithmetic, TIES, DARE의 결과 문장 (실험 21-나).}
 Interpolating with a fine-tuned copy instead trades one error for the other: as $\alpha$ grows from 0.25 to 0.5, edited accuracy rises from 2.9\% to 24.3\% and unedited accuracy falls from 97.7\% to 95.7\%, and fine-tuning alone ($\alpha=1$) reaches 78.0\% and 36.0\%.
 \tbd{$\alpha$ 0.6--0.9 결과 문장.}
-We have not identified why the old answer survives averaging; for this setting, merging is not a way to change memorized values.
+We have not identified why the old answer survives averaging.
+Merging fares better in lifelong editing: in WikiBigEdit, interpolating with a weight of 0.25 after every batch of edits, and training the next batch from the merged weights, raises accuracy on the edit questions from 49.9\% to 67.4\% for Llama-2-7B \citep{wikibigedit}.
+That procedure merges repeatedly and evaluates the questions it trained on, whereas we merge once, as MeMo adds a collection, and ask unseen sub-questions; in this setting, merging is not a way to change memorized values.
 
 \subsection{An Outdated Memory Overrides What It Reads}
 \note{문단 1: 읽기는 가장 싼 갱신이고 학습 전 모델에게는 잘 된다(93.4\%). 같은 문장을 고치지 않은 기억이 읽으면 58.0\%. 검색은 기억과 무관해 두 기억이 같은 문장을 읽는다는 점을 짚어 원인을 좁힌다. 예 하나.}
