@@ -534,6 +534,24 @@
    "sec": 847,
    "alpha": 0.5
   },
+  "merge_dare": {
+   "mode": "merge_dare",
+   "examples": 98376,
+   "sec": 847,
+   "src": "editonly"
+  },
+  "merge_ta": {
+   "mode": "merge_ta",
+   "examples": 98376,
+   "sec": 847,
+   "src": "editonly"
+  },
+  "merge_ties": {
+   "mode": "merge_ties",
+   "examples": 98376,
+   "sec": 847,
+   "src": "editonly"
+  },
   "mergeft_a0.25": {
    "mode": "mergeft_a0.25",
    "examples": 65584,
@@ -546,6 +564,30 @@
    "examples": 65584,
    "sec": 593,
    "alpha": 0.5,
+   "src": "ft"
+  },
+  "mergeft_a0.6": {
+   "mode": "mergeft_a0.6",
+   "examples": 65584,
+   "sec": 593,
+   "src": "ft"
+  },
+  "mergeft_a0.7": {
+   "mode": "mergeft_a0.7",
+   "examples": 65584,
+   "sec": 593,
+   "src": "ft"
+  },
+  "mergeft_a0.8": {
+   "mode": "mergeft_a0.8",
+   "examples": 65584,
+   "sec": 593,
+   "src": "ft"
+  },
+  "mergeft_a0.9": {
+   "mode": "mergeft_a0.9",
+   "examples": 65584,
+   "sec": 593,
    "src": "ft"
   },
   "ours": {
