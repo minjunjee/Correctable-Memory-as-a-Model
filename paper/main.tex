@@ -42,16 +42,14 @@
 \begin{document}
 \maketitle
 
-\note{[1단계, 12월 3일 03:36 KST] 예전 초안(Mix-review로 고치는 비용 비교)을 버리고 네 주장으로 새로 쓴다. abstract가 논문 전체의 약속이고, 본문은 이 약속을 하나씩 받친다. 순서: (1) 구도 한 문장: 작은 LM을 질문으로 학습시켜 기억으로 쓰고 큰 LLM이 묻는다(MeMo). (2) 질문 한 문장: 사실이 바뀌면 이 기억을 맞게 유지할 수 있나. (3) 안 되는 쉬운 길 둘(주장 1, 2): 합치기는 새 값을 넣지 못하고, 고치지 않은 기억은 새 문서를 읽어도 옛 값을 말한다. 다시 학습하면 고쳐진다는 것은 한 구절로만 쓴다(이 논문의 새 주장이 아니라 다음 문장으로 가는 다리). (4) 핵심 관찰(주장 3): 실제 변경에서 고친 기억이 큰 LLM을 돕는 것은 학습 질문이 물을 속성을 겨눌 때뿐이다. 반문 셋(질문을 늘리면, 모델을 키우면, 과거 질문을 참고하면)을 같은 문장에서 막는다. (5) 원인(주장 4): 통제 실험의 숫자 두 개. (6) 함의: 속성 수 곱하기 말바꿈 수만큼 질문이 필요하다. ACL 규정은 200단어 이하다.}
+\note{[1단계 12월 3일 03:36 KST, 윤문 2에서 리뷰 06의 후보를 바탕으로 다시 씀: 오라클, 근거 확인, 날짜 필터를 밝힘] 예전 초안(Mix-review로 고치는 비용 비교)을 버리고 네 주장으로 새로 쓴다. abstract가 논문 전체의 약속이고, 본문은 이 약속을 하나씩 받친다. 순서: (1) 구도 한 문장: 작은 LM을 질문으로 학습시켜 기억으로 쓰고 큰 LLM이 묻는다(MeMo). (2) 질문 한 문장: 사실이 바뀌면 이 기억을 맞게 유지할 수 있나. (3) 안 되는 쉬운 길 둘(주장 1, 2): 합치기는 새 값을 넣지 못하고, 고치지 않은 기억은 새 문서를 읽어도 옛 값을 말한다. 다시 학습하면 고쳐진다는 것은 한 구절로만 쓴다(이 논문의 새 주장이 아니라 다음 문장으로 가는 다리). (4) 핵심 관찰(주장 3): 실제 변경에서 고친 기억이 큰 LLM을 돕는 것은 학습 질문이 물을 속성을 겨눌 때뿐이다. 반문 셋(질문을 늘리면, 모델을 키우면, 과거 질문을 참고하면)을 같은 문장에서 막는다. (5) 원인(주장 4): 통제 실험의 숫자 두 개. (6) 함의: 속성 수 곱하기 말바꿈 수만큼 질문이 필요하다. ACL 규정은 200단어 이하다.}
 
 \begin{abstract}
-Memory-as-a-Model systems fine-tune a small language model on questions generated from documents, and a frozen LLM queries it instead of retrieving text.
-We ask whether such a memory can stay correct as facts change.
-On MQuAKE-Remastered, merging in a model trained on the changed facts, as MeMo adds documents, leaves edited answers at 2.4--5.3\%, and an outdated memory answers 58.0\% of edited cases even when it reads the new facts, against 93.4\% for the untrained model.
-Continued training with replay repairs the memory (97.4\%) when, as there, each sentence states one fact.
-On real Wikipedia changes (HoH-QA), where sentences state several facts, a corrected 0.8B memory lifts a 9B reader of an outdated store from 47.1\% to 72.7\% if its training questions target the attribute that will be asked, but to at most 52.7\% without harming other facts if they do not.
-A controlled experiment explains why: at fixed training size, accuracy on unseen questions rises from 9.0\% to 78.2\% as distinct paraphrases aimed at the asked attribute go from zero to six, while one question repeated six times reaches 59.5\%.
-With about five queryable facts per sentence, not knowing what will be asked multiplies the questions a memory needs.
+Memory-as-a-model systems such as MeMo fine-tune a small language model on questions generated from documents, and a larger LLM queries it instead of retrieving text.
+We ask whether such a memory can be kept correct as facts change.
+On MQuAKE-Remastered, merging in a model trained on the changes leaves multi-hop accuracy on edited cases at 2.4--5.3\%, and an outdated 0.8B memory that reads the new facts supports 58.0\% (53.1\% when told to follow its notes), against 93.4\% before memorization; retraining with replay restores 97.4\%.
+On real Wikipedia changes (HoH-QA), an updated memory whose answers are checked against retrieved notes raises a 9B reader's new-value accuracy on an outdated store from 47.1\% to 72.7\%, but only when its training questions were written from the test answer, an oracle; without it, the best configuration that keeps unchanged facts within one point reaches 52.7\%, below the 76.6\% of filtering the store by date.
+A controlled experiment points to the cause: at fixed training size, accuracy on held-out questions about an attribute rises from 9.0\% to 78.2\% as distinct paraphrases aimed at it go from zero to six, against 59.5\% for one question repeated six times.
 \end{abstract}
 
 % ================================================================ 뼈대 (2단계)
@@ -93,10 +91,10 @@ The effect holds among sentences whose paraphrases share little wording with the
 Our contributions are:
 \begin{itemize}
 \setlength\itemsep{0pt}
-\item We measure two cheap updates of a memory model and find that neither works: merging, as used to add collections, does not insert changed values, and an outdated memory often keeps its old value while reading the new one, as knowledge-conflict studies found for readers (\S\ref{sec:mquake}).
-\item On real Wikipedia changes, we show that an updated memory helps a reader of an outdated store mainly when its training questions target the attribute that will be asked, and that more questions, change-span targeting and confidence thresholds recover little of the gap (\S\ref{sec:hoh}).
-\item With a controlled experiment at fixed training size, we relate the gap to the number of distinct paraphrases that reach the asked attribute, a known requirement for extracting facts that becomes a budget problem when the asked attribute is unknown (\S\ref{sec:why}).
-\item We match training FLOPs and data when comparing training methods, wrote success criteria before running each comparison (exceptions are marked), and list every configuration we evaluated (Appendices~\ref{app:hoh}--\ref{app:more}).
+\item Merging, as used to add collections, does not insert changed values, and an outdated memory often keeps its old value while reading the new one (\S\ref{sec:mquake}).
+\item On real changes, an updated memory helps a reader of an outdated store mainly when its training questions target the attribute that will be asked (\S\ref{sec:hoh}).
+\item A controlled experiment relates the gap to the number of distinct paraphrases that reach the asked attribute (\S\ref{sec:why}).
+\item We match training FLOPs and data between training methods, wrote criteria before each comparison (exceptions marked), and list every configuration we evaluated (Appendices~\ref{app:hoh}, \ref{app:more}).
 \end{itemize}
 
 \section{Setting}
@@ -116,7 +114,6 @@ The notes in reading examples never contradict the memorized value.
 The loss covers only the answer tokens, except for plain text.
 We keep reading examples because a memory trained on closed-book examples alone lost the ability to use notes (Appendix~\ref{app:dropped}).
 Memorizing a collection takes six epochs of full fine-tuning (AdamW, learning rate $2\times10^{-5}$, batch size 16).
-MeMo trains 1B--14B memories on 665k generated pairs for 1,000 MuSiQue questions; our memory is smaller so that every comparison can be repeated with matched training cost.
 
 \subsection{Two Testbeds}
 \note{문단 1: 무대 둘과 표 1. 두 무대는 여러 가지가 다르다는 것을 인정하고, 결론에 쓰는 차이(학습 질문이 시험 속성을 저절로 겨누는가)를 짚는다.}
@@ -202,9 +199,7 @@ Merging (MeMo-style), DARE & \tbdc & \tbdc & 16.7 & 35.0 & 26.3\% & 98,376 \\
 \midrule
 Fine-tuning on the changes, then interpolating: $\alpha=0.25$ & 2.9 & 97.7 & 18.3 & 98.8 & 17.5\% & 65,584 \\
 \quad $\alpha=0.5$ & 24.3 & 95.7 & 49.3 & 97.5 & 17.5\% & 65,584 \\
-\quad $\alpha=0.6$ & \tbdc & \tbdc & 78.5 & 93.3 & 17.5\% & 65,584 \\
 \quad $\alpha=0.7$ & \tbdc & \tbdc & 95.0 & 87.5 & 17.5\% & 65,584 \\
-\quad $\alpha=0.8$ & \tbdc & \tbdc & 94.1 & 78.3 & 17.5\% & 65,584 \\
 \quad $\alpha=0.9$ & \tbdc & \tbdc & 92.5 & 65.0 & 17.5\% & 65,584 \\
 \quad $\alpha=1$ (fine-tuning on the changes only)$^\dagger$ & 78.0 & 36.0 & 90.8 & 54.3 & 17.5\% & 65,584 \\
 \midrule
@@ -232,7 +227,7 @@ Interpolating with a fine-tuned copy instead trades one error for the other.
 As $\alpha$ grows, edited hop accuracy rises (18.3\% at 0.25, 95.0\% at 0.7) while unedited hop accuracy falls (98.8\% to 87.5\%); fine-tuning alone ($\alpha=1$) leaves 36.0\% of unedited cases.
 \tbd{보간 0.6--0.9의 여러 단계 정답률과, 둘 다 95\%를 넘는 비율이 있는지.}
 We have not identified why the old answer survives averaging.
-In lifelong editing, interpolating after every batch and training the next batch from the merged weights raises accuracy on the edit questions from 49.9\% to 67.4\% for Llama-2-7B \citep{wikibigedit}; that procedure merges repeatedly and scores the questions it trained on, whereas we merge once, as MeMo adds a collection, and ask unseen sub-questions.
+Repeated interpolation does raise accuracy on trained edit questions in lifelong editing (49.9\% to 67.4\% for Llama-2-7B; \citealp{wikibigedit}); we merge once, as MeMo adds a collection, and ask unseen sub-questions.
 
 \subsection{An Outdated Memory Often Keeps Its Old Value While Reading}
 \note{문단 1: 읽기 결과. 정확한 표현: 바뀐 단계의 27.6\%를 놓치고 19.8\%에서 옛 값. 학습 전 모델은 같은 쪽지로 96.1\%. 예 하나.}
@@ -273,7 +268,6 @@ An updated memory can help because it was trained on the new sentence.
 We combine the two with an \emph{evidence check}: the memory answers without notes; if every word of its answer appears in the five retrieved notes, that answer is used, and otherwise the reader's answer is used.
 The check lets an updated memory pick the current sentence when the store holds both, and falls back to reading when the memory's answer has no support in the notes; it cannot reject a wrong answer that the notes happen to contain, such as an old value or another fact of the same sentence.
 We compare it with a rule adapted from ClashEval \citep{wu2024clasheval}, which chooses between a model's answers with and without context by calibrated token probabilities; we apply it to the memory's and the reader's answers.
-The check is a tool for measuring what the memory contributes, not a contribution of this paper.
 
 \note{문단 2: 기억을 어떻게 고치나와 비용. 복습 없이 그 달의 새 문장으로만. 그 이유의 근거(개발용 9B 체계와 시험용 0.8B 체계)를 부록과 맞춘다.}
 Each month the memory is fine-tuned on that month's new sentences only, without replay, for a total of $5.9\times10^{15}$ FLOPs and about 16,650 examples over six months (1.6\% of memorizing the collection).
@@ -366,12 +360,9 @@ Twelve untargeted questions include one whose answer is the tested answer for 67
 
 \subsection{Past Questions Do Not Tell What Will Be Asked}
 \note{문단 1: 과거 질문 기록. 6개와 12개 모두 보고(12개 72.4\%). 원인을 가를 수 없는 부분을 밝힌다.}
-A deployed memory has a log of past questions, which could tell the generator what users ask.
-We used the HoH questions about 4,500 other sentences as such a log, retrieved for each sentence the eight most similar logged questions, and showed them to the generator as examples of what users ask.
-Before training any memory, we measured coverage: the share of 1,000 held-out sentences for which some generated question has the tested answer.
-With six questions, logged examples gave 59.6\%, the same as eight random logged questions (59.8\%), against 51.0\% for untargeted questions; the gain came from an instruction to give short answers, which both prompts had.
-With twelve questions, logged examples gave 72.4\% against 67.4\%; we did not run a random-example control at twelve.
-This log comes from the same generator as the test questions, an optimistic case for guidance, and it did not tell the generator which attribute would be asked.
+A deployed memory has a log of past questions.
+Showing the generator the eight logged questions (HoH questions about 4,500 other sentences) most similar to each sentence, some generated question had the tested answer for 59.6\% of 1,000 held-out sentences, the same as with eight random logged questions (59.8\%) and above the 51.0\% of untargeted questions only because both prompts asked for short answers; with twelve questions it was 72.4\% against 67.4\%, without a random control.
+Even a log from the same generator as the test questions did not tell the generator which attribute would be asked.
 
 \section{Why: An Asked Attribute Needs Several Paraphrases}
 \label{sec:why}
@@ -415,13 +406,10 @@ If each needs four to six paraphrases to be retrieved under new wording 75--78\%
 \tbd{전이 실험(T50)과 사실마다 다 만들기(F)의 측정 결과로 이 계산을 확인하거나 고친다.}
 
 \note{문단 5: 선행 연구와의 관계. Allen-Zhu \& Li의 mixed training(증강 없이 86.6\%) 결과까지 정확히. Ovadia, Chang, Mecklenburg.}
-The principle that extraction needs varied exposure is not new.
-\citet{allenzhu2024physics31} found that, when biographies are pretrained and QA is fine-tuned afterwards, facts become extractable only if the biographies are augmented with rewrites, permutations or full names, while mixing QA into pretraining reaches 86.6\% without augmentation.
-Our memory is trained on questions and text together, closer to the mixed setting, and still needs several distinct questions per attribute.
-In fine-tuning, \citet{ovadia2024finetuning} found that more paraphrases of a document teach its facts better.
-\citet{chang2024acquire} report the opposite ordering for repetition at equal count: during pretraining, duplicated passages raise the log-probability of probed facts at least as much as paraphrased ones; their measure, setting and side of variation differ from ours, and they also observe that duplication widens the gap between memorization and generalization.
-\citet{mecklenburg2024injecting} show that questions generated per document leave about 20\% of facts uncovered and generate questions per fact instead.
-What we add is where the requirement binds: in a memory that must be updated without knowing the questions, the question budget of a sentence is split across its facts, and the asked one receives few or none.
+The need for varied exposure is known.
+In pretraining, facts became extractable only with augmented biographies, unless QA was mixed into pretraining \citep{allenzhu2024physics31}; our memory trains on questions and text together, closer to the mixed case, and still needs several questions per attribute.
+More document paraphrases help fine-tuning \citep{ovadia2024finetuning}, while duplicated passages raise log-probabilities at least as fast as paraphrases during pretraining \citep{chang2024acquire}, a different measure, setting and side of variation; and per-document generation leaves about 20\% of facts without any question \citep{mecklenburg2024injecting}.
+What we add is where the requirement binds: when the questions are unknown, a sentence's question budget is split across its facts, and the asked one receives few or none.
 
 \section{Discussion}
 \note{6절의 일: 설계에 뜻하는 것. 바뀐 점: 배포 가능성 서술을 4.1과 맞춘다(속성 종류를 아는 경우와 값을 아는 경우를 구분). 구조화된 저장소라는 기준선. RWKV 문단을 줄이고 제목을 고친다.}
@@ -432,56 +420,29 @@ Our targeted questions used the answer itself, which no deployment has; what som
 Where fields are known, a timestamped structured store is a natural baseline that such a memory must beat.
 Methods that compress documents into parameters through generated queries \citep{memo,eyuboglu2025cartridges,su2025parametricrag} may face the same dependence; we measured it only for fine-tuned memories.
 
-\paragraph{Store hygiene is a strong baseline.}
-Filtering the store by date and near-duplicate text gave the reader 76.6--77.9\% without training anything, more than the targeted memory on the unfiltered store.
-A targeted memory added 2.8 points on top of filtering, and an untargeted one subtracted.
-Evaluations of updatable memories should include such filtering.
-
-\paragraph{A training-free alternative fails differently.}
-A recurrent model's state can serve as a memory written by reading, with no generated questions (Appendix~\ref{app:state}).
-With RWKV-7 2.9B \citep{peng2025rwkv7}, the state after reading 5--20 notes gives the new value as often as Qwen3.5-4B reading the same text but forgets earlier notes, and composing per-note state transitions computed independently, which would make deletions cheap, loses earlier notes almost entirely.
+\paragraph{Baselines for updatable memories.}
+Date and near-duplicate filtering of the store beat every untargeted memory without training anything, and a recurrent model's state used as a training-free memory forgets earlier notes and cannot compose independently read notes (Appendix~\ref{app:state}); evaluations of updatable memories should include such baselines.
 
 \section{Related Work}\label{sec:related}
-\note{관련 연구를 뒤로 둔 이유: 이 논문의 주장은 선행 연구 넷(기억 모델, 지식 편집과 합치기, 지식 충돌, 지식 추출과 증강)의 교차점에 있어서, 결과를 본 뒤에 각각과의 차이를 말하는 편이 짧다. 모든 인용은 본문을 확인한 것만 쓴다(paper/litcheck/).}
-\note{문단 1: 기억 모델. MeMo(바뀌는 사실 없음, 합치기는 서로 겹치지 않는 묶음, 학습 자료의 한 단계가 시험 문항의 근거 묶음을 씀, 빼면 42.90 → 24.17이지만 데이터 양도 0.195배로 줄어 섞임), WikiDYK, PRAG, Cartridges, SEAL. 우리 차이: 사실이 바뀔 때와 겨눔에 대한 의존.}
+\note{[윤문 2] 쪽수를 맞추려 짧게 다시 썼다. 지식 습득과 추출에 관한 선행 연구는 5절 끝 문단에서 이미 자리를 잡았으므로 여기서는 한 문장으로 가리킨다. 모든 인용은 본문을 확인한 것(paper/litcheck/).}
 \paragraph{Knowledge in small models and parameters.}
-MeMo trains a memory on generated questions and merges memories trained on disjoint collections; it does not change memorized facts \citep{memo}.
-One of its generation steps groups documents by the evidence of test questions, and removing it lowers MuSiQue accuracy from 42.90\% to 24.17\% for the 1.5B memory, although the step also contributes most of the training data.
-WikiDYK injects Wikipedia facts into small bidirectional models that a classifier routes questions to \citep{wikidyk2026}; parametric RAG stores a LoRA per document \citep{su2025parametricrag}; Cartridges train a KV cache on synthetic conversations about a corpus \citep{eyuboglu2025cartridges}; and SEAL learns to write its own training data for passages \citep{zweiger2025seal}.
-These works add knowledge; we study what happens when the knowledge changes, and how the benefit depends on targeting the questions that will be asked.
+MeMo trains a memory on generated questions and merges memories of disjoint collections, without changing memorized facts \citep{memo}; one of its generation steps groups documents by the evidence of test questions, and removing it lowers MuSiQue accuracy from 42.90\% to 24.17\% for the 1.5B memory, although it also removes most of the training data.
+Other work stores knowledge in small modular models \citep{wikidyk2026}, per-document LoRAs \citep{su2025parametricrag}, KV caches trained on synthetic conversations \citep{eyuboglu2025cartridges}, or self-written training data \citep{zweiger2025seal}.
+These add knowledge; we study what happens when it changes.
 
-\note{문단 2: 편집과 지속 학습. ROME/MEMIT/GRACE/WISE/AlphaEdit, MQuAKE. WikiBigEdit의 LoRA-Merge 긍정 결과. CKL, TemporalWiki, Mix-Review. 우리는 편집 방법을 내지 않고, 이미 있는 다시 학습 방법이 충분함을 보이고 그 다음의 병목을 잰다.}
-\paragraph{Knowledge editing and continual knowledge learning.}
-Editing methods locate and rewrite facts in weights \citep{rome,memit,fang2025alphaedit} or route edits to side memories \citep{grace,wise}, and MQuAKE tests whether edits propagate to multi-hop questions \citep{mquake,mquake_remastered}.
-Lifelong editing at scale favors fine-tuning with interpolation and retrieval \citep{wikibigedit}.
-Continual knowledge learning updates language models on changing corpora with replay and regularization \citep{jang2022ckl,jang2022temporalwiki,he2021mixreview}.
-We do not propose an update method: on MQuAKE, retraining with replay restores the memory, and our question is what limits a retrained memory on real documents.
+\paragraph{Editing, continual learning and merging.}
+Editing methods rewrite facts in weights \citep{rome,memit,fang2025alphaedit} or route edits to side memories \citep{grace,wise}, and MQuAKE tests whether edits propagate to multi-hop questions \citep{mquake,mquake_remastered}.
+Continual knowledge learning updates models on changing corpora with replay and regularization \citep{jang2022ckl,jang2022temporalwiki,he2021mixreview}, and lifelong editing at scale favors fine-tuning with repeated interpolation and retrieval \citep{wikibigedit}.
+Merging methods \citep{wortsman2022soups,ilharco2023taskarith,yadav2023ties,yu2024dare} combine models fine-tuned for different tasks; we merge memories that disagree on the same facts.
 
-\note{문단 3: 합치기. task arithmetic, TIES, DARE. MeMo가 쓰는 방식. 우리 결과는 같은 사실을 두고 어긋나는 두 기억을 합칠 때다.}
-\paragraph{Model merging.}
-Weight averaging \citep{wortsman2022soups}, task arithmetic \citep{ilharco2023taskarith}, TIES \citep{yadav2023ties} and DARE \citep{yu2024dare} combine models fine-tuned for different tasks; MeMo uses them to combine memories of different collections.
-We merge memories that disagree on the same facts, a case these methods were not designed for.
-
-\note{문단 4: 지식 충돌과 낡은 검색. Longpre, Xie, ClashEval, HoH. 우리 주장 2는 작은 기억이 같은 문서를 학습 전에는 따르고 외운 뒤에는 따르지 않는다는, 같은 모델 안의 대조다.}
-\paragraph{Knowledge conflicts and outdated retrieval.}
-Language models sometimes ignore retrieved evidence that contradicts what they memorized \citep{longpre2021conflicts,xie2024conflicts}, and ClashEval measures how often models adopt correct or incorrect context depending on their prior confidence \citep{wu2024clasheval}.
-HoH shows that outdated documents in a retrieval corpus reduce RAG accuracy \citep{ouyang2025hoh}.
-\citet{longpre2021conflicts} found that a reader fine-tuned on a QA dataset often returns answers seen in training when the document is substituted, and \citet{xie2024conflicts} that LLMs favor their memory when evidence for both the old and the new answer is present.
-Our reading result shows the same behavior in a memory model and measures it against a control: the same small model follows the retrieved new fact before memorizing the old one and often ignores it afterwards.
-
-\note{문단 5: 지식 습득과 추출. Allen-Zhu \& Li 3.1/3.3, Ovadia, Jiang(perplexity curse), EntiGraph, Chang, Berglund, Mecklenburg(커버리지가 고르지 않음, 사실 단위 생성). 5절과 겹치는 내용은 짧게, 차이 한 줄.}
-\paragraph{Acquiring and extracting knowledge.}
-Facts learned in one form are often not retrievable in another: from pretraining without augmentation \citep{allenzhu2024physics31,allenzhu2025physics33}, after fine-tuning that lowers document perplexity \citep{jiang2024preinstruct}, or in the reverse direction \citep{berglund2024reversal}.
-Paraphrased or synthetic data helps fine-tuning acquire facts \citep{ovadia2024finetuning,yang2025entigraph}, while \citet{chang2024acquire} find that duplicated passages raise log-probabilities at least as fast as paraphrases during pretraining.
-Closest to our analysis, \citet{mecklenburg2024injecting} observe that questions generated per document cover facts unevenly, leaving about 20\% of facts without any question, and propose generating questions per fact.
-We study the setting in which the facts that will be asked are unknown and change over time, vary the number of targeted questions at a fixed budget, and separate paraphrasing from repetition.
-
+\paragraph{Knowledge conflicts and extraction.}
+Readers and LLMs often favor memorized knowledge over contradicting context \citep{longpre2021conflicts,xie2024conflicts,wu2024clasheval}, and outdated documents reduce RAG accuracy \citep{ouyang2025hoh}.
+Facts learned in one form are often not retrievable in another \citep{allenzhu2024physics31,jiang2024preinstruct,berglund2024reversal}, and varied or synthetic data helps \citep{ovadia2024finetuning,yang2025entigraph,mecklenburg2024injecting}; \S\ref{sec:why} relates our controlled experiment to these and to \citet{chang2024acquire}.
 
 \section{Conclusion}
-A small language model can serve as an updatable memory only under a condition that existing systems do not state: its training questions must reach the facts that will be asked, several times and in different words.
-Merging and reading cannot update a memory, retraining with replay can, and the benefit of a retrained memory on real changes appears when the questions are targeted and largely disappears when they are not, because a sentence offers several facts and each needs several paraphrases.
-We hope these measurements help decide when to keep knowledge in weights and when to keep it in text.
-
+A small language model kept as a memory can be updated by retraining, but in our experiments neither merging nor reading updated an outdated one, and on real changes a retrained memory helped a reader of an outdated store mainly when its training questions targeted the facts that would be asked.
+A controlled experiment ties this to the several distinct paraphrases each asked attribute needs.
+Before keeping knowledge in weights rather than in text, one should know what will be asked.
 
 \section*{Limitations}\label{sec:limitations}
 \note{기억 0.8B(일부 2B), 질문 생성기 하나(9B), 무대 둘, HoH 시험 질문도 생성기가 만든 것이라 실제 사용자 질문과 다를 수 있음, 연쇄 추론이 필요한 실제 변경(KUP, RippleEdits) 미측정, 실험 13 ~ 16에서 무대를 옮긴 경위.}
