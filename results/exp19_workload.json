@@ -1,0 +1,28 @@
+{
+ "n": 1000,
+ "unaware6": {
+  "cover": 51.0,
+  "q_per_sentence": 5.3,
+  "no_questions": 4
+ },
+ "unaware12": {
+  "cover": 67.4,
+  "q_per_sentence": 9.66,
+  "no_questions": 0
+ },
+ "wa6": {
+  "cover": 41.6,
+  "q_per_sentence": 4.69,
+  "no_questions": 70
+ },
+ "rand6": {
+  "cover": 47.1,
+  "q_per_sentence": 4.94,
+  "no_questions": 36
+ },
+ "wa12": {
+  "cover": 50.2,
+  "q_per_sentence": 8.54,
+  "no_questions": 72
+ }
+}
