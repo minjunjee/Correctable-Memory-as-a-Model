@@ -75,6 +75,17 @@
   "flops": 1.7140895419935744e+16,
   "examples": 84000.0
  },
+ "m2b_k0": {
+  "seeds": 1,
+  "test_q_acc": 15.8,
+  "per_seed": [
+   15.8
+  ],
+  "trained_untargeted_acc": 96.1,
+  "trained_targeted_acc": null,
+  "flops": 3.3380676917608708e+16,
+  "examples": 84000.0
+ },
  "m2b_k1": {
   "seeds": 1,
   "test_q_acc": 55.95,
