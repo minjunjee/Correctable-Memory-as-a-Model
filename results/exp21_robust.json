@@ -21,6 +21,17 @@
    "old": 19.8
   }
  },
+ "world-read-follow": {
+  "multihop_edited": 53.1,
+  "multihop_unedited": 98.2,
+  "hop_edited": 71.3,
+  "hop_unedited": 98.3,
+  "changed_hops": {
+   "n": 1986,
+   "new": 65.4,
+   "old": 24.1
+  }
+ },
  "base-read": {
   "multihop_edited": 93.4,
   "multihop_unedited": 97.4,

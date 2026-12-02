@@ -1,0 +1,34 @@
+{
+ "definition": "Jaccard over lowercased word sets between the test question and each targeted training question; accuracy = mean of seeds 0,1",
+ "max_jaccard_mean": {
+  "k1": 0.325,
+  "k2": 0.392,
+  "k4": 0.46,
+  "k6": 0.496,
+  "rep6": 0.325
+ },
+ "all_six_below_0.3": {
+  "n": 152,
+  "k1": 16.8,
+  "k2": 28.6,
+  "k4": 36.2,
+  "k6": 40.8,
+  "rep6": 24.3
+ },
+ "all_six_below_0.4": {
+  "n": 434,
+  "k1": 25.0,
+  "k2": 38.9,
+  "k4": 49.9,
+  "k6": 54.5,
+  "rep6": 35.7
+ },
+ "all_six_below_0.5": {
+  "n": 878,
+  "k1": 30.1,
+  "k2": 46.6,
+  "k4": 60.0,
+  "k6": 64.4,
+  "rep6": 44.5
+ }
+}

@@ -1321,6 +1321,41 @@ def v51_card():
       <div class="crit"><div class="ct">{chip(s2)} <b>말바꿈이 필요한가</b></div><div class="cv">서로 다른 말바꿈 6개 {pr(g("k6"))}, 같은 질문 6번 {pr(g("rep6"))}, 차이 {round(g("k6") - g("rep6"), 1)}점</div><div class="cb">기준: 10점 이상 (결과 전에 적음)</div></div>
       <p class="note">학습한 질문 자체는 모든 조건에서 96 ~ 100% 맞힌다. 차이는 외웠느냐가 아니라 처음 보는 말로 물었을 때 꺼낼 수 있느냐에서 난다. Allen-Zhu & Li(ICML 2024)가 사전학습에서 보인 "지식 증강이 있어야 꺼낼 수 있다"와 같은 방향이다.</p>"""
 
+
+# ------------------------------------------------------------------ v1.7 (실험 21)
+def v17_tab():
+    """실험 21: 주장 1, 2의 견고성 (results/exp21_robust.json)."""
+    R = J(os.path.join(ROOT, "results", "exp21_robust.json")) or {}
+    pr = lambda x: "–" if x is None else f"{x}%"
+    g = lambda k, f: (R.get(k) or {}).get(f)
+    ch = lambda k, f: ((R.get(k) or {}).get("changed_hops") or {}).get(f)
+    rows = [("(paper) 학습 전 모델이 읽음", "base-read"), ("(paper) 고치지 않은 기억이 읽음", "world-read"), ("(paper) 고치지 않은 기억이 읽음, 메모를 따르라는 지시", "world-read-follow"),
+            ("(paper) MeMo식 합치기: 선형 0.5", "merge_a0.5"), ("(paper) MeMo식 합치기: task arithmetic", "merge_ta"), ("(paper) MeMo식 합치기: TIES", "merge_ties"), ("(paper) MeMo식 합치기: DARE", "merge_dare"),
+            ("(paper) 미세조정 복사본과 보간 0.5", "mergeft_a0.5"), ("(paper) 보간 0.6", "mergeft_a0.6"), ("(paper) 보간 0.7", "mergeft_a0.7"), ("(paper) 보간 0.8", "mergeft_a0.8"), ("(paper) 보간 0.9", "mergeft_a0.9"),
+            ("(paper) 바뀐 사실만 학습 (보간 1)", "ft"), ("(paper) 바뀐 사실 + 복습", "ours")]
+    def tr(lab, k):
+        m = re.match(r"^\((ours|paper|mixed)\)\s*(.*)$", lab)
+        return (f'<tr><td class="nm2"><b class="tg tg-{m.group(1)}">({m.group(1)})</b> {E(m.group(2))}</td><td class="n big2">{pr(g(k, "multihop_edited"))}</td><td class="n big2">{pr(g(k, "multihop_unedited"))}</td>'
+                f'<td class="n">{pr(g(k, "hop_edited"))}</td><td class="n">{pr(g(k, "hop_unedited"))}</td><td class="n">{pr(ch(k, "new"))} / {pr(ch(k, "old"))}</td></tr>')
+    trs = "".join(tr(l, k) for l, k in rows if k in R)
+    fol = g("world-read-follow", "multihop_edited")
+    s1 = "na" if fol is None else ("ok" if fol < 80 else "no")
+    merges = [k for k in ("merge_ta", "merge_ties", "merge_dare", "mergeft_a0.6", "mergeft_a0.7", "mergeft_a0.8", "mergeft_a0.9") if k in R]
+    both = [k for k in merges if (g(k, "multihop_edited") or 0) >= 90 and (g(k, "multihop_unedited") or 0) >= 95]
+    s2 = "na" if len(merges) < 7 else ("ok" if not both else "no")
+    st = "done" if len(merges) == 7 and fol is not None else "run"
+    line = (f"메모를 따르라고 해도 바뀐 답 사례 {pr(fol)}(지시 없이 58.0%). 합치기 {len(merges)}/7 끝" + (f", 둘 다 넘은 합치기 {len(both)}개" if len(merges) == 7 else "")) if R else "실행 중"
+    tab = f"""<section id="t-v1.7" class="tab" hidden>
+    <div class="card"><div class="vh"><span class="vbadge">v1.7</span> {chip(st)}</div><h2>합치기와 읽기가 정말 안 되나: 다른 합치기, 메모를 따르라는 지시</h2>
+      <p class="lead"><b>보고 싶은 것.</b> v1.1과 v1.3에서 MeMo식 합치기(선형 보간 두 비율)는 바뀐 값을 넣지 못했고, 고치지 않은 기억은 새 사실을 읽어도 옛 값을 말했다. 리뷰어가 물을 반문 둘을 잰다. (1) MeMo 논문에서 가장 나았던 TIES나 task arithmetic, DARE로 합치면? 미세조정 복사본과의 보간 비율을 0.6 ~ 0.9로 올리면? (2) 기억에게 "메모가 기억과 다르면 메모를 따르라"고 지시하면?</p>
+      <p class="cond"><b>같은 조건.</b> 실험 15와 같다. MQuAKE-Remastered CF-6334 편집 1,000개, 기억 Qwen3.5-0.8B, 묻는 모델 Claude Haiku 5.5. 여러 단계 정답률은 바뀐 답 사례 1,000개와 원래 답 사례 2,010개. 단계 정답률은 묻는 모델 없이 기억에 단계 질문을 바로 물은 값. 바뀐 단계: 바뀐 답 사례의 바뀐 사실 단계 1,986개에서 새 값 / 옛 값을 말한 비율.</p></div>
+    <div class="card"><h2>결과 (높을수록 좋다, 마지막 열의 옛 값은 낮을수록 좋다)</h2>
+      <div class="tw"><table class="rt"><thead><tr><th>기억</th><th>여러 단계: 바뀐 답</th><th>여러 단계: 원래 답</th><th>단계: 바뀐</th><th>단계: 원래</th><th>바뀐 단계에서 새 값 / 옛 값</th></tr></thead><tbody>{trs}</tbody></table></div>
+      <div class="crit"><div class="ct">{chip(s1)} <b>메모를 따르라고 하면 고쳐지나 (주장 2)</b></div><div class="cv">지시를 넣으면 바뀐 답 사례 {pr(fol)}, 지시 없이 58.0%, 학습 전 모델이 읽으면 93.4%. 학습 때 본 적 없는 지시문이라 오히려 흔들린 것으로 본다(추측)</div><div class="cb">기준: 80% 미만이면 주장 2를 그대로 둔다 (결과 전에 적음)</div></div>
+      <div class="crit"><div class="ct">{chip(s2)} <b>바뀐 답 90% 이상이면서 원래 답 95% 이상인 합치기가 있나 (주장 1)</b></div><div class="cv">{"없다" if s2 == "ok" else ("있다: " + ", ".join(both) if both else "평가 중")}. 복습과 함께 이어서 학습한 기억은 97.4 / 97.4</div><div class="cb">기준: 하나도 없으면 주장 1을 "해 본 합치기 모두에서"로 쓴다 (결과 전에 적음)</div></div></div>
+    </section>"""
+    return tab, st, line
+
 def page():
     rows = v10_state()
     crit = v10_criteria(rows)
@@ -1351,6 +1386,7 @@ def page():
     v30, st30, line30 = v30_tab()
     v40, st40, line40 = v40_tab()
     v50, st50, line50 = v50_tab()
+    v17, st17, line17 = v17_tab()
     VERS = [
         ("v1.0", "바뀐 사실을 어떻게 고치는 것이 나은가", "같은 FLOPs, 같은 데이터에서 (ours) 복습과 함께 고치기 대 (paper) MeMo식으로 전체를 다시 학습", v10_state_all, v10_line),
         ("v1.1", "MeMo가 실제로 쓰는 갱신 방식과", "(ours) 대 (paper) 바뀐 사실로 따로 학습한 모델을 원래 모델과 합치기 (MeMo, WikiBigEdit의 LoRA-Merge)", st11, line11),
@@ -1361,6 +1397,7 @@ def page():
         ("v2.0", "실제 세상의 변경이 달마다 들어올 때 (EvolvingQA)", "같은 FLOPs, 같은 데이터에서 (paper) Mix-review 대 (paper) 고르게 다시 학습 대 (paper) 복습 없이 고치기, 그리고 (paper) 찾아 읽기. 우리 방법이 넘을 기준선을 정한다", st20, line20),
         ("v3.0", "실제 Wikipedia 변경이 달마다 들어올 때 (HoH-QA)", "먼저 무대에 여지가 있는지(문 열기 조건), 그다음 같은 FLOPs와 같은 데이터에서 (paper) 기준선들, 그다음 (ours) 후보", st30, line30),
         ("v4.0", "학습 없이 읽기만 해서 쓰는 기억 (RWKV-7 state)", "(paper) 순서대로 읽은 state 대 (mixed) 메모마다 따로 읽은 전이를 합성한 state(segment tree), 그리고 소급 삭제", st40, line40),
+        ("v1.7", "합치기와 읽기가 정말 안 되나 (리뷰 대응)", "(paper) task arithmetic, TIES, DARE, 보간 0.6 ~ 0.9 대 (paper) 복습과 함께 이어서 학습, 그리고 메모를 따르라는 지시", st17, line17),
         ("v5.0", "과거 질문 기록으로 기억이 물을 속성을 외우게 하기", "(paper) 정답 없이 만든 학습 질문 대 (ours) 다른 문서들의 과거 질문을 보고 만든 학습 질문 (외우기 전, 질문이 시험 속성을 덮는 비율)", st50, line50),
         ("v1.4", "실제 세상의 변경을 시점 순서대로", "WikiBigEdit의 2024년 Wikidata 변경을 시점 순서대로 넣으며 (ours) 대 (paper) 이어서 학습, 합치기, 찾아 읽기", "hold", "보류. 받아 보니 한 시점의 사실이 다음 시점에 다시 바뀌는 경우가 2만 7천 개 가운데 71개뿐이고, 바뀌기 전 값이 들어 있지 않다. 외운 값을 고치기보다 새 사실을 더하기를 재는 벤치마크라서, 정정이 조금씩 들어오는 경우는 v1.6이 MQuAKE-Remastered 안에서 잰다"),
     ]
@@ -1396,8 +1433,8 @@ def page():
     v13 = version_tab("v1.3", st13, "외운 모델이 저장소도 읽으면",
                       "학습 전 0.8B가 지금 유효한 사실 저장소를 찾아 읽기만 해도 높게 나왔다. 외운 모델이 같은 저장소를 읽으면 더 맞히는가. 고치지 않은 옛 기억은 읽기를 방해하는가.",
                       rows13, v13_criteria(rows13), note=v13_note(rows13))
-    plans = v11 + v12 + v13 + v15 + v16 + v20 + v30 + v40 + v50
-    for v, q, c, s, r in [x for x in VERS[2:] if x[0] not in ("v1.2", "v1.3", "v1.5", "v1.6", "v2.0", "v3.0", "v4.0", "v5.0")]:
+    plans = v11 + v12 + v13 + v15 + v16 + v20 + v30 + v40 + v50 + v17
+    for v, q, c, s, r in [x for x in VERS[2:] if x[0] not in ("v1.2", "v1.3", "v1.5", "v1.6", "v2.0", "v3.0", "v4.0", "v5.0", "v1.7")]:
         plans += f"""<section id="t-{v}" class="tab" hidden><div class="card"><div class="vh"><span class="vbadge">{v}</span> {chip(s)}</div><h2>{E(q)}</h2>
           <p class="lead"><b>견줄 것.</b> {re.sub(r"\((ours|paper|mixed)\)", lambda m: f"<b class=\"tg tg-{m.group(1)}\">({m.group(1)})</b>", E(c))}</p><p><b>상태.</b> {E(r)}.</p></div></section>"""
     # ---- v0
