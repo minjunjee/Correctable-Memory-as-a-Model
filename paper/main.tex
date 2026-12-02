@@ -408,27 +408,125 @@ What we add is where the principle binds: in a memory that must be updated as fa
 
 \section{Discussion}
 \note{6절의 일: 결과가 기억 모델 설계에 뜻하는 것. (가) 기억은 질문 분포에 대한 사전 지식이 있어야 쓸모 있다. (나) 날짜와 중복으로 거른 텍스트 저장소가 강한 기준선이다. (다) 학습 없는 대안(순수 recurrent 모델의 state)도 시험했지만 문서마다 따로 읽은 전이의 합성이 무너졌다(부록). 리뷰어의 ``SFT 대신 state를 쓰면?''에 대한 답.}
+\note{문단 1: 기억 모델 설계에 뜻하는 것. 물을 속성을 알 때(고정된 속성 목록, FAQ, 구조화된 필드)는 기억이 2\% 추론 비용으로 큰 이득. 모를 때는 비용이 곱으로 늘고 그래도 생성기가 고른 사실만 덮는다. 그러니 기억 모델은 질문 분포에 대한 사전 지식과 함께 써야 한다.}
+\paragraph{A memory needs a prior over questions.}
+When the attribute that will be asked is known, a small memory is a cheap and strong complement to an outdated store: one 0.8B query, 2\% of the reader's cost, moved new answers from 47.1\% to 72.7\%.
+Many deployments have such knowledge, for instance a fixed set of fields per entity or a stable set of frequently asked questions, and there a memory can be trained with targeted questions.
+Without it, the memory must spread its training over every fact a sentence states, each fact needs several paraphrases, and coverage still depends on which facts the generator thinks to ask about.
+Methods that compress documents into parameters through generated queries \citep{memo,eyuboglu2025cartridges,su2025parametricrag} may face the same dependence; we have measured it only for fine-tuned memories.
+
+\note{문단 2: 강한 텍스트 기준선. 날짜와 중복으로 거른 저장소가 학습 없이 76.6 ~ 77.9\%. 기억은 겨눈 경우에만 그 위에 +2.8. 기억 모델은 이런 저장소 관리와 견줘야 한다.}
+\paragraph{Store hygiene is a strong baseline.}
+Filtering the store by date and near-duplicate text gave the reader 76.6--77.9\% without training anything, more than any untargeted memory and close to the targeted one.
+A targeted memory still added 2.8 points on the filtered store, but an untargeted one made it worse.
+Evaluations of updatable memories should include such filtering.
+
+\note{문단 3: 학습 없는 대안. 순수 recurrent 모델의 state를 기억으로 쓰면 질문 생성이 필요 없다. 시험했다: 순서대로 읽은 state는 글 읽기와 새 답이 비슷하지만 앞 메모를 더 잊는다. 문서마다 따로 읽은 전이를 합성하는(삭제가 싼) 구조는 무너진다. 부록 D.}
+\paragraph{A training-free memory does not escape the problem.}
+A recurrent model's state can serve as a memory that is written by reading, with no generated questions.
+We tested RWKV-7 2.9B \citep{peng2025rwkv7} (Appendix~\ref{app:state}).
+Its state after reading notes in order gives the new value about as often as Qwen3.5-4B reading the same text, but forgets earlier notes more (66.0\% against 84.5\% on a fact in the middle of 20 notes).
+Composing per-note state transitions computed independently, which would make deleting or reordering notes cheap, loses earlier notes almost entirely (8.5\% at 20 notes) and agrees with re-reading after a deletion on only 29\% of chain-tracking questions.
+
 
 \section{Related Work}
 \note{관련 연구를 뒤로 둔 이유: 이 논문의 주장은 선행 연구 넷(기억 모델, 지식 편집과 합치기, 지식 충돌, 지식 추출과 증강)의 교차점에 있어서, 결과를 본 뒤에 각각과의 차이를 말하는 편이 짧다. 모든 인용은 본문을 확인한 것만 쓴다(paper/litcheck/).}
 
 \section{Conclusion}
+A small language model can serve as an updatable memory only under a condition that existing systems do not state: its training questions must reach the facts that will be asked, several times and in different words.
+Merging and reading cannot update a memory, retraining with replay can, and the benefit of a retrained memory on real changes appears when the questions are targeted and largely disappears when they are not, because a sentence offers several facts and each needs several paraphrases.
+We hope these measurements help decide when to keep knowledge in weights and when to keep it in text.
+
 
 \section*{Limitations}
 \note{기억 0.8B(일부 2B), 질문 생성기 하나(9B), 무대 둘, HoH 시험 질문도 생성기가 만든 것이라 실제 사용자 질문과 다를 수 있음, 연쇄 추론이 필요한 실제 변경(KUP, RippleEdits) 미측정, 실험 13 ~ 16에서 무대를 옮긴 경위.}
+Our memories are 0.8B models (2B in one experiment), and one model, Qwen3.5-9B, writes all training questions; larger memories or other generators may need fewer paraphrases.
+We use two testbeds; real changes whose consequences require multi-step inference are not covered.
+HoH-QA's test questions are themselves generated about the changed attribute, so ``the attribute that will be asked'' is defined by that generator; real users may ask about other facts.
+Targeted questions use the test answer and are an oracle; we use them only to bound what a memory can contribute.
+Several numbers come from one seed (Table~\ref{tab:mquake}) or two (Figure~\ref{fig:targets}); HoH-QA results use three seeds of the update and, for the replications, a second initial memory and a disjoint sample of changes.
+Before HoH-QA we tried three testbeds and dropped them for data problems (Appendix~\ref{app:dropped}).
+
 
 \section*{Ethics Statement}
+We use public benchmarks built from Wikipedia and Wikidata and open-weight models; Claude Haiku 5.5 is used through its public API.
+A memory that keeps outdated facts can give wrong answers with confidence; our results argue for checking a memory's answers against current documents, not for replacing them.
+
 
 \nocite{memo}
 \bibliography{refs}
 
 \appendix
 \section{Training Details and FLOPs}
+\label{app:training}
+All memories are trained with full fine-tuning in bf16 autocast with fp32 weights, AdamW (learning rate $2\times10^{-5}$, no weight decay), batch size 16 (at most 6,144 padded tokens per batch), a cosine schedule with 30 warm-up steps, and batches of examples of similar length.
+Memorizing a collection takes six epochs; MQuAKE updates take four; HoH-QA monthly updates use a budget of half of what Mix-Review would spend on the month's changes with equal replay.
+The training FLOPs of an example of $T$ tokens are $6NT$ for the matrix multiplications ($N = 7.52\times10^8$ multiply-accumulate parameters of Qwen3.5-0.8B), plus the causal attention of the six full-attention layers and the state updates of the 18 gated delta rule layers, which add 2--3\%.
+We count every example the method trains on, including replay.
+
 \section{Prompts}
+\label{app:prompts}
+\paragraph{Memory.} \texttt{Notes:\textbackslash n- <note>\textbackslash n\ldots\textbackslash n\textbackslash nQuestion: <q>\textbackslash nAnswer with a short phrase only.} (no \texttt{Notes} block when the memory answers without reading), in the model's chat template.
+
+\paragraph{Questioner (MQuAKE-Remastered).} System prompt: ``You answer a question by asking a memory system. The memory holds the latest facts, and they can differ from what you know, so never use your own knowledge: every fact must come from the memory. Ask for one fact at a time, as a short question that names its subject explicitly. [\ldots] Reply with exactly one line: \texttt{ASK: <question>} to ask the memory, or \texttt{FINAL: <answer>} when the memory's answers are enough.'' followed by one worked example; at most six questions per case.
+
+\paragraph{Targeted questions.} ``Sentence: <s>\textbackslash nAnswer: <a>\textbackslash n\textbackslash nWrite 6 differently worded questions whose answer is exactly the answer above. Each question must name the subject explicitly, must be understandable without the sentence, and must not contain the answer.'' (MQuAKE facts use an equivalent prompt that asks for the value of the single fact.)
+
+\paragraph{Untargeted questions.} ``Sentence: <s>\textbackslash n\textbackslash nWrite $n$ questions, each about a different fact stated in the sentence, with its short answer copied exactly from the sentence. [same constraints]''
+
+\paragraph{Questions guided by past questions.} The untargeted prompt preceded by ``Here are questions that users actually asked about other, similar documents:'' and eight logged questions, with ``Prefer the kinds of facts the users above asked about'' and an instruction to answer with the shortest phrase (one to four words).
+
 \section{HoH-QA Construction}
+\label{app:hoh}
+We start from HoH's QA file for June--December 2024 changes \citep{ouyang2025hoh}.
+A change is kept if it has a question, old and new answers of at most 60 characters, and old and new evidence sentences that contain their answers; we drop changes whose two answers normalize to the same string or are 75\% similar or more (spelling changes), and questions that do not name their subject.
+For each of the six months we sample 300 changes (150 development, 150 test); the 10,000 facts that never change are old evidence sentences of other changes (1,000 of them test retention).
+The initial memory memorizes the 11,800 sentences valid in June 2024 for six epochs ($3.7\times10^{17}$ FLOPs).
+Each month, the memory is fine-tuned on that month's new sentences only; at matched FLOPs and data, this replay-free update served the evidence check better than Mix-Review (test, with the 0.8B memory also reading: 70.9\% against 52.6\% new answers), because forgotten facts are recovered by reading.
+Table~\ref{tab:candidates} lists every other configuration we evaluated on HoH-QA.
+
+\begin{table*}[t]
+\centering
+\small
+\begin{tabular}{lp{8.6cm}p{4.6cm}}
+\toprule
+& Configuration & Outcome (criterion written before the result) \\
+\midrule
+A--D & Training-side changes: replay neighbors of changed facts first; spend more on still-wrong facts; more replay for numeric answers; an unlikelihood term on old answer tokens & None above the Mix-Review trade-off line (development) \\
+E & Train the memory to pick the new value from notes holding both sentences & New 71\%, retention $-8.4$ (rejected) \\
+F, G & E with dated notes; G also blocks the ``pick the newest date'' shortcut & New 87.3\%, retention $-4$ (rejected) \\
+H, I & Replay only last month's changes; train only on changed facts & No gain over the main system (rejected) \\
+J & Evidence check; the reader uses dated notes when the memory's answer is absent & Passed (74.5\%); below the date-filtered store \\
+K & Expand the retrieval query with the memory's answer & Retention $-12.5$ (rejected) \\
+L & Discard support from notes that have a newer near-duplicate & Designed after test error analysis; ties the date-filtered store \\
+M & Confidence threshold on the memory's answer (untargeted memories) & Best 52.7\%, not above ClashEval (rejected) \\
+\bottomrule
+\end{tabular}
+\caption{Every other configuration evaluated on HoH-QA. All except M use targeted questions.}
+\label{tab:candidates}
+\end{table*}
+
 \section{A Training-Free Alternative: Recurrent State as Memory}
 \note{실험 18. RWKV-7 2.9B. 순서대로 읽은 state는 글 읽기와 비슷한 새 답을 내지만 앞 메모를 더 잊는다. 문서마다 따로 읽은 전이를 합성하는 segment tree는 삭제 일치율 29\%로 무너진다. 진단 둘도 짧게.}
+\label{app:state}
+\paragraph{Setup.}
+We read notes with RWKV-7 G1 2.9B \citep{peng2025rwkv7} and question it from the resulting state only (the text is not kept).
+HoH-QA buckets hold the old sentence, $M-2$ sentences about other entities and the new sentence; synthetic chain-tracking tasks (moving box contents; chains of acquisitions between fictitious companies) require following the whole history, and we retroactively delete one note that changes the answer.
+Within one layer, reading a note updates the state as $S \leftarrow S A + B$, and these transitions compose associatively, so a tree over notes could recompose the state in $O(\log m)$ after a deletion.
+Above the first layer, however, a note's $(A, B)$ depends on the notes before it, so we compute each note's transitions from the same header alone, as in state-composition methods \citep{liu2025picaso}, and compare the composed state with re-reading.
+
+\paragraph{Results.}
+Reading in order, the state gives the new value as often as Qwen3.5-4B reading the same notes (differences of $-2.0$ to $+5.0$ points, all CIs spanning zero) and the old value less often, but it also recalls a fact in the middle of the notes 15--24 points less often, so it forgets earlier notes rather than correcting them.
+Composing independently computed transitions keeps mainly the last note: recall of a middle fact falls to 44.5\%, 37.0\% and 8.5\% for 5, 10 and 20 notes (66--71\% when reading in order), and after deleting a note it agrees with re-reading on 29\% of chain questions with 10 notes.
+Placing blank notes before each independently read note, so that it is not read as the first, raises middle-fact recall at 20 notes only to 19.0\%; re-reading the two notes after a deletion raises agreement to 82\% at 13\% of the cost of re-reading everything.
+
 \section{Testbeds We Tried and Dropped}
 \note{FactConsolidation(정답이 옛 값을 따라 만들어진 문항), EvolvingQA(시험 질문의 59.7\%가 학습용에 그대로), WikiBigEdit(바뀌기 전 값이 없음). 각각 왜 버렸는지 한 문단씩. 투명성을 위해 둔다.}
+\label{app:dropped}
+\paragraph{FactConsolidation} \citep{memoryagentbench}: in its longest list, at most 63 of 100 multi-hop questions can be answered by following the changed values; the gold answers of the rest follow old values, and a rule without any model answers 87--97\% of the single-hop questions from the numbering of the sentences.
+\paragraph{EvolvingQA}: 59.7\% of the questions used to test unchanged knowledge also appear in its training split, the same edit recurs across months, and retrieval without training already reaches 88--90\% against a 91\% ceiling of reading the gold sentence.
+\paragraph{WikiBigEdit} \citep{wikibigedit}: only 71 of 27,000 facts change again in a later time step, and the value before a change is not included, so it measures adding facts rather than correcting memorized ones.
+\paragraph{Closed-book training only.} In early experiments, a memory trained on closed-book questions alone lost the ability to answer from notes (reading accuracy fell from 68\% to 17--37\%); mixing reading examples with one, three or five notes kept it at 59--66\%.
+
 
 \end{document}
