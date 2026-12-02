@@ -49,7 +49,7 @@ Memory-as-a-model systems such as MeMo fine-tune a small language model on quest
 We ask whether such a memory can be kept correct as facts change.
 On MQuAKE-Remastered, merging in a model trained on the changes leaves multi-hop accuracy on edited cases at 2.4--7.3\% across five merges; with the outdated 0.8B memory reading the new facts, accuracy is 58.0\% (53.1\% if told to follow them), against 93.4\% before memorization; training with replay restores 97.4\%.
 On real Wikipedia changes (HoH-QA), checking an updated memory's answers against retrieved notes raises a 9B reader's new-value accuracy from 47.1\% to 72.7\% on a store keeping old sentences, but only when the memory's training questions were written from the test answer, an oracle; otherwise, the best memory that preserves retention reaches 52.7\%, below the 76.6\% of filtering the store by date.
-A controlled experiment points to the cause: at fixed training size, accuracy on held-out questions about an attribute rises from 9.0\% to 78.2\% as distinct paraphrases asking for it go from zero to six (59.5\% for one question repeated six times), and questions written from the attribute's name alone reach 68.5\%.
+A controlled experiment points to the cause: at fixed training size, accuracy on held-out questions about an attribute rises from 9.0\% to 78.2\% as distinct paraphrases asking for it go from zero to six (59.5\% for one question repeated six times), and questions written from the attribute's name alone reach 67.8\%.
 \end{abstract}
 
 % ================================================================ 뼈대 (2단계)
@@ -83,7 +83,7 @@ This raises new-value accuracy from 47.1\% to 72.7\%, but only when the memory's
 Without the oracle, the best memory that keeps unchanged facts within one point reaches 52.7\%, and filtering the store by date, without any memory, reaches 76.6\%.
 A controlled experiment points to the cause.
 With six training questions per sentence, accuracy on a held-out question about one attribute rises from 9.0\% to 78.2\% as the number of distinct paraphrases asking for that attribute goes from zero to six, while repeating one such question six times gives 59.5\%; the effect holds among sentences whose paraphrases share little wording with the test question.
-On the same sentences, questions written from the name of the asked attribute alone reach 68.5\%, while paraphrasing every fact of a sentence, without knowing which will be asked, uses three times as many questions and reaches \tbdc\%.
+On the same sentences, questions written from the name of the asked attribute alone reach 67.8\%, while paraphrasing every fact of a sentence, without knowing which will be asked, uses three times as many questions and reaches \tbdc\%.
 
 Our contributions are:
 \begin{itemize}
@@ -379,7 +379,7 @@ With six untargeted questions, 28.7\% of their 11,765 sentences get no question 
 Table~\ref{tab:sources} trains the same 2,000 sentences with question sets that do not use the test answer.
 Untargeted generation reaches 47.4\% with six questions per sentence and 50.5\% with twelve.
 Generating four paraphrases for every fact the generator finds in a sentence, as \citet{mecklenburg2024injecting} propose, uses 18.8 questions per sentence and reaches \tbdc\%, at \tbdc{} times the training FLOPs of the oracle.
-Knowing only the name of the tested attribute, such as ``current football club'', reaches 68.5\% with six questions per sentence.
+Knowing only the name of the tested attribute, such as ``current football club'', reaches 67.8\% with six questions per sentence (two seeds: 68.5\% and 67.1\%).
 In pretraining, augmenting some people's biographies made the facts of other people extractable \citep{allenzhu2024physics31}; in our fine-tuning, when half of the sentences get six targeted paraphrases and the other half none, the second half answers 8.6\%, as when no sentence gets any (9.0\%), so the cost is paid per sentence.
 
 \begin{table}[t]
@@ -393,11 +393,11 @@ Question set & Q/s. & Hit & Aim/s. & Acc. & FLOPs \\
 Untargeted, 6 & 5.6 & 54.3 & 0.7 & 47.4 & 0.85 \\
 Untargeted, 12 & 10.2 & 68.4 & 1.2 & 50.5 & 1.43 \\
 Per fact, 4 each & 18.8 & 62.8 & 2.4 & \tbdc & \tbdc \\
-Attribute name, 6 & 5.6 & 73.2 & 4.0 & 68.5 & 0.90 \\
+Attribute name, 6 & 5.6 & 73.2 & 4.0 & 67.8 & 0.90 \\
 Targeted, 6 (oracle) & 6.0 & 100 & 6.0 & 78.2 & 1.00 \\
 \bottomrule
 \end{tabular}
-\caption{The 2,000 sentences and 0.8B memory of Figure~\ref{fig:targets}, trained with questions written without (top four) or with (bottom) the test answer; one seed (oracle: two). Q/s.: questions per sentence. Hit: \% of sentences with a question whose answer is the tested answer; Aim/s.: such questions per sentence. FLOPs: relative to the oracle.}
+\caption{The 2,000 sentences and 0.8B memory of Figure~\ref{fig:targets}, trained with questions written without (top four) or with (bottom) the test answer; one seed (attribute name and oracle: two). Q/s.: questions per sentence. Hit: \% of sentences with a question whose answer is the tested answer; Aim/s.: such questions per sentence. FLOPs: relative to the oracle.}
 \label{tab:sources}
 \end{table}
 
