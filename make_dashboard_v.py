@@ -33,8 +33,8 @@ def tag(name):
 
 
 def chip(state):
-    lab = {"done": "끝", "run": "진행 중", "plan": "계획", "wait": "기다림", "hold": "보류", "ok": "통과", "no": "미달", "na": "아직 모름"}[state]
-    cls = {"done": "ok", "run": "part", "plan": "base", "wait": "base", "hold": "base", "ok": "ok", "no": "no", "na": "base"}[state]
+    lab = {"done": "끝", "run": "진행 중", "plan": "계획", "wait": "기다림", "hold": "보류", "ok": "통과", "no": "미달", "na": "아직 모름", "mid": "사이"}[state]
+    cls = {"done": "ok", "run": "part", "plan": "base", "wait": "base", "hold": "base", "ok": "ok", "no": "no", "na": "base", "mid": "part"}[state]
     return f'<span class="chip {cls}">{lab}</span>'
 
 
@@ -1348,6 +1348,7 @@ def v53_card():
         if tg == "ours" and len(a6) > 1:
             a = round(sum(acc(x) for x in a6) / len(a6), 1)
         q = d.get("q_per_sentence", 5.61 if tg == "ours" else None)
+        q = round(q, 2) if isinstance(q, float) else q
         f = d.get("flops")
         rel = f"{f / base:.2f}" if f and base else "–"
         return (f'<tr{" class=\"hl\"" if tg == "ours" else ""}><td class="nm2">{nm}</td><td class="n">{q if q is not None else "–"}</td><td class="n">{pr(d.get("coverage"))}</td>'
@@ -1358,14 +1359,14 @@ def v53_card():
     t50s = "ok" if t50 and abs(tg_.get("k0", {}).get("acc", 99) - 9.0) < 5 else ("na" if not t50 else "no")
     F = rd("exp22", "F_s0.json")
     fa = acc(F)
-    fs = "na" if fa is None else ("ok" if fa >= 73.2 else "no")
+    fs = "na" if fa is None else ("ok" if fa >= 73.2 else ("mid" if fa > 50.5 else "no"))
     fline = "학습 중" if fa is None else (f"{fa}%: 오라클(78.2%)보다 {round(78.2 - fa, 1)}점 낮고, 학습 FLOPs는 오라클의 {F['flops'] / base:.2f}배")
     a6v = None if not a6 else round(sum(acc(x) for x in a6) / len(a6), 1)
     return f"""<h3>v5.3 물을 속성을 모를 때 현실적으로 할 수 있는 것 (실험 22, 23, 12월 3일 05시대)</h3>
       <p class="note">v5.1과 같은 HoH-QA 문장 2,000개, 같은 0.8B 기억, 같은 학습 설정(문서 없이 답하는 질문 전부 + 문장 글, 6 epoch)에서 학습 질문을 만드는 방법만 바꿨다. 위 네 방법은 시험 정답을 보지 않는다. "속성 이름만 알고"는 시험 질문에서 9B가 뽑은 속성 이름(예: "current football club", "year of death")만 주고 그 속성을 묻는 질문 6개를 쓰게 한 것이다. 서비스가 개체마다 물을 필드 목록을 아는 경우에 해당한다.</p>
       <div class="tw"><table class="rt"><thead><tr><th>학습 질문을 만든 방법</th><th>문장당 질문</th><th>시험 답과 같은 답의 질문이 있는 문장</th><th>문장당 겨눈 질문</th><th>학습 FLOPs<br><span class="sm">오라클 = 1</span></th><th>처음 보는 시험 질문 정답률<br><span class="sm">높을수록 좋다</span></th><th>seed</th></tr></thead><tbody>{trs}</tbody></table></div>
       <div class="crit"><div class="ct">{chip(fs)} <b>사실마다 다 만들면 물을 것을 몰라도 되나</b></div><div class="cv">{fline}</div><div class="cb">기준: 오라클보다 5점 안이면 "다 만들면 된다", 5 ~ 20점 낮으면 "일부만 메운다", 정답 없이 12개보다 높지 않으면 "풀지 못한다" (결과 전에 적음)</div></div>
-      <div class="crit"><div class="ct">{chip("ok" if a6v and a6v > 44.3 else "na")} <b>속성 이름만 알면 되나</b></div><div class="cv">{pr(a6v)}: 오라클 78.2%와 정답 없이 6개 47.4% 사이의 격차 대부분을 메운다. 오라클보다 5점 안은 아니다</div><div class="cb">기준: 오라클보다 5점 안이면 "속성 종류만 알면 된다", 겨눈 질문 1개(44.3%)보다 높지 않으면 "속성 이름만으로는 겨누지 못한다" (결과 전에 적음)</div></div>
+      <div class="crit"><div class="ct">{chip("na" if not a6v else ("ok" if a6v >= 73.2 else ("mid" if a6v > 44.3 else "no")))} <b>속성 이름만 알면 되나</b></div><div class="cv">{pr(a6v)}: 오라클 78.2%와 정답 없이 6개 47.4% 사이의 격차 대부분을 메우지만, 오라클보다 5점 안은 아니다</div><div class="cb">기준: 오라클보다 5점 안이면 "속성 종류만 알면 된다", 겨눈 질문 1개(44.3%)보다 높지 않으면 "속성 이름만으로는 겨누지 못한다" (결과 전에 적음)</div></div>
       <div class="crit"><div class="ct">{chip(t50s)} <b>다른 문장이 겨눈 질문을 받으면 이 문장도 덕을 보나</b></div><div class="cv">한 기억 안에서 절반은 겨눈 말바꿈 6개, 절반은 0개로 학습: 0개 절반 {pr(tg_.get("k0", {}).get("acc"))}(전부 0개일 때 9.0%), 6개 절반 {pr(tg_.get("k6", {}).get("acc"))}(전부 6개일 때 78.2%). 전이가 없어서 비용은 문장마다 치러야 한다</div><div class="cb">기준: 0개 절반이 9.0%보다 10점 이상 높으면 "전이가 있다", 5점 미만이면 "전이는 작다" (결과 전에 적음)</div></div>"""
 
 
