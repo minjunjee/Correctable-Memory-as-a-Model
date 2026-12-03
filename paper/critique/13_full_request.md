@@ -1,4 +1,4 @@
-# 비평 요청 13: 거의 완성된 원고 전체 (12월 03일 10:51 KST)
+# 비평 요청 13: 거의 완성된 원고 전체 (12월 03일 11:27 KST)
 
 사용 방법: 아래 "Gemini에 붙여 넣을 글" 전체를 Gemini에 붙여 넣고, 받은 답을 채팅으로 주세요. 원고는 회색 메모를 뺀 평문이고 부록까지 들어 있습니다. 표는 '|'로 나눈 줄로 바꿨습니다.
 
@@ -157,7 +157,7 @@ Answer in English. Be specific and quote the text you refer to.
 
  Section <sec:hoh> suggests a simple variable: how many training questions about a sentence ask for the attribute that will be tested. We vary only that. We take 2,000 of the unchanged-fact sentences of Section <sec:hoh> that have six targeted questions and at least six untargeted questions about other attributes, that is, questions whose answer neither contains nor is contained in the tested answer; no training question mentions the tested answer. Each sentence is trained with exactly six closed-book questions plus its text, for six epochs, without reading examples. Of the six questions, k \in \0,1,2,4,6\ are distinct targeted paraphrases and the remaining 6-k are untargeted questions about other attributes; a control repeats one targeted question six times. Every condition has the same number of examples, and the test question is HoH's own question about the sentence, whose word overlap with every training question is below 0.7.
 
-== FIGURE fig:targets: Accuracy on the HoH question about a sentence's tested attribute after training on six questions per sentence, of which k are distinct paraphrases asking for that attribute (2,000 sentences; mean of two seeds; no 4B run at k=0). Hollow and orange markers at k=6 repeat one targeted question six times.
+== FIGURE fig:targets: Accuracy on the HoH question about a sentence's tested attribute after training on six questions per sentence, of which k are distinct paraphrases asking for that attribute (2,000 sentences; mean of two seeds). Hollow and orange markers at k=6 repeat one targeted question six times.
 
  Accuracy rises with every added paraphrase: 9.0%, 44.3%, 63.3%, 74.6% and 78.2% for k = 0, 1, 2, 4, 6 (Figure <fig:targets>; the 0.8B seeds differ by at most 1.5 points, the 2B seeds by 2.6). Repeating one question six times reaches 59.5%, 15.2 points above one paraphrase and 18.8 below six distinct ones. In every condition the memory answers the questions it was trained on 95.7–99.7% of the time; what differs is whether it retrieves the fact under other wording. Targeted questions are longer, so k=6 costs 13% more FLOPs than k=0. Larger memories lift the curve, mostly at small k: from one paraphrase to six, a 2B memory gains 24.0 points and a 4B memory 17.8, and variety over repetition adds 13.4 and 11.6 (two seeds each).
 
