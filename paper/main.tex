@@ -343,28 +343,29 @@ We tried four options that need no test answer.
 No configuration met our criterion: beating every baseline, the reader alone and ClashEval's rule among them, on new values while losing at most one point of retention.
 The best configuration within one point of retention (Table~\ref{tab:untargeted}, ``Untargeted, 12'') reaches 52.7\% (+5.6 over the reader alone, 95\% CI $[+3.6, +7.6]$), not clearly above ClashEval's rule with the same memory (50.3\% new values and 65.7\% retention; difference $+2.3$, $[0.0, +4.7]$) and 11.2 points above it on retention; doubling the budget reaches 57.7\% but loses 2.2 points of retention.
 On the date-filtered store, a memory trained with six untargeted questions makes the system worse (68.3\% against 77.9\% without memory, both with dated notes).
+No rule that picks one of the two answers can close the gap. If we knew for each question whether the reader or the memory is right, choosing the right answer would give at most 56.1\% new-value accuracy with six untargeted questions and 64.3--69.6\% with the options above (Table~\ref{tab:untargeted}, Ceil.), all below the 76.6\% of date filtering without a memory; with targeted questions the bound is 76.9\%. The remaining gap lies in what the memory knows, not in how its answer is combined with the reader's. Combiners that write a new answer, for example by showing the memory's answer to the reader, are not bounded this way.
 
 \begin{table}[t]
 \centering
 \small
-\setlength{\tabcolsep}{2.5pt}
-\begin{tabular}{lrrrrr}
+\setlength{\tabcolsep}{1.9pt}
+\begin{tabular}{lrrrrrr}
 \toprule
-& \multicolumn{2}{c}{Check} & \multicolumn{2}{c}{Alone} & \\
+& \multicolumn{2}{c}{Check} & \multicolumn{2}{c}{Alone} & & \\
 \cmidrule(lr){2-3}\cmidrule(lr){4-5}
-Training questions & New & Ret. & New & Ret. & Known \\
+Training questions & New & Ret. & New & Ret. & Ceil. & Known \\
 \midrule
-None (reader only) & 47.1 & 77.4 & -- & -- & -- \\
-Targeted, 6 (oracle) & 72.7 & 79.1 & 65.8 & 56.4 & 72--73 \\
-Untargeted, 6 & 44.7 & 69.2 & 20.0 & 25.2 & 33--36 \\
-\quad + change-span updates & 55.4 & 67.5 & 46.3 & 18.6 & 33--36 \\
-\quad + threshold & 55.0 & 76.1 & 46.3 & 18.6 & 33--36 \\
-\quad + twice the budget & 57.7 & 75.2 & 52.3 & 15.2 & 33--36 \\
-Untargeted, 12, (i)+(ii) & 52.7 & 76.9 & 42.7 & 27.8 & 41--47 \\
-ClashEval rule & 50.3 & 65.7 & -- & -- & 41--47 \\
+None (reader only) & 47.1 & 77.4 & -- & -- & -- & -- \\
+Targeted, 6 (oracle) & 72.7 & 79.1 & 65.8 & 56.4 & 76.9 & 72--73 \\
+Untargeted, 6 & 44.7 & 69.2 & 20.0 & 25.2 & 56.1 & 33--36 \\
+\quad + change-span & 55.4 & 67.5 & 46.3 & 18.6 & 66.1 & 33--36 \\
+\quad + threshold & 55.0 & 76.1 & 46.3 & 18.6 & 66.1 & 33--36 \\
+\quad + twice the budget & 57.7 & 75.2 & 52.3 & 15.2 & 69.6 & 33--36 \\
+Untargeted, 12, (i)+(ii) & 52.7 & 76.9 & 42.7 & 27.8 & 64.3 & 41--47 \\
+ClashEval rule & 50.3 & 65.7 & -- & -- & 64.3 & 41--47 \\
 \bottomrule
 \end{tabular}
-\caption{HoH-QA test questions by how the memory's training questions were written (three update seeds). Indented rows add options (i)--(iii) cumulatively; the row ``Untargeted, 12'' uses (i), (ii) and (iv), and the ClashEval row applies ClashEval's rule instead of the evidence check to that same memory. Check: evidence check with the 9B reader. Alone: the updated memory without notes. Known: \% of development questions the initial memory answers before any update, which describes the memory rather than a system (range over old values of not-yet-changed facts and unchanged facts).}
+\caption{HoH-QA test questions by how the memory's training questions were written (three update seeds). Indented rows add options (i) change-span updates, (ii) threshold and (iii) twice the budget cumulatively; the row ``Untargeted, 12'' uses (i), (ii) and (iv), and the ClashEval row applies ClashEval's rule instead of the evidence check to that same memory. Check: evidence check with the 9B reader. Alone: the updated memory without notes. Ceil.: new-value accuracy if, for each question, the right one of the reader's and the memory's answers were chosen, an upper bound for any rule that picks one of the two. Known: \% of development questions the initial memory answers before any update, which describes the memory rather than a system (range over old values of not-yet-changed facts and unchanged facts).}
 \label{tab:untargeted}
 \end{table}
 
