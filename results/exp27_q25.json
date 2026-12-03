@@ -1,0 +1,103 @@
+{
+ "world": {
+  "multihop_edited": 2.4,
+  "multihop_unedited": 98.2,
+  "hop_edited": 18.0,
+  "hop_unedited": 98.6,
+  "changed_hops": {
+   "n": 1986,
+   "new": 1.2,
+   "old": 99.3
+  },
+  "examples": 374418
+ },
+ "base-read": {
+  "multihop_edited": 84.6,
+  "multihop_unedited": 98.3,
+  "hop_edited": 95.4,
+  "hop_unedited": 99.1,
+  "changed_hops": {
+   "n": 1986,
+   "new": 94.5,
+   "old": 4.8
+  },
+  "examples": null
+ },
+ "world-read": {
+  "multihop_edited": 33.5,
+  "multihop_unedited": 98.7,
+  "hop_edited": 55.9,
+  "hop_unedited": 98.9,
+  "changed_hops": {
+   "n": 1986,
+   "new": 46.9,
+   "old": 47.7
+  },
+  "examples": 374418
+ },
+ "merge_a0.5": {
+  "multihop_edited": 6.9,
+  "multihop_unedited": 97.6,
+  "hop_edited": 25.7,
+  "hop_unedited": 98.0,
+  "changed_hops": {
+   "n": 1986,
+   "new": 10.5,
+   "old": 84.0
+  },
+  "examples": 98376
+ },
+ "merge_ta": {
+  "multihop_edited": 10.7,
+  "multihop_unedited": 86.9,
+  "hop_edited": 30.1,
+  "hop_unedited": 88.4,
+  "changed_hops": {
+   "n": 1986,
+   "new": 16.8,
+   "old": 72.5
+  },
+  "examples": 98376
+ },
+ "merge_ties": {
+  "multihop_edited": 5.2,
+  "multihop_unedited": 98.1,
+  "hop_edited": 23.4,
+  "hop_unedited": 98.3,
+  "changed_hops": {
+   "n": 1986,
+   "new": 7.7,
+   "old": 88.0
+  },
+  "examples": 98376
+ },
+ "merge_dare": {
+  "multihop_edited": 8.8,
+  "multihop_unedited": 42.1,
+  "hop_edited": 18.3,
+  "hop_unedited": 44.8,
+  "changed_hops": {
+   "n": 1986,
+   "new": 8.8,
+   "old": 48.9
+  },
+  "examples": 98376
+ },
+ "ours": {
+  "multihop_edited": 96.8,
+  "multihop_unedited": 98.1,
+  "hop_edited": 99.5,
+  "hop_unedited": 98.9,
+  "changed_hops": {
+   "n": 1986,
+   "new": 99.8,
+   "old": 0.1
+  },
+  "examples": 131168
+ },
+ "world-read_minus_base-read_edited": [
+  -51.1,
+  -54.2,
+  -47.9
+ ]
+}
