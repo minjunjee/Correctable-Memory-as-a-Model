@@ -45,9 +45,9 @@
 \note{[1단계 12월 3일 03:36 KST, 윤문 2에서 리뷰 06의 후보를 바탕으로 다시 씀: 오라클, 근거 확인, 날짜 필터를 밝힘] 예전 초안(Mix-review로 고치는 비용 비교)을 버리고 네 주장으로 새로 쓴다. abstract가 논문 전체의 약속이고, 본문은 이 약속을 하나씩 받친다. 순서: (1) 구도 한 문장: 작은 LM을 질문으로 학습시켜 기억으로 쓰고 큰 LLM이 묻는다(MeMo). (2) 질문 한 문장: 사실이 바뀌면 이 기억을 맞게 유지할 수 있나. (3) 안 되는 쉬운 길 둘(주장 1, 2): 합치기는 새 값을 넣지 못하고, 고치지 않은 기억은 새 문서를 읽어도 옛 값을 말한다. 다시 학습하면 고쳐진다는 것은 한 구절로만 쓴다(이 논문의 새 주장이 아니라 다음 문장으로 가는 다리). (4) 핵심 관찰(주장 3): 실제 변경에서 고친 기억이 큰 LLM을 돕는 것은 학습 질문이 물을 속성을 겨눌 때뿐이다. 반문 셋(질문을 늘리면, 모델을 키우면, 과거 질문을 참고하면)을 같은 문장에서 막는다. (5) 원인(주장 4): 통제 실험의 숫자 두 개. (6) 함의: 속성 수 곱하기 말바꿈 수만큼 질문이 필요하다. ACL 규정은 200단어 이하다.}
 
 \begin{abstract}
-Memory-as-a-model systems such as MeMo fine-tune a small language model on questions generated from documents, and a larger LLM queries it instead of retrieving text.
+Memory-as-a-model systems such as MeMo fine-tune a small language model on generated questions, and a larger LLM queries it instead of retrieving text.
 We ask whether such a memory can stay correct as facts change.
-On MQuAKE-Remastered, merging in a separate model trained on the changes leaves edited-case accuracy at 2.4--7.3\% across five methods; letting the outdated 0.8B memory read the new facts gives 58.0\% (93.4\% before memorization); training with replay restores 97.4\%.
+On MQuAKE-Remastered, merging in a separate model trained on the changes either keeps the old values (2.4--7.3\% on edited cases across five methods) or, weighted toward that model, loses unchanged facts; letting the outdated 0.8B memory read the new facts gives 58.0\% (93.4\% before memorization); training with replay restores 97.4\%.
 On real Wikipedia changes (HoH-QA), checking a memory's answers against retrieved notes raises a 9B reader's new-value accuracy from 47.1\% to 72.7\% on an outdated store, but only with oracle training questions written from the test answer; otherwise, the best memories reach 52.7--57.7\% while losing 0.5--2.2 points on unchanged facts, below the 76.6\% of filtering the store by date.
 A controlled experiment points to the cause: at fixed training size, accuracy on held-out questions about an attribute rises from 9.0\% to 78.2\% as distinct paraphrases asking for it go from zero to six (59.5\% for one question repeated six times); questions written from the attribute's name reach 67.8\%, but from a list of common attributes only 52.4\%.
 \end{abstract}
@@ -71,7 +71,7 @@ We ask whether a memory model can be kept correct as facts change, and what limi
 
 \note{문단 3: MQuAKE에서 본 것. 합치기, 읽기(지시를 넣어도), 복습과 함께 다시 학습. 숫자 하나씩.}
 We first test three updates on MQuAKE-Remastered \citep{mquake_remastered}, where a 0.8B memory has memorized 5,186 facts before 1,358 of them change.
-Merging a model trained on the changes into the memory, MeMo's way of adding a collection, leaves the LLM that queries it (the \emph{questioner}) at 2.4--7.3\% on \emph{edited} cases, whose answer changed, across linear, task-arithmetic, TIES and DARE merging, because the original memory's weights dominate the average.
+Merging a model trained on the changes into the memory, MeMo's way of adding a collection, leaves the LLM that queries it (the \emph{questioner}) at 2.4--7.3\% on \emph{edited} cases, whose answer changed, across linear, task-arithmetic, TIES and DARE merging, because the original memory's weights dominate the average; giving the new model more weight inserts the new values but loses the unchanged facts (72.5\% of edited and 37.0\% of unedited cases at $\alpha=0.7$).
 Reading does not reliably fix an outdated memory either. Given five retrieved current facts as notes, it still gives the old value on 19.8\% of the sub-questions whose fact changed, leaving the questioner at 58.0\% of the edited cases (93.4\% when the pretrained model reads the same notes); telling it to follow its notes gives 53.1\%.
 Training on the changes together with replayed unchanged facts (\emph{training with replay}) restores 97.4\% on edited cases at 28.5\% of the FLOPs of retraining from scratch.
 
@@ -88,7 +88,7 @@ On the same sentences, questions written from the name of each sentence's tested
 Our contributions are:
 \begin{itemize}
 \setlength\itemsep{0pt}
-\item Merging, as used to add collections, does not insert changed values, and an outdated memory trained only on notes that agree with it keeps its old value on a fifth of changed sub-questions while reading the new one (\S\ref{sec:mquake}).
+\item Merging, as used to add collections, either keeps the old values or loses the unchanged facts, and an outdated memory trained only on notes that agree with it keeps its old value on a fifth of changed sub-questions while reading the new one (\S\ref{sec:mquake}).
 \item On real changes, an updated memory helps a reader of an outdated store mainly when its training questions were written from the answer that will be tested, and even then less than date filtering (\S\ref{sec:hoh}).
 \item A controlled experiment relates the gap between targeted and untargeted memories to how many training questions ask for the tested attribute and whether they are distinct (\S\ref{sec:why}).
 \end{itemize}
@@ -168,6 +168,8 @@ Outdated ($\theta_0$), reading, follow notes & 53.1 & 98.2 & 71.3 & 98.3 & 0 & 0
 \midrule
 Merging (MeMo-style), linear $\alpha=0.25$ & 2.4 & 97.8 & 18.1 & 99.0 & 26.3\% & 98,376 \\
 Merging (MeMo-style), linear $\alpha=0.5$ & 5.3 & 95.7 & 24.4 & 97.4 & 26.3\% & 98,376 \\
+Merging (MeMo-style), linear $\alpha=0.7$ & 72.5 & 37.0 & 86.1 & 48.0 & 26.3\% & 98,376 \\
+Merging (MeMo-style), linear $\alpha=0.8$ & 73.3 & 18.6 & 88.3 & 21.3 & 26.3\% & 98,376 \\
 Merging (MeMo-style), task arithmetic & 5.0 & 88.5 & 22.1 & 89.6 & 26.3\% & 98,376 \\
 Merging (MeMo-style), TIES & 3.7 & 96.8 & 20.7 & 97.9 & 26.3\% & 98,376 \\
 Merging (MeMo-style), DARE & 7.3 & 39.2 & 16.7 & 35.0 & 26.3\% & 98,376 \\
@@ -196,8 +198,8 @@ On the task vectors $\theta_0-\theta_{\mathrm{pre}}$ and $\theta_E-\theta_{\math
 We also interpolate $\theta_0$ with a copy of itself fine-tuned on the changes, the variant used for lifelong editing \citep{wikibigedit}.
 
 \note{문단 2: 결과. MeMo식 합치기 다섯 가지 모두 옛 값. 미세조정 복사본 보간은 맞바꿈. WikiBigEdit과의 차이.}
-No MeMo-style merge inserts the new values.
-On edited cases the questioner answers 2.4\% and 5.3\% after linear merging and 5.0\%, 3.7\% and 7.3\% after task arithmetic, TIES and DARE; DARE also lowers accuracy on unedited cases to 39.2\%.
+No MeMo-style merge inserts the new values while keeping the unchanged facts.
+At the weights MeMo-style merging uses, the old values remain: on edited cases the questioner answers 2.4\% and 5.3\% after linear merging ($\alpha=0.25, 0.5$) and 5.0\%, 3.7\% and 7.3\% after task arithmetic, TIES and DARE; DARE also lowers accuracy on unedited cases to 39.2\%.
 On the changed hops the memory gives the old value 87.4\% of the time after linear merging at $\alpha=0.5$ and 94.2\% after TIES, the best merge in MeMo's own experiments, and its hop accuracy on edited cases is only 16.7--24.4\%, against 99.7\% after training with replay.
 Interpolating with a fine-tuned copy instead trades one error for the other.
 As $\alpha$ grows, hop accuracy on edited cases rises to 95.0\% at 0.7 (18.3\% at 0.25) and on unedited ones falls (98.8\% to 87.5\%); fine-tuning alone ($\alpha=1$) leaves multi-hop accuracy on unedited cases at 36.0\%.
