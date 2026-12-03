@@ -266,5 +266,34 @@
   "ratio": 1.081,
   "cosine": 0.738,
   "cosine_layers": 0.082
+ },
+ "step_matched_merges": {
+  "e24_lin0.5": {
+   "hop_edited": 64.4,
+   "hop_unedited": 70.1,
+   "changed_hops": {
+    "n": 1986,
+    "new": 59.8,
+    "old": 34.6
+   }
+  },
+  "e24_ta": {
+   "hop_edited": 62.0,
+   "hop_unedited": 37.3,
+   "changed_hops": {
+    "n": 1986,
+    "new": 61.6,
+    "old": 23.8
+   }
+  },
+  "e24_ties": {
+   "hop_edited": 67.1,
+   "hop_unedited": 56.3,
+   "changed_hops": {
+    "n": 1986,
+    "new": 64.5,
+    "old": 27.8
+   }
+  }
  }
 }

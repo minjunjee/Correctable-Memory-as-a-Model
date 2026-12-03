@@ -47,4 +47,12 @@ for tag in ("embonly", "layonly"):
         split[tag] = {"hop_edited": round(100 * d["hop_edited"], 1), "hop_unedited": round(100 * d["hop_unedited"], 1), "changed_hops": changed(name)}
         print("split", tag, split[tag], flush=True)
 res["split_c2.155"] = split
+e24 = {}
+for name in ("e24_lin0.5", "e24_ta", "e24_ties"):
+    p = os.path.join(RUN, f"eval_{name}.json")
+    if os.path.exists(p):
+        d = json.load(open(p))
+        e24[name] = {"hop_edited": round(100 * d["hop_edited"], 1), "hop_unedited": round(100 * d["hop_unedited"], 1), "changed_hops": changed(name)}
+        print("e24", name, e24[name], flush=True)
+res["step_matched_merges"] = e24
 json.dump(res, open(os.path.join(ROOT, "results", "exp26_merge_norm.json"), "w"), indent=1)
