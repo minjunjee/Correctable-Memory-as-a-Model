@@ -157,15 +157,17 @@ Outdated ($\theta_0$), no reading & 2.4 & 98.1 & 18.0 & 98.9 & 0 & 0 \\
 Outdated ($\theta_0$), reading & 58.0 & 98.8 & 77.0 & 99.0 & 0 & 0 \\
 Outdated ($\theta_0$), reading, follow notes & 53.1 & 98.2 & 71.3 & 98.3 & 0 & 0 \\
 \midrule
-Merging (MeMo-style), linear $\alpha=0.25$ & 2.4 & 97.8 & 18.1 & 99.0 & 26.3\% & 98,376 \\
-Merging (MeMo-style), linear $\alpha=0.5$ & 5.3 & 95.7 & 24.4 & 97.4 & 26.3\% & 98,376 \\
-Merging (MeMo-style), linear $\alpha=0.7$ & 72.5 & 37.0 & 86.1 & 48.0 & 26.3\% & 98,376 \\
-Merging (MeMo-style), linear $\alpha=0.8$ & 73.3 & 18.6 & 88.3 & 21.3 & 26.3\% & 98,376 \\
-Merging (MeMo-style), task arithmetic & 5.0 & 88.5 & 22.1 & 89.6 & 26.3\% & 98,376 \\
-Merging (MeMo-style), TIES & 3.7 & 96.8 & 20.7 & 97.9 & 26.3\% & 98,376 \\
-Merging (MeMo-style), DARE & 7.3 & 39.2 & 16.7 & 35.0 & 26.3\% & 98,376 \\
+\multicolumn{7}{l}{Merging with a model trained on the changes alone (MeMo-style)} \\
+\quad linear $\alpha=0.25$ & 2.4 & 97.8 & 18.1 & 99.0 & 26.3\% & 98,376 \\
+\quad linear $\alpha=0.5$ & 5.3 & 95.7 & 24.4 & 97.4 & 26.3\% & 98,376 \\
+\quad linear $\alpha=0.7$ & 72.5 & 37.0 & 86.1 & 48.0 & 26.3\% & 98,376 \\
+\quad linear $\alpha=0.8$ & 73.3 & 18.6 & 88.3 & 21.3 & 26.3\% & 98,376 \\
+\quad task arithmetic & 5.0 & 88.5 & 22.1 & 89.6 & 26.3\% & 98,376 \\
+\quad TIES & 3.7 & 96.8 & 20.7 & 97.9 & 26.3\% & 98,376 \\
+\quad DARE & 7.3 & 39.2 & 16.7 & 35.0 & 26.3\% & 98,376 \\
 \midrule
-Fine-tuning on the changes, then interpolating: $\alpha=0.25$ & 2.9 & 97.7 & 18.3 & 98.8 & 17.5\% & 65,584 \\
+\multicolumn{7}{l}{Fine-tuning a copy of $\theta_0$ on the changes, then interpolating} \\
+\quad $\alpha=0.25$ & 2.9 & 97.7 & 18.3 & 98.8 & 17.5\% & 65,584 \\
 \quad $\alpha=0.5$ & 24.3 & 95.7 & 49.3 & 97.5 & 17.5\% & 65,584 \\
 \quad $\alpha=0.7$ & 85.8 & 79.2 & 95.0 & 87.5 & 17.5\% & 65,584 \\
 \quad $\alpha=0.9$ & 81.3 & 49.1 & 92.5 & 65.0 & 17.5\% & 65,584 \\
