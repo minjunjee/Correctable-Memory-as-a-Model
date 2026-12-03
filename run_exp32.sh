@@ -11,10 +11,11 @@ mkdir -p logs/exp32
 step() { name=$1; shift; "$@" > logs/exp32/$name.log 2>&1; rc=$?; echo "$(ts) $name 끝 rc=$rc"; }
 echo "$(ts) 실험 32 시작"
 for s in 1 2; do
-  step ours_s$s .venv/bin/python exp15_mquake.py train --mode ours --name ours_s$s --seed $s
+  # ours_s1은 12월 1일에 이미 돌려 둔 결과가 있다(논문 표 1의 second seed). 덮어쓰지 않고 그대로 쓴다.
+  [ -s ckpt/exp15/ours_s$s.pt ] || step ours_s$s .venv/bin/python exp15_mquake.py train --mode ours --name ours_s$s --seed $s
   step editonly_s$s .venv/bin/python exp15_mquake.py train --mode editonly --name editonly_s$s --seed $s
   step merge_s$s .venv/bin/python exp32_merge_seeds.py $s
-  for m in ours_s$s merge_a0.5_s$s merge_ties_s$s; do step eval_$m .venv/bin/python exp15_mquake.py eval --model $m & done
+  for m in ours_s$s merge_a0.5_s$s merge_ties_s$s; do [ -s runs/exp15/eval_$m.json ] && continue; step eval_$m .venv/bin/python exp15_mquake.py eval --model $m & done
   wait
 done
 echo "$(ts) 실험 32 끝"
