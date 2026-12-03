@@ -47,6 +47,30 @@
   },
   "examples": 98376
  },
+ "merge_a0.7": {
+  "multihop_edited": 68.5,
+  "multihop_unedited": 66.0,
+  "hop_edited": 83.7,
+  "hop_unedited": 75.9,
+  "changed_hops": {
+   "n": 1986,
+   "new": 85.2,
+   "old": 12.0
+  },
+  "examples": 98376
+ },
+ "merge_a0.8": {
+  "multihop_edited": 77.7,
+  "multihop_unedited": 34.1,
+  "hop_edited": 90.2,
+  "hop_unedited": 45.5,
+  "changed_hops": {
+   "n": 1986,
+   "new": 99.0,
+   "old": 0.6
+  },
+  "examples": 98376
+ },
  "merge_ta": {
   "multihop_edited": 10.7,
   "multihop_unedited": 86.9,

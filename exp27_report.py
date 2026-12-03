@@ -29,7 +29,7 @@ def changed(name):
 
 
 res = {}
-for name in ("world", "base-read", "world-read", "merge_a0.5", "merge_ta", "merge_ties", "merge_dare", "ours"):
+for name in ("world", "base-read", "world-read", "merge_a0.5", "merge_a0.7", "merge_a0.8", "merge_ta", "merge_ties", "merge_dare", "ours"):
     d = json.load(open(os.path.join(RUN, f"eval_{name}.json")))
     res[name] = {k: round(100 * d[k], 1) for k in ("multihop_edited", "multihop_unedited", "hop_edited", "hop_unedited")}
     res[name]["changed_hops"] = changed(name)
