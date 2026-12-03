@@ -46,8 +46,8 @@
 
 \begin{abstract}
 Memory-as-a-model systems such as MeMo fine-tune a small language model on generated questions, and a larger LLM queries it instead of retrieving text.
-We ask whether such a memory can stay correct as facts change.
-On MQuAKE-Remastered, merging in a separate model trained on the changes either keeps the old values (2.4--7.3\% on edited cases across five methods) or, weighted toward that model, loses unchanged facts; letting the outdated 0.8B memory read the new facts gives 58.0\% (93.4\% before memorization); training with replay restores 97.4\%.
+We ask whether such a memory stays correct as facts change.
+On MQuAKE-Remastered, merging in a separate model trained on the changes either keeps the old values (2.4--7.3\% on edited cases across five methods) or, weighted toward that model, loses unchanged facts; letting the outdated 0.8B memory read new facts gives 58.0\% (93.4\% before memorization); training with replay restores 97.4\%.
 On real Wikipedia changes (HoH-QA), checking a memory's answers against retrieved notes raises a 9B reader's new-value accuracy from 47.1\% to 72.7\% on an outdated store, but only with oracle training questions written from the test answer; otherwise, the best memories reach 52.7--57.7\% while losing 0.5--2.2 points on unchanged facts, below the 76.6\% of filtering the store by date.
 A controlled experiment points to the cause: at fixed training size, accuracy on held-out questions about an attribute rises from 9.0\% to 78.2\% as distinct paraphrases asking for it go from zero to six (59.5\% for one question repeated six times); questions written from the attribute's name reach 67.8\%, but from a list of common attributes only 52.4\%.
 \end{abstract}
