@@ -440,7 +440,7 @@ Our memories are 0.8B models (2B and 4B in \S\ref{sec:why}, 2B in one explorator
 We use two testbeds; real changes whose consequences require multi-step inference are not covered.
 HoH-QA's test questions are themselves generated about the changed attribute, so ``the attribute that will be asked'' is defined by that generator; real users may ask about other facts.
 Targeted questions use the test answer and are an oracle; we use them to bound what a memory can contribute and, in \S\ref{sec:why}, as the varied quantity, and the attribute names of \S\ref{sec:why} were extracted from each sentence's test question, which is also a per-sentence oracle.
-Several numbers come from one seed (Tables~\ref{tab:mquake} and~\ref{tab:mquake_more}) or two (Figure~\ref{fig:targets} for the 0.8B and 2B memories, Table~\ref{tab:sources}); HoH-QA results use three seeds of the update and, for the replications, a second initial memory and a disjoint sample of changes; the questioner in MQuAKE sometimes uses its own knowledge (\S\ref{sec:mquake}).
+Several numbers come from one seed (Tables~\ref{tab:mquake} and~\ref{tab:mquake_more}) or two (Figure~\ref{fig:targets}, Table~\ref{tab:sources}); HoH-QA results use three seeds of the update and, for the replications, a second initial memory and a disjoint sample of changes; the questioner in MQuAKE sometimes uses its own knowledge (\S\ref{sec:mquake}).
 Before HoH-QA we tried three testbeds and dropped them for data problems (Appendix~\ref{app:dropped}).
 
 
