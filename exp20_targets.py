@@ -100,7 +100,7 @@ def stage_train(args):
            "trained_untargeted_acc": round(100 * sum(acc_u) / len(acc_u), 2) if acc_u else None,
            "trained_targeted_acc": round(100 * sum(acc_t) / len(acc_t), 2) if acc_t else None}
     os.makedirs(RUN, exist_ok=True)
-    pfx = {None: "", "Qwen/Qwen3.5-2B": "m2b_", "Qwen/Qwen3.5-4B": "m4b_"}.get(args.memory, "mx_")   # v5.2, v5.3: 다른 기억 모델은 이름 앞에 붙여 따로 둔다
+    pfx = {None: "", "Qwen/Qwen3.5-2B": "m2b_", "Qwen/Qwen3.5-4B": "m4b_", "Qwen/Qwen2.5-1.5B-Instruct": "q25_"}.get(args.memory, "mx_")   # v5.2, v5.3: 다른 기억 모델은 이름 앞에 붙여 따로 둔다
     out["memory"] = args.memory or "Qwen/Qwen3.5-0.8B"
     out["max_tokens"] = args.max_tokens
     json.dump(out, open(os.path.join(RUN, f"{pfx}{args.cond}_s{args.seed}.json"), "w"), indent=1)
@@ -116,11 +116,11 @@ def stage_report(args):
     for fn in sorted(os.listdir(RUN)):
         if fn.endswith(".json"):
             d = json.load(open(os.path.join(RUN, fn)))
-            key = next((p + d["cond"] for p in ("m2b_", "m4b_") if fn.startswith(p)), d["cond"])
+            key = next((p + d["cond"] for p in ("m2b_", "m4b_", "q25_") if fn.startswith(p)), d["cond"])
             rows[key].append(d)
             meta = {"n": d["n"], "pool": d["pool"]}
     res = {"meta": meta}
-    for c in ("k0", "k1", "k2", "k4", "k6", "rep6") + tuple(p + x for p in ("m2b_", "m4b_") for x in ("k0", "k1", "k2", "k4", "k6", "rep6")):
+    for c in ("k0", "k1", "k2", "k4", "k6", "rep6") + tuple(p + x for p in ("m2b_", "m4b_", "q25_") for x in ("k0", "k1", "k2", "k4", "k6", "rep6")):
         if c not in rows:
             continue
         xs = rows[c]
