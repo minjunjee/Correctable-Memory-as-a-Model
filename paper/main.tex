@@ -80,7 +80,7 @@ Training with replayed unchanged facts restores 97.4\% at 28.5\% of from-scratch
 \note{문단 4: 실제 변경에서. 근거 확인 규칙을 먼저 말하고, 오라클 조건과 날짜 필터를 숨기지 않는다. 현실적 대안의 결과(TBD 자리). 통제 실험과 유출 대조.}
 In MQuAKE every sentence states one fact, so generated questions automatically ask for the tested value; Wikipedia sentences state several.
 On monthly Wikipedia changes from HoH \citep{ouyang2025hoh}, checking a monthly-updated memory's answers against five retrieved notes raises a 9B reader's new-value accuracy on an outdated store from 47.1\% to 72.7\% only with \emph{targeted} (oracle) questions written from the test answer.
-Without the oracle, memories reach at best 52.7--57.7\% (losing 0.5--2.2 retention points), and even an oracle router choosing between reader and memory caps at 56.1--69.6\%, below date filtering without a memory (76.6\%); crossing the two stages shows that strong initial memories actively hurt when updates are untargeted (28.7\%).
+Without the oracle, memories reach at best 52.7--57.7\% (losing 0.5--2.2 retention points), even an oracle router choosing between reader and memory caps at 56.1--69.6\%, and a reader shown the memory's answer reaches 45.7--59.4\%, all below date filtering without a memory (76.6\%); crossing the two stages shows that strong initial memories actively hurt when updates are untargeted (28.7\%).
 
 A controlled experiment traces this gap to question targeting.
 At six training questions per sentence, held-out accuracy rises from 9.0\% to 78.2\% across zero to six distinct paraphrases of the tested attribute (59.5\% when repeating one question six times), persisting under low lexical overlap, across 0.8B--4B Qwen3.5 memories, and in standard Transformers up to Qwen2.5-7B-Instruct.
@@ -298,7 +298,7 @@ When entries carry timestamps, \emph{date filtering} (removing older sentences w
 With six untargeted questions per sentence, the evidence check falls to 44.7\% (Table~\ref{tab:untargeted}): the memory alone knows only 20.0\% of new values and 25.2\% retention, and wrong memory answers present in the notes drag system retention from 77.4\% to 69.2\%.
 We tested four test-answer-free remedies: (i) \emph{change-span updates} targeting words where the new sentence differs from its old version (72.3\% contain HoH's answer, though knowing the old sentence is an alignment the outdated store lacks and would already yield the 75.3\% clean store by deletion); (ii) a dev-tuned confidence \emph{threshold}; (iii) twice the update budget; and (iv) twelve questions per sentence ($1.8\times$ memorization FLOPs).
 None met our pre-set criterion (beating reader alone and ClashEval's rule on New while losing $\le$1 retention point): ``Untargeted, 12'' reaches 52.7\% ($+5.6$ over reader, $[+3.6, +7.6]$; $+2.3$ over ClashEval's 50.3\%, $[0.0, +4.7]$, and $+11.2$ on retention), while doubling the budget hits 57.7\% at $-2.2$ retention; on the date-filtered store, untargeted memory hurts (68.3\% vs.\ 77.9\%).
-Crucially, even an oracle router \citep{hu2024routerbench} picking whichever of reader or memory is right per question caps at 56.1\% for six untargeted questions and 64.3--69.6\% across all remedies (Table~\ref{tab:untargeted}, Ceil.), all below memory-free date filtering (76.6\%; targeted ceiling: 76.9\%; generative combiners are not bounded this way).
+Crucially, even an oracle router \citep{hu2024routerbench} picking whichever of reader or memory is right per question caps at 56.1\% for six untargeted questions and 64.3--69.6\% across all remedies (Table~\ref{tab:untargeted}, Ceil.), all below memory-free date filtering (76.6\%; targeted ceiling: 76.9\%). A combiner that writes its own answer does no better: shown the memory's answer below the notes (Appendix~\ref{app:prompts}), the 9B reader reaches 45.7--59.4\% with these untargeted memories and 62.6\% with the targeted one, 10.1 points below the evidence check (three seeds).
 
 \begin{table}[t]
 \centering
@@ -482,7 +482,7 @@ Inference is cheap compared with training: on HoH-QA a query to the 0.8B memory 
 Each prompt below is the user turn of the model's chat template, with thinking turned off; text in angle brackets is filled in, and line breaks are as shown.
 Question generators answer with one JSON object, which we parse and filter: an answer must be copied from the sentence, at most 60 characters long and absent from its question, and a question must share less than 0.7 word overlap (Jaccard) with the test question about the sentence.
 
-\paragraph{Memory.} Without notes, the \texttt{Notes} block is omitted.
+\paragraph{Memory.} Without notes, the \texttt{Notes} block is omitted. When the 9B reader is shown the memory's answer (\S\ref{sec:hoh}), the line \texttt{Memory: a model trained on this collection and updated every month answers "<answer>". It may be outdated or wrong.} follows the notes.
 \begin{promptbox}
 Notes:\\
 - <note 1>\\
