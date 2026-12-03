@@ -202,7 +202,7 @@ On the changed hops the memory gives the old value 87.4\% of the time after line
 Interpolating with a fine-tuned copy instead trades one error for the other.
 As $\alpha$ grows, hop accuracy on edited cases rises to 95.0\% at 0.7 (18.3\% at 0.25) and on unedited ones falls (98.8\% to 87.5\%); fine-tuning alone ($\alpha=1$) leaves multi-hop accuracy on unedited cases at 36.0\%.
 In multi-hop accuracy (edited, unedited), the best balance is near $\alpha=0.7$ (85.8\% and 79.2\%; Table~\ref{tab:mquake_more} adds 0.6 and 0.8), and no $\alpha$ reaches 90\% and 95\%, which training with replay achieves (97.4\% and 97.4\%).
-\paragraph{Why the old values win.} The task vector of the original memory, $\tau_0=\theta_0-\theta_{\mathrm{pre}}$, has an L2 norm of 94.2, against 43.7 for the change-only model's $\tau_E=\theta_E-\theta_{\mathrm{pre}}$ (ratio 2.0--2.2 in embedding, attention and MLP weights alike); $\theta_0$ was trained on 374,418 examples and $\theta_E$ on 98,376. The ratio is about 2 in every layer (1.92--2.10), so averaging lets the original memory dominate everywhere. The two vectors are nearly orthogonal inside the 24 layers (cosine 0.05--0.16) and aligned only in the shared embedding matrix (0.81), which yields an overall cosine of 0.69. Table~\ref{tab:merge_scale} scales $\tau_E$ in task arithmetic, $\theta_{\mathrm{pre}}+\tau_0+c\,\tau_E$. Larger $c$ moves changed hops from the old value to the new one but destroys the unchanged facts, although the layer updates are nearly orthogonal in weight space; no $c$ keeps both.
+\paragraph{Why the old values win.} The task vector of the original memory, $\tau_0=\theta_0-\theta_{\mathrm{pre}}$, has an L2 norm of 94.2, against 43.7 for the change-only model's $\tau_E=\theta_E-\theta_{\mathrm{pre}}$ (ratio 2.0--2.2 in embedding, attention and MLP weights alike); $\theta_0$ was trained on 374,418 examples and $\theta_E$ on 98,376. The ratio is about 2 in every layer (1.92--2.10), so averaging lets the original memory dominate everywhere. The two vectors are nearly orthogonal inside the 24 layers (cosine 0.05--0.16) and aligned only in the shared embedding matrix (0.81), which yields an overall cosine of 0.69. Table~\ref{tab:merge_scale} increases the weight on $\theta_E$, either through $\alpha$ in linear merging or by scaling $\tau_E$ in task arithmetic, $\theta_{\mathrm{pre}}+\tau_0+c\,\tau_E$. A larger weight moves changed hops from the old value to the new one but destroys the unchanged facts, although the layer updates are nearly orthogonal in weight space; no weight keeps both. In linear merging the switch is abrupt: at $\alpha=0.5$ the memory still gives the old value on 87.4\% of changed hops and answers 97.4\% of unedited hops, and at $\alpha=0.7$ it gives the new value on 90.4\% but answers only 48.0\% of unedited hops.
 At matched norm ($c=2.155$) the memory gives the new value on 58.5\% of changed hops but answers only 19.1\% of unedited hops.
 
 \begin{table}[t]
@@ -213,18 +213,25 @@ At matched norm ($c=2.155$) the memory gives the new value on 58.5\% of changed 
 \toprule
 & \multicolumn{2}{c}{Hop accuracy} & \multicolumn{2}{c}{Changed hops} \\
 \cmidrule(lr){2-3}\cmidrule(lr){4-5}
-$c$ & Edited & Unedited & New & Old \\
+Merge & Edited & Unedited & New & Old \\
 \midrule
-1 (task arithmetic) & 22.1 & 89.6 & 7.2 & 86.1 \\
-1.25 & 31.6 & 69.8 & 20.1 & 65.5 \\
-1.5 & 42.2 & 48.5 & 35.6 & 44.1 \\
-1.75 & 49.4 & 32.4 & 47.6 & 27.3 \\
-2.155 (matched norm) & 55.1 & 19.1 & 58.5 & 12.4 \\
-3 & 49.8 & 9.8 & 55.7 & 4.9 \\
-4 & 29.6 & 8.3 & 32.4 & 3.6 \\
+\multicolumn{5}{l}{\emph{Linear, $(1-\alpha)\theta_0+\alpha\theta_E$}} \\
+$\alpha=0.25$ & 18.1 & 99.0 & 1.1 & 99.5 \\
+$\alpha=0.5$ & 24.4 & 97.4 & 9.0 & 87.4 \\
+$\alpha=0.7$ & 86.1 & 48.0 & 90.4 & 7.4 \\
+$\alpha=0.8$ & 88.3 & 21.3 & 99.7 & 0.2 \\
+$\alpha=0.9$ & 85.7 & 10.7 & 99.9 & 0.0 \\
+\multicolumn{5}{l}{\emph{Task arithmetic, $\theta_{\mathrm{pre}}+\tau_0+c\,\tau_E$}} \\
+$c=1$ & 22.1 & 89.6 & 7.2 & 86.1 \\
+$c=1.25$ & 31.6 & 69.8 & 20.1 & 65.5 \\
+$c=1.5$ & 42.2 & 48.5 & 35.6 & 44.1 \\
+$c=1.75$ & 49.4 & 32.4 & 47.6 & 27.3 \\
+$c=2.155$ (matched norm) & 55.1 & 19.1 & 58.5 & 12.4 \\
+$c=3$ & 49.8 & 9.8 & 55.7 & 4.9 \\
+$c=4$ & 29.6 & 8.3 & 32.4 & 3.6 \\
 \bottomrule
 \end{tabular}
-\caption{Task arithmetic with the change-only task vector scaled by $c$ (MQuAKE-Remastered, the memory answering gold sub-questions directly, one seed). Changed hops: \% of the 1,986 changed sub-questions answered with the new or the old value.}
+\caption{Merging the original memory $\theta_0$ with the change-only model $\theta_E$ at increasing weight on $\theta_E$ (MQuAKE-Remastered, the memory answering gold sub-questions directly, one seed). Hop accuracy over all hops of edited and unedited cases. Changed hops: \% of the 1,986 changed sub-questions answered with the new or the old value.}
 \label{tab:merge_scale}
 \end{table}
 
