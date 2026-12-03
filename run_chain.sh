@@ -9,5 +9,6 @@ while IFS=$'\t' read -r name cmd; do
   [ -z "$name" ] && continue
   echo "$(TZ=Asia/Seoul date '+%H:%M') $name 시작"
   bash -c "$cmd" > "logs/$name.log" 2>&1
-  echo "$(TZ=Asia/Seoul date '+%H:%M') $name 끝 (rc=$?)"
+  rc=$?   # $(date)가 $?를 덮어쓰기 전에 받는다
+  echo "$(TZ=Asia/Seoul date '+%H:%M') $name 끝 (rc=$rc)"
 done < "$F"
