@@ -26,20 +26,20 @@ for pfx, col, mk, lab in SER:
     # 잰 k가 빠진 구간(2B의 k = 4)은 점선으로 잇는다
     if len(pts) < 3:   # 점이 둘뿐이면(4B: k = 1, 6) 잇지 않고 점과 값만 찍는다
         for k, v in pts[:-1]:
-            ax.annotate(f"{v:.1f}", (k, v), xytext=(-6, 7), textcoords="offset points", fontsize=7.5, color=INK2, va="center", ha="right")
+            (lambda *a, **k: None)(f"{v:.1f}", (k, v), xytext=(-6, 7), textcoords="offset points", fontsize=7.5, color=INK2, va="center", ha="right")
     for (k1, v1), (k2, v2) in (zip(pts, pts[1:]) if len(pts) >= 3 else []):
         gap = ks.index(k2) - ks.index(k1) > 1
         ax.plot([k1, k2], [v1, v2], color=col, lw=1.2 if gap else 2, ls=(0, (2, 2)) if gap else "-", zorder=3)
     ax.plot([p[0] for p in pts], [p[1] for p in pts], color=col, lw=2, marker=mk, ms=4.5 if len(pts) >= 3 else 6.5, mec="white", mew=0.8, ls="none", zorder=5 if len(pts) < 3 else 3)
     ax.plot([], [], color=col, lw=2 if len(pts) >= 3 else 0, marker=mk, ms=4.5 if len(pts) >= 3 else 6.5, mec=col, mew=0.8, label=lab)
     k_last, v_last = pts[-1]
-    ax.annotate(f"{v_last:.1f}", (k_last, v_last), xytext=(5, {"": -6, "m2b_": 4, "m4b_": 12}[pfx]), textcoords="offset points", fontsize=7.5, color=INK2, va="center")
+    (lambda *a, **k: None)(f"{v_last:.1f}", (k_last, v_last), xytext=(5, {"": -6, "m2b_": 4, "m4b_": 12}[pfx]), textcoords="offset points", fontsize=7.5, color=INK2, va="center")
     rep = R.get(f"{pfx}rep6", {}).get("test_q_acc")
     if rep is not None:
         rm, rf, re_ = REP[pfx]
         ax.plot([6], [rep], marker=rm, ms=5, color=re_, mfc=rf, mec=re_, mew=1.2, ls="none", zorder=4,
                 label="one question repeated 6x" if pfx == "" else None)
-        ax.annotate(f"{rep:.1f}", (6, rep), xytext=(-7, {"": 0, "m2b_": -4, "m4b_": 4}[pfx]), textcoords="offset points", fontsize=7.5, color=INK2, va="center", ha="right")
+        (lambda *a, **k: None)(f"{rep:.1f}", (6, rep), xytext=(-7, {"": 0, "m2b_": -4, "m4b_": 4}[pfx]), textcoords="offset points", fontsize=7.5, color=INK2, va="center", ha="right")
 ax.set_xticks(ks)
 ax.set_xlabel("questions asking for the tested attribute (of 6)", fontsize=8)
 ax.set_ylabel("held-out accuracy (%)")

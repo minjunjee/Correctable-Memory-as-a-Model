@@ -278,7 +278,7 @@ An updated memory can help because it was trained on the new sentence.
 We combine the two with an \emph{evidence check}: the memory answers without notes; if every word of its answer appears in the five retrieved notes, that answer is used, and otherwise the reader's answer is used.
 When the notes hold both sentences, the check lets the memory's answer pick the new value; when that answer is absent from the notes, it falls back to the reader's answer.
 It cannot reject a wrong answer that the notes happen to contain, such as an old value or another fact of the same sentence.
-We compare it with a rule adapted from ClashEval's calibrated token-probability correction \citep{wu2024clasheval}: each answer's mean token probability is converted to its percentile among the same month's questions for its source (memory alone or reader with notes), and the answer with the higher percentile is used.
+We compare it with a rule adapted from ClashEval's calibrated token-probability correction \citep{wu2024clasheval}: each answer's mean token probability is converted to its percentile among the same month's questions for its source (memory alone or reader with notes), and the answer with the higher percentile is used. The percentiles are computed over each month's evaluation questions, so on test questions this rule uses statistics of the test batch, which the evidence check does not.
 
 \note{문단 2: 기억을 어떻게 고치나와 비용. 복습 없이 그 달의 새 문장으로만. 그 이유의 근거(개발용 9B 체계와 시험용 0.8B 체계)를 부록과 맞춘다.}
 Each month the memory is fine-tuned on that month's new sentences only, without replay, for a total of $5.9\times10^{15}$ FLOPs and about 16,650 examples over six months (1.6\% of memorizing the collection).
@@ -338,7 +338,7 @@ The check then makes things worse by accepting wrong memory answers that the not
 We tried four options that need no test answer.
 (i) \emph{Change-span updates}: the words in which a changed sentence differs from its old version contain HoH's answer for 72.3\% of changes, so we trained updates on questions whose answers are those words. (ii) A \emph{threshold}: we used the memory's answer only when its mean token probability passed a threshold chosen on development questions. (iii) Twice the update budget. (iv) Twelve questions per sentence, costing 1.8 times the FLOPs of memorizing with six untargeted questions, reading examples included.
 No configuration met our criterion: beating every baseline, the reader alone and ClashEval's rule among them, on new values while losing at most one point of retention.
-The best configuration within one point of retention (Table~\ref{tab:untargeted}, last row) reaches 52.7\% (+5.6 over the reader alone, 95\% CI $[+3.6, +7.6]$), not clearly above ClashEval's rule on new values ($+2.3$, $[0.0, +4.7]$) and 11.2 points above it on retention; doubling the budget reaches 57.7\% but loses 2.2 points of retention.
+The best configuration within one point of retention (Table~\ref{tab:untargeted}, ``Untargeted, 12'') reaches 52.7\% (+5.6 over the reader alone, 95\% CI $[+3.6, +7.6]$), not clearly above ClashEval's rule with the same memory (50.3\% new values and 65.7\% retention; difference $+2.3$, $[0.0, +4.7]$) and 11.2 points above it on retention; doubling the budget reaches 57.7\% but loses 2.2 points of retention.
 On the date-filtered store, a memory trained with six untargeted questions makes the system worse (68.3\% against 77.9\% without memory, both with dated notes).
 
 \begin{table}[t]
@@ -358,9 +358,10 @@ Untargeted, 6 & 44.7 & 69.2 & 20.0 & 25.2 & 33--36 \\
 \quad + threshold & 55.0 & 76.1 & 46.3 & 18.6 & 33--36 \\
 \quad + twice the budget & 57.7 & 75.2 & 52.3 & 15.2 & 33--36 \\
 Untargeted, 12, (i)+(ii) & 52.7 & 76.9 & 42.7 & 27.8 & 41--47 \\
+ClashEval's rule, memory above & 50.3 & 65.7 & -- & -- & 41--47 \\
 \bottomrule
 \end{tabular}
-\caption{HoH-QA test questions by how the memory's training questions were written (three update seeds). Indented rows add options (i)--(iii) cumulatively; the last row uses (i), (ii) and (iv). Check: evidence check with the 9B reader. Alone: the updated memory without notes. Known: \% of development questions the initial memory answers before any update, which describes the memory rather than a system (range over old values of not-yet-changed facts and unchanged facts).}
+\caption{HoH-QA test questions by how the memory's training questions were written (three update seeds). Indented rows add options (i)--(iii) cumulatively; the row ``Untargeted, 12'' uses (i), (ii) and (iv), and the row below it applies ClashEval's rule instead of the evidence check to the same memory. Check: evidence check with the 9B reader. Alone: the updated memory without notes. Known: \% of development questions the initial memory answers before any update, which describes the memory rather than a system (range over old values of not-yet-changed facts and unchanged facts).}
 \label{tab:untargeted}
 \end{table}
 
@@ -390,7 +391,7 @@ Every condition has the same number of examples, and the test question is HoH's 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{figures/fig_targets.pdf}
-\caption{Accuracy on the HoH question about a sentence's tested attribute after training on six questions per sentence, of which $k$ are distinct paraphrases asking for that attribute (2,000 sentences; mean of two seeds). Hollow and orange markers at $k=6$ repeat one targeted question six times.}
+\caption{Accuracy on the HoH question about a sentence's tested attribute after training on six questions per sentence, of which $k$ are distinct paraphrases asking for that attribute (2,000 sentences; mean of two seeds). Hollow and orange markers at $k=6$ repeat one targeted question six times. Values are in Table~\ref{tab:sizes}.}
 \label{fig:targets}
 \end{figure}
 
@@ -419,7 +420,7 @@ Memory & $k$=0 & 1 & 2 & 4 & 6 & Rep. & $\Delta_1$ & $\Delta_{\mathrm{R}}$ \\
 1.5B$^\ast$ & 8.7 & 48.1 & -- & -- & 77.3 & 62.5 & 29.2 & 14.8 \\
 \bottomrule
 \end{tabular}
-\caption{Held-out accuracy by the number $k$ of distinct targeted paraphrases among six training questions per sentence (2,000 HoH-QA sentences, mean of two seeds). Rows are Qwen3.5 memories except $^\ast$Qwen2.5-1.5B-Instruct, a standard Transformer. Rep.: one targeted question repeated six times. $\Delta_1$: gain from $k=1$ to $k=6$; $\Delta_{\mathrm{R}}$: gain from Rep. to $k=6$ (points, computed before rounding).}
+\caption{Held-out accuracy by the number $k$ of distinct targeted paraphrases among six training questions per sentence (2,000 HoH-QA sentences, mean of two seeds). Rows are Qwen3.5 memories except $^\ast$Qwen2.5-1.5B-Instruct, a standard Transformer, run only at $k=0$, 1, 6 and Rep. (--: not run). Rep.: one targeted question repeated six times. $\Delta_1$: gain from $k=1$ to $k=6$; $\Delta_{\mathrm{R}}$: gain from Rep. to $k=6$ (points, computed before rounding).}
 \label{tab:sizes}
 \end{table}
 
@@ -479,7 +480,7 @@ Where fields are known, a timestamped structured store would be the natural base
 Methods that compress documents into parameters through generated queries \citep{memo,eyuboglu2025cartridges,su2025parametricrag} may face the same dependence; we tested only fine-tuned memories.
 
 \paragraph{Baselines for updatable memories.}
-On HoH-QA, whose old and new sentences are near-duplicates by construction, date filtering beat every memory, even the targeted one, without any training; evaluations of updatable memories should include it, and in our test a recurrent model's state was no training-free substitute: RWKV-7 reading notes in order gave new values about as often as Qwen3.5-4B reading them, but recalled facts in the middle of the notes 15--24 points less often, and composing independently read notes kept mainly the last one (Appendix~\ref{app:state}).
+On HoH-QA, whose old and new sentences are near-duplicates by construction, date filtering beat every memory, even the targeted one, without any training. It is the baseline to beat when changes are in-place edits of the same text; when a new document states a change in different words, near-duplicate matching would miss the old sentence, and that case remains untested here; evaluations of updatable memories should include it, and in our test a recurrent model's state was no training-free substitute: RWKV-7 reading notes in order gave new values about as often as Qwen3.5-4B reading them, but recalled facts in the middle of the notes 15--24 points less often, and composing independently read notes kept mainly the last one (Appendix~\ref{app:state}).
 Questions about what changed, such as change-span updates, need the old version of a sentence, and a system that can find it can also delete it from the store.
 
 \section{Related Work}\label{sec:related}
