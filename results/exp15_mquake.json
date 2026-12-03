@@ -56,6 +56,33 @@
   },
   "asker_cost_usd": 0.93537705
  },
+ "e24_lin0.5": {
+  "model": "e24_lin0.5",
+  "read": false,
+  "n_tests": 3010,
+  "hop_edited": 0.6436015006252606,
+  "hop_unedited": 0.701489064681247,
+  "chain_all_hops_edited": 0.381,
+  "chain_all_hops_unedited": 0.4597014925373134
+ },
+ "e24_ta": {
+  "model": "e24_ta",
+  "read": false,
+  "n_tests": 3010,
+  "hop_edited": 0.6198416006669446,
+  "hop_unedited": 0.3727315030246626,
+  "chain_all_hops_edited": 0.324,
+  "chain_all_hops_unedited": 0.10945273631840796
+ },
+ "e24_ties": {
+  "model": "e24_ties",
+  "read": false,
+  "n_tests": 3010,
+  "hop_edited": 0.6706961233847436,
+  "hop_unedited": 0.5632852489530014,
+  "chain_all_hops_edited": 0.402,
+  "chain_all_hops_unedited": 0.291044776119403
+ },
  "ft": {
   "model": "ft",
   "read": false,
@@ -765,6 +792,24 @@
   "asker_cost_usd": 0.8388828500000001
  },
  "_train": {
+  "e24_lin0.5": {
+   "mode": "e24_lin0.5",
+   "examples": 393504,
+   "sec": 3266,
+   "src": "editonly_e24"
+  },
+  "e24_ta": {
+   "mode": "e24_ta",
+   "examples": 393504,
+   "sec": 3266,
+   "src": "editonly_e24"
+  },
+  "e24_ties": {
+   "mode": "e24_ties",
+   "examples": 393504,
+   "sec": 3266,
+   "src": "editonly_e24"
+  },
   "editonly": {
    "mode": "editonly",
    "examples": 98376,
