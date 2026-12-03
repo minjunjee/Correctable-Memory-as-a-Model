@@ -253,6 +253,24 @@
   "chain_all_hops_edited": 0.257,
   "chain_all_hops_unedited": 0.021393034825870648
  },
+ "merge_ta_c2.155_embonly": {
+  "model": "merge_ta_c2.155_embonly",
+  "read": false,
+  "n_tests": 3010,
+  "hop_edited": 0.22426010837849103,
+  "hop_unedited": 0.49953466728711027,
+  "chain_all_hops_edited": 0.031,
+  "chain_all_hops_unedited": 0.24228855721393036
+ },
+ "merge_ta_c2.155_layonly": {
+  "model": "merge_ta_c2.155_layonly",
+  "read": false,
+  "n_tests": 3010,
+  "hop_edited": 0.5477282200917049,
+  "hop_unedited": 0.2973476035365286,
+  "chain_all_hops_edited": 0.249,
+  "chain_all_hops_unedited": 0.07213930348258707
+ },
  "merge_ta_c3": {
   "model": "merge_ta_c3",
   "read": false,
@@ -754,6 +772,20 @@
    "epochs": 6,
    "seed": 0
   },
+  "editonly_e24": {
+   "mode": "editonly",
+   "name": "editonly_e24",
+   "examples": 393504,
+   "tokens": 21276337,
+   "flops": 9.846386515664371e+16,
+   "padded_tokens": 21758912,
+   "sec": 3266,
+   "epochs": 24,
+   "seed": 0,
+   "replay": 2.0,
+   "budget_from": null,
+   "match": null
+  },
   "ft": {
    "mode": "ft",
    "examples": 65584,
@@ -840,6 +872,18 @@
   },
   "merge_ta_c2.155": {
    "mode": "merge_ta_c2.155",
+   "examples": 98376,
+   "sec": 847,
+   "src": "editonly"
+  },
+  "merge_ta_c2.155_embonly": {
+   "mode": "merge_ta_c2.155_embonly",
+   "examples": 98376,
+   "sec": 847,
+   "src": "editonly"
+  },
+  "merge_ta_c2.155_layonly": {
+   "mode": "merge_ta_c2.155_layonly",
    "examples": 98376,
    "sec": 847,
    "src": "editonly"
