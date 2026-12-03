@@ -81,8 +81,9 @@ Wikipedia sentences state several facts.
 On real changes from HoH \citep{ouyang2025hoh}, a 9B reader answers from a store that keeps old sentences next to new ones; we add a monthly-updated memory and use its answer when the retrieved notes contain it.
 This raises new-value accuracy from 47.1\% to 72.7\%, but only when the memory's training questions were generated from the test answer (\emph{targeted} questions, an oracle).
 Without the oracle, the best memories reach 52.7--57.7\% while losing 0.5--2.2 points on unchanged facts, and filtering the store by date, without any memory, reaches 76.6\%.
+
 A controlled experiment points to the cause.
-With six training questions per sentence, accuracy on a held-out question about one attribute rises from 9.0\% to 78.2\% as the number of distinct paraphrases asking for that attribute goes from zero to six, while repeating one such question six times gives 59.5\%; the effect holds among sentences whose paraphrases share little wording with the test question.
+With six training questions per sentence, accuracy on a held-out question about one attribute rises from 9.0\% to 78.2\% as the number of distinct paraphrases asking for that attribute goes from zero to six, while repeating one such question six times gives 59.5\%; the effect holds among sentences whose paraphrases share little wording with the test question, and it shrinks with memory size but persists from 0.8B to 4B Qwen3.5 memories and in a standard Transformer, Qwen2.5-1.5B-Instruct.
 On the same sentences, questions written from the name of each sentence's tested attribute reach 67.8\%, but a list of the 50 most commonly asked attributes gives 52.4\% (untargeted questions: 46.8\%), and paraphrasing every fact of a sentence reaches 63.7\% with 18.8 questions per sentence.
 
 Our contributions are:
@@ -90,7 +91,7 @@ Our contributions are:
 \setlength\itemsep{0pt}
 \item Merging, as used to add collections, either keeps the old values or loses the unchanged facts, and an outdated memory trained only on notes that agree with it keeps its old value on a fifth of changed sub-questions while reading the new one (\S\ref{sec:mquake}).
 \item On real changes, an updated memory helps a reader of an outdated store mainly when its training questions were written from the answer that will be tested, and even then less than date filtering (\S\ref{sec:hoh}).
-\item A controlled experiment relates the gap between targeted and untargeted memories to how many training questions ask for the tested attribute and whether they are distinct (\S\ref{sec:why}).
+\item A controlled experiment relates the gap between targeted and untargeted memories to how many training questions ask for the tested attribute and whether they are distinct, across memory sizes and architectures, and measures what realistic question generators achieve (\S\ref{sec:why}).
 \end{itemize}
 
 \section{Setting}
@@ -189,7 +190,7 @@ Retraining from scratch & 96.8 & 98.0 & 99.8 & 99.2 & 100\% & 374,922 \\
 \label{tab:mquake}
 \end{table*}
 
-\subsection{Merging Keeps the Old Values}\label{sec:merge}
+\subsection{Merging Keeps the Old Values or Loses the Unchanged Facts}\label{sec:merge}
 \note{문단 1: MeMo의 합치기와 우리가 한 것. 같은 질문에 어긋나는 두 기억을 합친다.}
 MeMo adds a document collection by training a separate memory on it and merging the memories \citep{memo}.
 That setting adds disjoint documents; here the two memories disagree on the same questions.
@@ -204,7 +205,7 @@ On the changed hops the memory gives the old value 87.4\% of the time after line
 Interpolating with a fine-tuned copy instead trades one error for the other.
 As $\alpha$ grows, hop accuracy on edited cases rises to 95.0\% at 0.7 (18.3\% at 0.25) and on unedited ones falls (98.8\% to 87.5\%); fine-tuning alone ($\alpha=1$) leaves multi-hop accuracy on unedited cases at 36.0\%.
 In multi-hop accuracy (edited, unedited), the best balance is near $\alpha=0.7$ (85.8\% and 79.2\%; Table~\ref{tab:mquake_more} adds 0.6 and 0.8), and no $\alpha$ reaches 90\% and 95\%, which training with replay achieves (97.4\% and 97.4\%).
-\paragraph{Why the old values win.} The task vector of the original memory, $\tau_0=\theta_0-\theta_{\mathrm{pre}}$, has an L2 norm of 94.2, against 43.7 for the change-only model's $\tau_E=\theta_E-\theta_{\mathrm{pre}}$ (ratio 2.0--2.2 in embedding, attention and MLP weights alike); $\theta_0$ was trained on 374,418 examples and $\theta_E$ on 98,376. The ratio is about 2 in every layer (1.92--2.10), so averaging lets the original memory dominate everywhere. The two vectors are nearly orthogonal inside the 24 layers (cosine 0.05--0.16) and aligned only in the shared embedding matrix (0.81), which yields an overall cosine of 0.69. Table~\ref{tab:merge_scale} increases the weight on $\theta_E$, either through $\alpha$ in linear merging or by scaling $\tau_E$ in task arithmetic, $\theta_{\mathrm{pre}}+\tau_0+c\,\tau_E$. A larger weight moves changed hops from the old value to the new one but destroys the unchanged facts, although the layer updates are nearly orthogonal in weight space; no weight keeps both. In linear merging the switch is abrupt: at $\alpha=0.5$ the memory still gives the old value on 87.4\% of changed hops and answers 97.4\% of unedited hops, and at $\alpha=0.7$ it gives the new value on 90.4\% but answers only 48.0\% of unedited hops.
+\paragraph{Why merging fails.} The task vector of the original memory, $\tau_0=\theta_0-\theta_{\mathrm{pre}}$, has an L2 norm of 94.2, against 43.7 for the change-only model's $\tau_E=\theta_E-\theta_{\mathrm{pre}}$; $\theta_0$ was trained on 374,418 examples and $\theta_E$ on 98,376. The ratio is about 2 in every layer (1.92--2.10) and in the embeddings (2.19), so averaging lets the original memory dominate everywhere. The two vectors are nearly orthogonal inside the 24 layers (cosine 0.05--0.16) and aligned only in the shared embedding matrix (0.81), which yields an overall cosine of 0.69. Table~\ref{tab:merge_scale} increases the weight on $\theta_E$, either through $\alpha$ in linear merging or by scaling $\tau_E$ in task arithmetic, $\theta_{\mathrm{pre}}+\tau_0+c\,\tau_E$. A larger weight moves changed hops from the old value to the new one but destroys the unchanged facts, although the layer updates are nearly orthogonal in weight space; no weight keeps both. In linear merging the switch is abrupt: at $\alpha=0.5$ the memory still gives the old value on 87.4\% of changed hops and answers 97.4\% of unedited hops, and at $\alpha=0.7$ it gives the new value on 90.4\% but answers only 48.0\% of unedited hops.
 At matched norm ($c=2.155$) the memory gives the new value on 58.5\% of changed hops but answers only 19.1\% of unedited hops.
 
 \begin{table}[t]
