@@ -75,7 +75,7 @@ We ask whether a memory model can be kept correct as facts change, and what limi
 We first test three updates on MQuAKE-Remastered \citep{mquake_remastered}, where a 0.8B memory has memorized 5,186 facts before 1,358 of them change.
 Merging a model trained on the changes into the memory, MeMo's way of adding a collection, leaves the LLM that queries it (the \emph{questioner}) at 2.4--7.3\% on \emph{edited} cases, whose answer changed, across linear, task-arithmetic, TIES and DARE merging, because the original memory's weights dominate the average; giving the new model more weight inserts the new values but loses the unchanged facts (72.5\% of edited and 37.0\% of unedited cases at $\alpha=0.7$).
 Reading does not reliably fix an outdated memory either. Given five retrieved current facts as notes, it still gives the old value on 19.8\% of the sub-questions whose fact changed, leaving the questioner at 58.0\% of the edited cases (93.4\% when the pretrained model reads the same notes); telling it to follow its notes gives 53.1\%.
-Training on the changes together with replayed unchanged facts (\emph{training with replay}) restores 97.4\% on edited cases at 28.5\% of the FLOPs of retraining from scratch.
+Training on the changes together with replayed unchanged facts (\emph{training with replay}) restores 97.4\% on edited cases at 28.5\% of the FLOPs of retraining from scratch. All three results hold for a standard Transformer memory of the family MeMo uses, Qwen2.5-1.5B-Instruct, where reading is even less effective.
 
 \note{문단 4: 실제 변경에서. 근거 확인 규칙을 먼저 말하고, 오라클 조건과 날짜 필터를 숨기지 않는다. 현실적 대안의 결과(TBD 자리). 통제 실험과 유출 대조.}
 In MQuAKE every sentence states one fact, so every generated training question asks for the value the test will ask about.
@@ -91,7 +91,7 @@ On the same sentences, questions written from the name of each sentence's tested
 Our contributions are:
 \begin{itemize}
 \setlength\itemsep{0pt}
-\item Merging, as used to add collections, either keeps the old values or loses the unchanged facts, and an outdated memory trained only on notes that agree with it keeps its old value on a fifth of changed sub-questions while reading the new one (\S\ref{sec:mquake}).
+\item In both a hybrid and a standard Transformer memory, merging, as used to add collections, either keeps the old values or loses the unchanged facts, and an outdated memory trained only on notes that agree with it keeps its old value on a fifth of changed sub-questions while reading the new one (\S\ref{sec:mquake}).
 \item On real changes, an updated memory helps a reader of an outdated store mainly when its training questions were written from the answer that will be tested, and even then less than date filtering (\S\ref{sec:hoh}).
 \item A controlled experiment relates the gap between targeted and untargeted memories to how many training questions ask for the tested attribute and whether they are distinct, across memory sizes and architectures, and measures what realistic question generators achieve (\S\ref{sec:why}).
 \end{itemize}
@@ -253,6 +253,7 @@ Because one wrong hop derails a chain, missing 27.6\% of the changed hops costs 
 The memory was never trained on notes that contradict it, and its prompt does not say what to do in that case.
 Adding the instruction ``If the notes disagree with what you remember, answer according to the notes'' does not help: the questioner then answers 53.1\% of the edited cases, and the memory gives the old value on 24.1\% of the changed hops; the instruction was never seen in training, which may explain the drop.
 Training the memory on conflicting notes does teach it to prefer them (on HoH-QA; Table~\ref{tab:candidates}, row E), but that is itself an update of the weights.
+A standard Transformer memory keeps its old value even more often: with Qwen2.5-1.5B-Instruct as the memory, the questioner answers 33.5\% of the edited cases after the outdated memory reads the notes, against 84.6\% with the pretrained model (difference $-51.1$, 95\% CI $[-54.2, -47.9]$), and the memory gives the old value on 47.7\% of the changed hops (Table~\ref{tab:q25}).
 Fine-tuned readers likewise answer from memory when a passage contradicts a training fact \citep{longpre2021conflicts}; here we compare with the same model before memorization.
 
 \subsection{Training with Replay Repairs the Memory}
@@ -262,7 +263,7 @@ Fine-tuning on the changed facts alone learns them (78.0\% of edited cases) but 
 Mixing the changes with replayed questions about unchanged facts, a form of experience replay \citep{rolnick2019replay}, brings edited and unedited accuracy to 97.4\% (96.8\% and 97.6\% with a second seed), against 96.8\% and 98.0\% for retraining from scratch, at 28.5\% of retraining's FLOPs.
 At this budget, continued training on a uniform sample of all current facts, matched in FLOPs and in the number of examples of each kind, does as well (96.9\% and 97.3\%; difference on edited cases $+0.5$, 95\% CI $[-0.5, +1.5]$).
 Singling out the changes matters at smaller budgets and when changes arrive over time: at 5.8\% of retraining FLOPs, training with replay reaches 93.2\% on edited cases against 65.9\% for the uniform sample, and with the changes split into ten batches 93.4\% against 86.2\% (Appendix~\ref{app:more}).
-Replay is a standard continual-learning tool; Mix-Review, which mixes random pretraining data into fine-tuning \citep{he2021mixreview}, learned updated facts worst in CKL \citep{jang2022ckl}, whereas we replay questions about the memorized facts that did not change. We do not propose a new update method.
+Replay is a standard continual-learning tool; Mix-Review, which mixes random pretraining data into fine-tuning \citep{he2021mixreview}, learned updated facts worst in CKL \citep{jang2022ckl}, whereas we replay questions about the memorized facts that did not change. With Qwen2.5-1.5B-Instruct, training with replay reaches 96.8\%, and MeMo-style merging leaves edited cases at 5.2--10.7\% (Table~\ref{tab:q25}). We do not propose a new update method.
 
 \note{문단 2: 다리. 인과 주장을 빼고, MQuAKE에서는 생성된 질문이 시험 속성을 저절로 겨눈다는 사실만 말한다.}
 MQuAKE favors trained memories: each fact is a sentence with a single value, so every generated question asks for the tested value; \S\ref{sec:hoh} turns to Wikipedia sentences, which state several facts.
@@ -359,10 +360,10 @@ Untargeted, 6 & 44.7 & 69.2 & 20.0 & 25.2 & 33--36 \\
 \quad + threshold & 55.0 & 76.1 & 46.3 & 18.6 & 33--36 \\
 \quad + twice the budget & 57.7 & 75.2 & 52.3 & 15.2 & 33--36 \\
 Untargeted, 12, (i)+(ii) & 52.7 & 76.9 & 42.7 & 27.8 & 41--47 \\
-ClashEval's rule, memory above & 50.3 & 65.7 & -- & -- & 41--47 \\
+ClashEval rule & 50.3 & 65.7 & -- & -- & 41--47 \\
 \bottomrule
 \end{tabular}
-\caption{HoH-QA test questions by how the memory's training questions were written (three update seeds). Indented rows add options (i)--(iii) cumulatively; the row ``Untargeted, 12'' uses (i), (ii) and (iv), and the row below it applies ClashEval's rule instead of the evidence check to the same memory. Check: evidence check with the 9B reader. Alone: the updated memory without notes. Known: \% of development questions the initial memory answers before any update, which describes the memory rather than a system (range over old values of not-yet-changed facts and unchanged facts).}
+\caption{HoH-QA test questions by how the memory's training questions were written (three update seeds). Indented rows add options (i)--(iii) cumulatively; the row ``Untargeted, 12'' uses (i), (ii) and (iv), and the ClashEval row applies ClashEval's rule instead of the evidence check to that same memory. Check: evidence check with the 9B reader. Alone: the updated memory without notes. Known: \% of development questions the initial memory answers before any update, which describes the memory rather than a system (range over old values of not-yet-changed facts and unchanged facts).}
 \label{tab:untargeted}
 \end{table}
 
@@ -509,7 +510,7 @@ A question-trained memory pays off mainly when it is known which attribute of ea
 
 \section*{Limitations}\label{sec:limitations}
 \note{기억 0.8B(일부 2B), 질문 생성기 하나(9B), 무대 둘, HoH 시험 질문도 생성기가 만든 것이라 실제 사용자 질문과 다를 수 있음, 연쇄 추론이 필요한 실제 변경(KUP, RippleEdits) 미측정, 실험 13 ~ 16에서 무대를 옮긴 경위.}
-Our memories are 0.8B models (2B and 4B in \S\ref{sec:why}, 2B in one exploratory run), and Qwen3.5-9B writes the training questions (Claude Haiku 5.5, sampled rather than greedy, gave the same accuracy in one control); the gain from one paraphrase to six shrinks with memory size (33.9, 24.0 and 17.8 points for 0.8B, 2B and 4B Qwen3.5 memories), as does the gain from variety over repetition (18.8, 13.4 and 11.6), so much larger memories may need fewer; Sections~\ref{sec:mquake} and~\ref{sec:hoh} use Qwen3.5-0.8B, a hybrid of gated delta rule and full attention layers, and only \S\ref{sec:why} also tests a standard Transformer (Qwen2.5-1.5B-Instruct).
+Our memories are 0.8B models (2B and 4B in \S\ref{sec:why}, 2B in one exploratory run), and Qwen3.5-9B writes the training questions (Claude Haiku 5.5, sampled rather than greedy, gave the same accuracy in one control); the gain from one paraphrase to six shrinks with memory size (33.9, 24.0 and 17.8 points for 0.8B, 2B and 4B Qwen3.5 memories), as does the gain from variety over repetition (18.8, 13.4 and 11.6), so much larger memories may need fewer; the main experiments use Qwen3.5-0.8B, a hybrid of gated delta rule and full attention layers; Sections~\ref{sec:mquake} and~\ref{sec:why} also test a standard Transformer (Qwen2.5-1.5B-Instruct, one seed in \S\ref{sec:mquake}), but \S\ref{sec:hoh} does not.
 We use two testbeds; real changes whose consequences require multi-step inference are not covered.
 HoH-QA's test questions are themselves generated about the changed attribute, so ``the attribute that will be asked'' is defined by that generator; real users may ask about other facts.
 Targeted questions use the test answer and are an oracle; we use them to bound what a memory can contribute and, in \S\ref{sec:why}, as the varied quantity, and the attribute names of \S\ref{sec:why} were extracted from each sentence's test question, which is also a per-sentence oracle.
@@ -723,6 +724,33 @@ Interpolating, $\alpha=0.8$ & 17.5\% & 85.5 & 65.9 \\
 \end{tabular}
 \caption{Further MQuAKE-Remastered rows (multi-hop accuracy, one seed). Replay: training with replay; Continued: continued training on a uniform sample of current facts; Interpolating: with a copy fine-tuned on the changes. ``Same examples'' and ``same FLOPs'' match only one of the two quantities; Table~\ref{tab:mquake} uses the run matched in both, chosen before its result was known.}
 \label{tab:mquake_more}
+\end{table}
+
+\paragraph{A standard Transformer memory on MQuAKE-Remastered.}
+Table~\ref{tab:q25} repeats the main rows of Table~\ref{tab:mquake} with Qwen2.5-1.5B-Instruct as the memory, with the same questions, training settings and questioner (one seed; training FLOPs estimated from the 0.8B formula times the ratio of matrix-multiply parameters, 2.05).
+
+\begin{table}[h]
+\centering
+\small
+\setlength{\tabcolsep}{2.6pt}
+\begin{tabular}{lrrrrrr}
+\toprule
+& \multicolumn{2}{c}{Multi-hop} & \multicolumn{2}{c}{Hop acc.} & \multicolumn{2}{c}{Changed hops} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+Memory & Ed. & Uned. & Ed. & Uned. & New & Old \\
+\midrule
+Outdated & 2.4 & 98.2 & 18.0 & 98.6 & 1.2 & 99.3 \\
+Pretrained + read & 84.6 & 98.3 & 95.4 & 99.1 & 94.5 & 4.8 \\
+Outdated + read & 33.5 & 98.7 & 55.9 & 98.9 & 46.9 & 47.7 \\
+Linear 0.5 & 6.9 & 97.6 & 25.7 & 98.0 & 10.5 & 84.0 \\
+Task arith. & 10.7 & 86.9 & 30.1 & 88.4 & 16.8 & 72.5 \\
+TIES & 5.2 & 98.1 & 23.4 & 98.3 & 7.7 & 88.0 \\
+DARE & 8.8 & 42.1 & 18.3 & 44.8 & 8.8 & 48.9 \\
+Replay & 96.8 & 98.1 & 99.5 & 98.9 & 99.8 & 0.1 \\
+\bottomrule
+\end{tabular}
+\caption{MQuAKE-Remastered with a Qwen2.5-1.5B-Instruct memory (one seed). Ed./Uned.: edited and unedited cases; read: reading five retrieved current facts; Replay: training with replay. Changed hops: \% of the 1,986 changed sub-questions answered with the new or the old value. Merges combine the outdated memory with a model trained on the changes alone, as in Table~\ref{tab:mquake}.}
+\label{tab:q25}
 \end{table}
 
 \paragraph{HoH-QA: reader size, memory size and budget.}
