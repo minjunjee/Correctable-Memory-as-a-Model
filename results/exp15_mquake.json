@@ -158,7 +158,17 @@
   "hop_edited": 0.8828678616090038,
   "hop_unedited": 0.21312238250349,
   "chain_all_hops_edited": 0.722,
-  "chain_all_hops_unedited": 0.022885572139303482
+  "chain_all_hops_unedited": 0.022885572139303482,
+  "multihop_edited": 0.733,
+  "multihop_edited_per_question": 0.653,
+  "multihop_unedited": 0.18606965174129353,
+  "multihop_unedited_per_question": 0.13366500829187397,
+  "asker_usage": {
+   "in": 16131293,
+   "out": 882081,
+   "failed": 0
+  },
+  "asker_cost_usd": 1.0270849
  },
  "merge_a0.9": {
   "model": "merge_a0.9",
