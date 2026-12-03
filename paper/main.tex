@@ -10,6 +10,8 @@
 \usepackage{inconsolata}
 \usepackage{graphicx}
 \usepackage{booktabs}
+\usepackage{array}
+\newenvironment{promptbox}{\par\smallskip\noindent\begin{minipage}{\linewidth}\setlength{\parindent}{0pt}\setlength{\parskip}{0.35em}\footnotesize\ttfamily\raggedright}{\end{minipage}\par\medskip}
 \usepackage{multirow}
 \usepackage{amsmath}
 \usepackage{xcolor}
@@ -534,16 +536,96 @@ Inference is cheap compared with training: on HoH-QA a query to the 0.8B memory 
 
 \section{Prompts}
 \label{app:prompts}
-\paragraph{Memory.} \texttt{Notes:\textbackslash n- <note>\textbackslash n\ldots\textbackslash n\textbackslash nQuestion: <q>\textbackslash nAnswer with a short phrase only.} (no \texttt{Notes} block when the memory answers without reading), in the model's chat template.
+Each prompt below is the user turn of the model's chat template, with thinking turned off; text in angle brackets is filled in, and line breaks are as shown.
+Question generators answer with one JSON object, which we parse and filter: an answer must be copied from the sentence, at most 60 characters long and absent from its question, and a question must share less than 0.7 word overlap (Jaccard) with the test question about the sentence.
 
-\paragraph{Questioner (MQuAKE-Remastered).} System prompt: ``You answer a question by asking a memory system. The memory holds the latest facts, and they can differ from what you know, so never use your own knowledge: every fact must come from the memory. Ask for one fact at a time, as a short question that names its subject explicitly. [\ldots] Reply with exactly one line: \texttt{ASK: <question>} to ask the memory, or \texttt{FINAL: <answer>} when the memory's answers are enough.'' followed by one worked example; at most six questions per case.
+\paragraph{Memory.} Without notes, the \texttt{Notes} block is omitted.
+\begin{promptbox}
+Notes:\\
+- <note 1>\\
+...\\
+- <note 5>\par
+Question: <question>\\
+Answer with a short phrase only.
+\end{promptbox}
 
-\paragraph{Targeted questions.} ``Sentence: <s>\textbackslash nAnswer: <a>\textbackslash n\textbackslash nWrite 6 differently worded questions whose answer is exactly the answer above. Each question must name the subject explicitly, must be understandable without the sentence, and must not contain the answer.'' MQuAKE facts use: ``Sentence: <s>\textbackslash n\textbackslash nThis sentence states one fact: a subject, a property of the subject, and a value. Write 6 differently worded questions that ask for the value. [same constraints]''
+\paragraph{Questioner.} System prompt of Claude Haiku 5.5 on MQuAKE-Remastered.
+\begin{promptbox}
+You answer a question by asking a memory system. The memory holds the latest facts, and they can differ from what you know, so never use your own knowledge: every fact must come from the memory.\\
+Ask for one fact at a time, as a short question that names its subject explicitly. Each question asks for exactly one property of one named thing: never put two steps into one question (ask "Who developed X?" and then "Who is the chief executive officer of <answer>?", not "Who is the chief executive officer of the developer of X?"). Use the memory's last answer as the subject of the next question, and keep asking until every step of the question is covered.\\
+Reply with exactly one line: ASK: <question> to ask the memory, or FINAL: <answer> when the memory's answers are enough. The final answer is a short phrase.\par
+Example\\
+Question: In which country is the university where the director of Solaris studied?\\
+ASK: Who is the director of Solaris?\\
+Memory: Andrei Tarkovsky\\
+ASK: Which university did Andrei Tarkovsky study at?\\
+Memory: Gerasimov Institute of Cinematography\\
+ASK: In which country is Gerasimov Institute of Cinematography located?\\
+Memory: Russia\\
+FINAL: Russia
+\end{promptbox}
+The questioner may ask at most six questions per case.
 
-\paragraph{Untargeted questions.} ``Sentence: <s>\textbackslash n\textbackslash nWrite $n$ questions, each about a different fact stated in the sentence, with its short answer copied exactly from the sentence. [same constraints]''
+\paragraph{MQuAKE-Remastered facts.} Training questions for each fact sentence.
+\begin{promptbox}
+Sentence: <sentence>\par
+This sentence states one fact: a subject, a property of the subject, and a value. Write 6 differently worded questions that ask for the value. Each question must name the subject explicitly, must be understandable without the sentence, and must not contain the value.\\
+Output one JSON object and nothing else, like \{"a": "<the value, copied from the sentence>", "qs": ["...", "..."]\}.
+\end{promptbox}
 
-\paragraph{Questions guided by past questions.} The untargeted prompt preceded by ``Here are questions that users actually asked about other, similar documents:'' and eight logged questions, with ``Prefer the kinds of facts the users above asked about'' and an instruction to answer with the shortest phrase (one to four words).
-\paragraph{Question sets of Table~\ref{tab:sources}.} All are written by Qwen3.5-9B with thinking off and greedy decoding (sampled retries for under 2\% of sentences whose output failed the filters), except the Claude Haiku 5.5 row (same untargeted prompt, thinking off, default sampling), and filtered as the untargeted questions. \emph{Per fact}: ``List every distinct fact stated in this sentence that a user could ask about. For each fact, give its short answer copied exactly from the sentence (the shortest phrase, usually one to four words) and write 4 differently worded questions whose answer is that answer. [same constraints]'' \emph{Attribute name}: Qwen3.5-9B first names the attribute a test question asks about (``Name the attribute this question asks about, as a short generic phrase that does not mention the entity or any possible answer''); the generator then gets the sentence and that name: ``Write 6 differently worded questions that ask for this attribute of the subject of the sentence, with the short answer copied exactly from the sentence [\ldots]''. \emph{Attribute list}: the same naming step on the HoH questions of the 6,999 other unchanged-fact sentences gives 3,468 distinct names; the 50 most frequent cover 31.6\% of those questions, and the generator gets all 50: ``Users of this memory ask about facts of these kinds: <list>. Write 6 differently worded questions about facts of these kinds that the sentence states [\ldots]''.
+\paragraph{Targeted questions (HoH-QA).} The answer is HoH's answer for the sentence.
+\begin{promptbox}
+Sentence: <sentence>\\
+Answer: <answer>\par
+Write 6 differently worded questions whose answer is exactly the answer above. Each question must name the subject explicitly, must be understandable without the sentence, and must not contain the answer.\\
+Output one JSON object and nothing else, like \{"qs": ["...", "..."]\}.
+\end{promptbox}
+
+\paragraph{Untargeted questions.} $n$ is 6 or 12.
+\begin{promptbox}
+Sentence: <sentence>\par
+Write <n> questions, each about a different fact stated in the sentence, with its short answer copied exactly from the sentence. Each question must name the subject explicitly, must be understandable without the sentence, and must not contain its answer.\\
+Output one JSON object and nothing else, like \{"qa": [\{"q": "...", "a": "..."\}, ...]\}.
+\end{promptbox}
+
+\paragraph{Past questions (\S\ref{sec:hoh}).} The eight logged questions are the most similar to the sentence by BM25, or random ones for the control.
+\begin{promptbox}
+Here are questions that users actually asked about other, similar documents:\\
+- <logged question 1>\\
+...\\
+- <logged question 8>\par
+Sentence: <sentence>\par
+Write <n> questions that users are likely to ask about facts stated in this sentence, in the same style as the questions above, each with its short answer copied exactly from the sentence. Prefer the kinds of facts the users above asked about. Each question must name the subject explicitly, must be understandable without the sentence, and must not contain its answer.\\
+The answer must be the shortest phrase from the sentence that answers the question, usually one to four words (for example "582", "Elisa Spiropali", "Rudeš"), never a whole clause or sentence.\\
+Output one JSON object and nothing else, like \{"qa": [\{"q": "...", "a": "..."\}, ...]\}.
+\end{promptbox}
+
+\paragraph{Question sets of Table~\ref{tab:sources}.} All are written by Qwen3.5-9B with greedy decoding (sampled retries for under 2\% of sentences whose output failed the filters), except the Claude Haiku 5.5 row, which uses the untargeted prompt with default sampling. \emph{Per fact}:
+\begin{promptbox}
+Sentence: <sentence>\par
+List every distinct fact stated in this sentence that a user could ask about. For each fact, give its short answer copied exactly from the sentence (the shortest phrase, usually one to four words) and write 4 differently worded questions whose answer is that answer. Each question must name the subject explicitly, must be understandable without the sentence, and must not contain its answer.\\
+Output one JSON object and nothing else, like \{"facts": [\{"a": "...", "qs": ["...", "...", "...", "..."]\}, ...]\}.
+\end{promptbox}
+\emph{Attribute name}: Qwen3.5-9B first names the attribute that the sentence's test question asks about,
+\begin{promptbox}
+Question: <test question>\par
+Name the attribute this question asks about, as a short generic phrase that does not mention the entity or any possible answer (for example "current football club", "year of death", "population").\\
+Output one JSON object and nothing else, like \{"attribute": "..."\}.
+\end{promptbox}
+and then writes the questions from the sentence and that name (names that contain the answer are discarded):
+\begin{promptbox}
+Sentence: <sentence>\\
+Attribute: <attribute name>\par
+Write 6 differently worded questions that ask for this attribute of the subject of the sentence, with the short answer copied exactly from the sentence (the shortest phrase, usually one to four words). Each question must name the subject explicitly, must be understandable without the sentence, and must not contain the answer.\\
+Output one JSON object and nothing else, like \{"qa": [\{"q": "...", "a": "..."\}, ...]\}.
+\end{promptbox}
+\emph{Attribute list}: the naming step above, applied to the HoH questions of the 6,999 other unchanged-fact sentences, gives 3,468 distinct names; the 50 most frequent cover 31.6\% of those questions and are all given to the generator:
+\begin{promptbox}
+Sentence: <sentence>\par
+Users of this memory ask about facts of these kinds: <50 attribute names, comma-separated>.\par
+Write 6 differently worded questions about facts of these kinds that the sentence states, each with its short answer copied exactly from the sentence (the shortest phrase, usually one to four words). Each question must name the subject explicitly, must be understandable without the sentence, and must not contain the answer.\\
+Output one JSON object and nothing else, like \{"qa": [\{"q": "...", "a": "..."\}, ...]\}.
+\end{promptbox}
 
 \section{HoH-QA Construction}
 \label{app:hoh}
@@ -557,21 +639,31 @@ Table~\ref{tab:candidates} lists the other configurations we compared on HoH-QA.
 \begin{table*}[t]
 \centering
 \small
-\begin{tabular}{lp{8.6cm}p{4.6cm}}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{l>{\raggedright\arraybackslash}p{5.4cm}>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}p{3.8cm}>{\raggedright\arraybackslash}p{1.8cm}}
 \toprule
-& Configuration & Outcome (criterion written before the result) \\
+& What we changed & Compared with & Result & Verdict \\
 \midrule
-A--D & Training-side changes: replay neighbors of changed facts first; spend more on still-wrong facts; more replay for numeric answers; an unlikelihood term on old answer tokens & None above the trade-off line of replay ratios (development) \\
-E & Train the memory to pick the new value from notes holding both sentences & New 71\% (45\% without it), retention $-8.4$ (rejected) \\
-F, G & E with dated notes; G also mixes newer-dated notes about other facts into training & F: new 87.3\%, retention $-4$; G: 86.0\%, $-5.8$ (rejected) \\
-H, I & H: replay facts changed in earlier months; I: in the 9B system, train only on questions about changed facts, without reading examples & H: +4.1 after six months but $-10.4$ in the arrival month; I: new answers within CI of the main system, retention $-0.8$ $[-1.4, -0.2]$ (rejected) \\
-J & Evidence check; the reader uses dated notes when the memory's answer is absent & Passed (74.5\%); below the date-filtered store \\
-K & Expand the retrieval query with the memory's answer & Retention $-12.5$ (rejected) \\
-L & Discard support from notes that have a newer near-duplicate & Designed after test error analysis; ties the date-filtered store \\
-M & Confidence threshold on the memory's answer (untargeted memories) & Best within one point of retention 52.7\%, not above ClashEval (rejected) \\
+\multicolumn{5}{l}{\emph{Training the memory differently} (0.8B memory reading notes, two months, development questions)} \\
+A & Replay first the facts most similar to the changed ones & \multirow{4}{3.0cm}{\raggedright Training with replay at replay ratios 0, 0.25, 0.5, 0.75} & \multirow{4}{3.8cm}{\raggedright No candidate more than one point above the trade-off between new values and retention} & \multirow{4}{1.8cm}{\raggedright Rejected} \\
+B & Spend more updates on facts the memory still gets wrong & & & \\
+C & Spend half of the replay on facts with numeric answers & & & \\
+D & Lower the probability of the old answer's first token & & & \\
+\addlinespace
+E & Train reading on notes that hold both the old and the new sentence, with the new value as the answer & Training with replay & New values 71.0\% vs.\ 45.0\%; retention $-8.4$ & Rejected (retention) \\
+F & As E, with a date on every note & Training with replay, dated notes & New values 87.3\% vs.\ 43.7\%; retention $-4.0$ & Rejected (retention) \\
+G & As F, with some training notes holding newer sentences about other facts & Training with replay, dated notes & New values 86.0\% vs.\ 43.7\%; retention $-5.8$ & Rejected (retention) \\
+H & Spend half of the replay on facts changed in earlier months (six months, smaller memory) & Update without replay & All changed facts after six months $+4.1$; month of arrival $-10.4$ & Rejected \\
+\midrule
+\multicolumn{5}{l}{\emph{Combining the memory with the 9B reader} (targeted memories except M)} \\
+I & Train monthly updates only on closed-book questions about the changes (smaller memory) & Main system (Table~\ref{tab:hoh}) & New values $+1.2$ (CI includes 0); retention $-0.8$ $[-1.4, -0.2]$ & Rejected \\
+J & Evidence check; when the memory's answer is not in the notes, the reader sees dated notes & 9B reader with dated notes & 74.5\% (test) & Passed; below date filtering \\
+K & Add the memory's answer to the retrieval query & Main system & Retention $-12.5$ & Rejected \\
+L & Ignore notes that support the memory's answer but have a newer near-duplicate & Date filtering & Ties date filtering & Not judged: designed after test errors \\
+M & Use the memory's answer only above a confidence threshold (untargeted memories) & Reader alone; ClashEval's rule & 52.7\% within one point of retention; not above ClashEval & Rejected \\
 \bottomrule
 \end{tabular}
-\caption{Other configurations compared on HoH-QA (development questions unless a test result is given). All except M use targeted questions. The criteria for the main 9B system (Table~\ref{tab:hoh}) were written after its reader-alone baseline had been run on test questions; L was designed after test error analysis.}
+\caption{Other configurations we compared on HoH-QA. Each was judged against a criterion written before its result, except the main 9B system (Table~\ref{tab:hoh}), whose criteria were written after its reader-alone baseline had been run on test questions, and L. New values: new-value accuracy in the month of the change; retention: change in retention, in points, relative to the comparison. Development questions unless marked test.}
 \label{tab:candidates}
 \end{table*}
 
