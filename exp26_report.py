@@ -38,4 +38,13 @@ for a, name in [(0.25, "merge_a0.25"), (0.5, "merge_a0.5"), (0.7, "merge_a0.7"),
         lin[str(a)] = {"hop_edited": round(100 * d["hop_edited"], 1), "hop_unedited": round(100 * d["hop_unedited"], 1), "changed_hops": changed(name)}
         print("linear", a, lin[str(a)], flush=True)
 res["linear_memo_style"] = lin
+split = {}
+for tag in ("embonly", "layonly"):
+    name = f"merge_ta_c2.155_{tag}"
+    p = os.path.join(RUN, f"eval_{name}.json")
+    if os.path.exists(p):
+        d = json.load(open(p))
+        split[tag] = {"hop_edited": round(100 * d["hop_edited"], 1), "hop_unedited": round(100 * d["hop_unedited"], 1), "changed_hops": changed(name)}
+        print("split", tag, split[tag], flush=True)
+res["split_c2.155"] = split
 json.dump(res, open(os.path.join(ROOT, "results", "exp26_merge_norm.json"), "w"), indent=1)

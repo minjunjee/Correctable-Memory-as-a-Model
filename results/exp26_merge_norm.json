@@ -239,5 +239,25 @@
     "old": 0.0
    }
   }
+ },
+ "split_c2.155": {
+  "embonly": {
+   "hop_edited": 22.4,
+   "hop_unedited": 50.0,
+   "changed_hops": {
+    "n": 1986,
+    "new": 11.3,
+    "old": 69.5
+   }
+  },
+  "layonly": {
+   "hop_edited": 54.8,
+   "hop_unedited": 29.7,
+   "changed_hops": {
+    "n": 1986,
+    "new": 55.2,
+    "old": 17.2
+   }
+  }
  }
 }

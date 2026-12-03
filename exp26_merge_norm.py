@@ -58,9 +58,26 @@ def build(args):
         print("saved", name, flush=True)
 
 
+def build_split(c=2.155):
+    """Gemini 비평(3.1절): τE를 임베딩(출력층과 공유)에서만 키운 것과 층에서만 키운 것을 따로 만든다."""
+    pre, w, e = base(), load("world"), load("editonly")
+    keys = [k for k in w if k in pre and w[k].shape == pre[k].shape]
+    is_emb = lambda k: "embed" in k or "lm_head" in k
+    for tag, scale_emb, scale_lay in (("embonly", c, 1.0), ("layonly", 1.0, c)):
+        sd = {k: pre[k] + (w[k] - pre[k]) + (scale_emb if is_emb(k) else scale_lay) * (e[k] - pre[k]) for k in keys}
+        name = f"merge_ta_c{c:g}_{tag}"
+        torch.save({k: v.to(torch.bfloat16) for k, v in sd.items()}, os.path.join(CKPT, f"{name}.pt"))
+        t = json.load(open(os.path.join(RUN, "train_editonly.json")))
+        json.dump({"mode": name, "examples": t["examples"], "sec": t["sec"], "src": "editonly"}, open(os.path.join(RUN, f"train_{name}.json"), "w"), indent=1)
+        print("saved", name, flush=True)
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("stage", choices=["stats", "build"])
+    ap.add_argument("stage", choices=["stats", "build", "split"])
     ap.add_argument("--c", type=float, nargs="*", default=[2.0])
     a = ap.parse_args()
-    {"stats": stats, "build": build}[a.stage](a)
+    if a.stage == "split":
+        build_split(a.c[0])
+    else:
+        {"stats": stats, "build": build}[a.stage](a)
