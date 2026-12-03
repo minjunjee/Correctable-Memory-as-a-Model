@@ -269,6 +269,9 @@ class Mem:
         self.fscale = (sum(p.numel() for p in self.model.parameters()) / 852e6) if (mid != SLM and not reader) else 1.0   # v3.23: 다른 기억의 학습 FLOPs는 0.8B 식에 매개변수 비로 어림   # 다른 모델의 추론 FLOPs는 2 × 매개변수 수 × 토큰으로 센다
         if init:
             self.model.load_state_dict({k: v.float() for k, v in torch.load(init, map_location="cuda").items()})
+        if os.environ.get("MEM_GC") == "1" and not reader:   # 실험 20 v6.1 (7B 기억): activation checkpointing으로 메모리를 줄인다
+            self.model.gradient_checkpointing_enable()
+            self.model.config.use_cache = False
         qp = os.path.join(RUN, "qa.jsonl")
         self.qa = {r["text"]: r for r in jl(qp)} if os.path.exists(qp) else {}
         self.cache = {}
@@ -355,7 +358,11 @@ class Mem:
         torch, args, rng = self.torch, self.args, self.rng
         data0 = build()
         steps = max(1, math.ceil(len(data0) / args.bs) * epochs)
-        opt = torch.optim.AdamW(self.model.parameters(), lr=args.lr, weight_decay=0.0)
+        if os.environ.get("MEM_OPTIM") == "adafactor":   # 실험 20 v6.1 (7B 기억): fp32 가중치와 AdamW 상태가 GPU 한 장에 들어가지 않아 Adafactor(1차 모멘트 없음, 고정 lr)를 쓴다
+            from transformers.optimization import Adafactor
+            opt = Adafactor(self.model.parameters(), lr=args.lr, scale_parameter=False, relative_step=False, warmup_init=False, beta1=None, weight_decay=0.0)
+        else:
+            opt = torch.optim.AdamW(self.model.parameters(), lr=args.lr, weight_decay=0.0)
         sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: min(1.0, (s + 1) / 30) * 0.5 * (1 + math.cos(math.pi * min(1.0, s / steps))))
         self.model.train()
         t0, ex, tk, fl = time.time(), 0, 0, 0
