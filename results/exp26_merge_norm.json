@@ -259,5 +259,12 @@
     "old": 17.2
    }
   }
+ },
+ "e24_stats": {
+  "norm_tau0": 94.15,
+  "norm_tauE_e24": 87.08,
+  "ratio": 1.081,
+  "cosine": 0.738,
+  "cosine_layers": 0.082
  }
 }
