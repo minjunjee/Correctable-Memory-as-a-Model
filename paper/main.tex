@@ -74,18 +74,18 @@ We ask whether a memory model can be kept correct as facts change, and what limi
 
 \note{문단 3: MQuAKE에서 본 것. 합치기, 읽기(지시를 넣어도), 복습과 함께 다시 학습. 숫자 하나씩.}
 We first test updates on MQuAKE-Remastered \citep{mquake_remastered}, where a 0.8B memory memorizes 5,186 single-fact sentences before 1,358 change.
-Merging in a model trained on the changes, MeMo's way of adding a collection, leaves the querying LLM (\emph{questioner}) at 2.4--7.3\% on \emph{edited} cases across linear, task-arithmetic, TIES and DARE merges because the original weights dominate, while upweighting the changes loses unchanged facts (72.5\% edited, 37.0\% unedited at $\alpha=0.7$).
-Reading five retrieved current facts as notes leaves the outdated memory giving its old value on 19.8\% of changed sub-questions and the questioner at 58.0\% (93.4\% before memorization; 53.1\% when told to follow notes).
+Merging in a model trained on the changes, MeMo's way of adding a collection, leaves the querying LLM (\emph{questioner}) at most 7.3\% correct on \emph{edited} cases across four merge methods, because the original weights dominate; upweighting the changes instead loses unchanged facts.
+When the outdated memory reads five retrieved current facts, it still gives its old value on a fifth of changed sub-questions (58.0\% of edited cases correct, against 93.4\% before memorization).
 Training with replayed unchanged facts restores 97.4\% at 28.5\% of from-scratch FLOPs, and all three results hold for a standard Transformer, Qwen2.5-1.5B-Instruct.
 
 \note{문단 4: 실제 변경에서. 근거 확인 규칙을 먼저 말하고, 오라클 조건과 날짜 필터를 숨기지 않는다. 현실적 대안의 결과(TBD 자리). 통제 실험과 유출 대조.}
 In MQuAKE every sentence states one fact, so generated questions automatically ask for the tested value; Wikipedia sentences state several.
 On monthly Wikipedia changes from HoH \citep{ouyang2025hoh}, checking a monthly-updated memory's answers against five retrieved notes raises a 9B reader's new-value accuracy on an outdated store from 47.1\% to 72.7\% only with \emph{targeted} (oracle) questions written from the test answer.
-Without the oracle, memories reach at best 52.7--57.7\% (losing 0.5--2.2 retention points), even an oracle router choosing between reader and memory caps at 56.1--69.6\%, and a reader shown the memory's answer reaches 45.7--59.4\%, all below date filtering without a memory (76.6\%); crossing the two stages shows that strong initial memories actively hurt when updates are untargeted (28.7\%).
+Without the oracle, every memory and combination rule we tried, including an oracle router and a reader shown the memory's answer, stays below filtering the store by date (76.6\%), and a strong initial memory hurts when the monthly updates miss the changed attribute.
 
 A controlled experiment traces this gap to question targeting.
-At six training questions per sentence, held-out accuracy rises from 9.0\% to 78.2\% across zero to six distinct paraphrases of the tested attribute (59.5\% when repeating one question six times), persisting under low lexical overlap, across 0.8B--4B Qwen3.5 memories, and in standard Transformers up to Qwen2.5-7B-Instruct.
-Knowing each sentence's tested attribute name reaches 67.8\%, whereas 50 common attributes give 52.4\% (untargeted: 46.8\%) and paraphrasing every fact reaches 63.7\% at 18.8 questions per sentence.
+At six training questions per sentence, held-out accuracy rises from 9.0\% with no paraphrase of the tested attribute to 78.2\% with six distinct ones, while one question repeated six times gives 59.5\%; the effect holds under low lexical overlap and from 0.8B to 7B parameters, in hybrid and standard Transformers.
+Knowing only the name of each sentence's tested attribute recovers most of this gap (67.8\% vs.\ 46.8\% for untargeted questions), whereas a list of 50 common attributes does not (52.4\%).
 
 Our contributions are:
 \begin{itemize}
