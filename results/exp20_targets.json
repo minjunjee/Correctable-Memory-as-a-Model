@@ -218,5 +218,53 @@
   "trained_targeted_acc": 99.65,
   "flops": 8.461307878758275e+16,
   "examples": 84000.0
+ },
+ "q25_k0": {
+  "seeds": 2,
+  "test_q_acc": 8.65,
+  "per_seed": [
+   8.9,
+   8.4
+  ],
+  "trained_untargeted_acc": 95.5,
+  "trained_targeted_acc": null,
+  "flops": 3.720842987690216e+16,
+  "examples": 84000.0
+ },
+ "q25_k1": {
+  "seeds": 2,
+  "test_q_acc": 48.08,
+  "per_seed": [
+   49.0,
+   47.15
+  ],
+  "trained_untargeted_acc": 95.53,
+  "trained_targeted_acc": 98.3,
+  "flops": 3.783333030160378e+16,
+  "examples": 84000.0
+ },
+ "q25_k6": {
+  "seeds": 2,
+  "test_q_acc": 77.25,
+  "per_seed": [
+   76.1,
+   78.4
+  ],
+  "trained_untargeted_acc": null,
+  "trained_targeted_acc": 98.15,
+  "flops": 4.088973080542498e+16,
+  "examples": 84000.0
+ },
+ "q25_rep6": {
+  "seeds": 2,
+  "test_q_acc": 62.48,
+  "per_seed": [
+   63.25,
+   61.7
+  ],
+  "trained_untargeted_acc": null,
+  "trained_targeted_acc": 99.65,
+  "flops": 4.093280657332264e+16,
+  "examples": 84000.0
  }
 }
