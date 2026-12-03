@@ -49,9 +49,10 @@
 \begin{abstract}
 Memory-as-a-model systems such as MeMo fine-tune a small language model on generated questions, and a larger LLM queries it instead of retrieving text.
 We ask whether such a memory stays correct as facts change.
-On MQuAKE-Remastered, merging in a separate model trained on the changes leaves edited cases at 2.4--7.3\% across five merges, and weighting toward that model loses unchanged facts; letting the outdated 0.8B memory read new facts gives 58.0\% (93.4\% before memorization); training with replay restores 97.4\%.
-On monthly Wikipedia changes (HoH-QA), checking a memory's answers against retrieved notes raises a 9B reader's new-value accuracy from 47.1\% to 72.7\% on an outdated store, but only with oracle training questions written from the test answer; without them, memories reach 52.7--57.7\% (56.1--69.6\% even with an oracle router), below the 76.6\% of date filtering.
-A controlled experiment points to the cause: at fixed training size, accuracy on held-out questions about an attribute rises from 9.0\% to 78.2\% across zero to six distinct paraphrases (59.5\% for one question repeated six times), an effect persisting up to 7B parameters; questions written from the attribute's name reach 67.8\%, against 52.4\% from common attributes.
+On MQuAKE-Remastered, MeMo-style merging leaves edited facts at their old values (at most 7.3\% of edited cases correct), reading new facts does not override what the memory memorized, and only training with replayed unchanged facts restores it (97.4\%).
+On monthly Wikipedia changes (HoH-QA), an updated memory helps a 9B reader of an outdated store only when its training questions were written from the test answer (72.7\% new-value accuracy vs.\ 47.1\% for the reader alone); with realistic questions it stays below date filtering (76.6\%) under every combination rule we tested, including an oracle router.
+A controlled experiment explains the gap: a memory answers a held-out question about an attribute reliably only after training on several distinct paraphrases asking for it (44.3\% with one, 78.2\% with six), from 0.8B to 7B parameters.
+Question-trained memories therefore pay off mainly when the attributes users will ask about are known in advance.
 \end{abstract}
 
 % ================================================================ 뼈대 (2단계)
@@ -327,6 +328,7 @@ Untargeted, 12, (i)+(ii) & 52.7 & 76.9 & 42.7 & 27.8 & 64.3 & 41--47 \\
 \note{문단 2: 두 단계를 엇갈려 역할을 나눈다(실험 28). 유지는 처음 기억, 새 값은 갱신 질문. 강한 처음 기억 + 정답 없는 갱신은 옛 값을 지킨다(3절과 같은 현상). 처음 기억이 바뀌지 않은 사실을 얼마나 아는지.}
 Crossing initial memorization with monthly updates separates their roles (Table~\ref{tab:crossing}): retention tracks the initial memory (78.2--79.1\% targeted vs.\ 69.2--69.6\% untargeted), whereas untargeted updates perform \emph{worse} atop a targeted initial memory than an untargeted one (28.7\% vs.\ 44.7\%), as strongly memorized old values persist (38.2\% alone) and pass the check against old sentences in the store, mirroring \S\ref{sec:mquake}.
 Even before updates, untargeted memories answer only 33--47\% of dev questions vs.\ 72--73\% for targeted ones (Known), and although 67.2\% of sentences get at least one exact-answer hit among twelve untargeted questions (retrieving similar logged questions gives 59.6\% vs.\ 59.8\% random at six; Appendix~\ref{app:more}), \S\ref{sec:why} shows why one hit is insufficient.
+We ran this system only with the 0.8B hybrid memory; the cause identified in \S\ref{sec:why}, too few distinct questions per tested attribute, also holds for standard Transformers up to 7B.
 
 
 \begin{table}[t]
@@ -423,8 +425,11 @@ Targeted, 6 (oracle) & 6.0 & 100 & 6.0 & 78.2 & 1.00 \\
 \section{Discussion}
 \paragraph{Knowing the question.}
 Even with oracle questions, a 0.8B memory query (2\% of reader FLOPs) lifted new-value accuracy to 72.7\%, still below date filtering (76.6\%).
-On Table~\ref{tab:sources}, per-sentence attribute names closed two thirds of the untargeted-to-oracle gap, but 50 common attributes closed under a fifth; where fields are fixed and known, a timestamped structured store is the natural baseline.
+On Table~\ref{tab:sources}, per-sentence attribute names closed two thirds of the untargeted-to-oracle gap, but 50 common attributes closed under a fifth.
 Other query-trained parametric memories \citep{memo,eyuboglu2025cartridges,su2025parametricrag} may share this sensitivity; we tested only fine-tuned LMs.
+
+\paragraph{When to use such a memory.}
+If documents are edited in place and dated, filtering the store by date beat every memory we trained. If the fields users ask about are fixed and known, a timestamped structured store holds them directly. A question-trained memory fits the case in between, free-text documents with known attribute types: train it on several distinct paraphrases per expected attribute (\S\ref{sec:why}), update it on each new document, and use its answer only when the retrieved notes contain it (\S\ref{sec:hoh}). For open-ended questions about multi-fact documents, our memories were unreliable.
 
 \paragraph{Baselines.}
 Because HoH edits sentences in place, near-duplicate date filtering beat every memory without training; reworded updates across distinct documents remain an important untested regime, though in our tests RWKV-7's recurrent state forgot middle notes 15--24 points more often than reading and kept mainly the last note under state composition (Appendix~\ref{app:state}).
@@ -450,8 +455,8 @@ Across 0.8B--7B models, reliable extraction requires multiple varied questions p
 
 \section*{Limitations}\label{sec:limitations}
 \note{기억 0.8B(일부 2B), 질문 생성기 하나(9B), 무대 둘, HoH 시험 질문도 생성기가 만든 것이라 실제 사용자 질문과 다를 수 있음, 연쇄 추론이 필요한 실제 변경(KUP, RippleEdits) 미측정, 실험 13 ~ 16에서 무대를 옮긴 경위.}
-Our memories are 0.8B models (2B, 4B and a 7B Transformer in \S\ref{sec:why}, 2B in one exploratory run), and Qwen3.5-9B writes the training questions (Claude Haiku 5.5, sampled rather than greedy, gave the same accuracy in one control); the gain from one paraphrase to six shrinks with memory size (33.9, 24.0 and 17.8 points for 0.8B, 2B and 4B Qwen3.5 memories; 29.2 and 17.6 for 1.5B and 7B Qwen2.5 Transformers), as does the gain from variety over repetition (18.8, 13.4 and 11.6; 14.8 and 9.4), so much larger memories may need fewer; the main experiments use Qwen3.5-0.8B, a hybrid of gated delta rule and full attention layers; Sections~\ref{sec:mquake} and~\ref{sec:why} also test standard Transformers (Qwen2.5-1.5B-Instruct, one seed in \S\ref{sec:mquake}, and Qwen2.5-7B-Instruct in \S\ref{sec:why}), whereas \S\ref{sec:hoh} does not.
-We use two testbeds; Wikipedia changes whose consequences require multi-step inference are not covered.
+Our memories are 0.8B models (2B, 4B and a 7B Transformer in \S\ref{sec:why}, 2B in one exploratory run), and Qwen3.5-9B writes the training questions (Claude Haiku 5.5, sampled rather than greedy, gave the same accuracy in one control); the gain from one paraphrase to six shrinks with memory size (33.9, 24.0 and 17.8 points for 0.8B, 2B and 4B Qwen3.5 memories; 29.2 and 17.6 for 1.5B and 7B Qwen2.5 Transformers), as does the gain from variety over repetition (18.8, 13.4 and 11.6; 14.8 and 9.4), but 4B and 7B gain about the same (17.8 and 17.6), so whether much larger memories need fewer questions is untested; the main experiments use Qwen3.5-0.8B, a hybrid of gated delta rule and full attention layers; Sections~\ref{sec:mquake} and~\ref{sec:why} also test standard Transformers (Qwen2.5-1.5B-Instruct, one seed in \S\ref{sec:mquake}, and Qwen2.5-7B-Instruct in \S\ref{sec:why}), whereas \S\ref{sec:hoh} does not.
+We use two testbeds; Wikipedia changes whose consequences require multi-step inference are not covered. We do not apply locate-and-edit methods \citep{rome,memit,fang2025alphaedit} to the memory: they edit subject--relation triples rather than the question--answer pairs a MeMo memory is trained on, and MQuAKE showed that their edits rarely propagate to multi-hop questions \citep{mquake}.
 HoH-QA's test questions are themselves generated about the changed attribute, so ``the attribute that will be asked'' is defined by that generator; real users may ask about other facts.
 Targeted questions use the test answer and are an oracle; we use them to bound what a memory can contribute and, in \S\ref{sec:why}, as the varied quantity, and the attribute names of \S\ref{sec:why} were extracted from each sentence's test question, which is also a per-sentence oracle.
 Several numbers come from one seed (Tables~\ref{tab:mquake}, \ref{tab:merge_scale}, \ref{tab:mquake_more} and~\ref{tab:q25}) or two (Figure~\ref{fig:targets}, Tables~\ref{tab:sizes} and~\ref{tab:sources}); HoH-QA results use three seeds of the update and, for the replications, a second initial memory and a disjoint sample of changes; the questioner in MQuAKE sometimes uses its own knowledge (\S\ref{sec:mquake}).
