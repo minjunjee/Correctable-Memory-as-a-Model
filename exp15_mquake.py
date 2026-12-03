@@ -33,8 +33,13 @@ import numpy as np
 
 from exp1_wake_write import ROOT, jl, norm, prompt_for, wjl
 
-RUN = os.path.join(ROOT, "runs", "exp15")
-CKPT = os.path.join(ROOT, "ckpt", "exp15")
+# 실험 27 (12월 3일): EXP15_SUFFIX와 EXP15_MEMORY로 다른 기억 모델(예: Qwen/Qwen2.5-1.5B-Instruct)을 별도 폴더(runs/exp15<접미>, ckpt/exp15<접미>)에서 돌린다.
+# 입력(facts, edits, tests, qa)은 그 폴더에 원래 폴더의 파일을 symlink로 둔다. 설정하지 않으면 예전과 같다.
+SUF15 = os.environ.get("EXP15_SUFFIX", "")
+MEM15 = os.environ.get("EXP15_MEMORY")
+FSCALE15 = float(os.environ.get("EXP15_FSCALE", "1"))   # 다른 기억의 학습 FLOPs: 0.8B 식에 매개변수 비를 곱해 어림
+RUN = os.path.join(ROOT, "runs", "exp15" + SUF15)
+CKPT = os.path.join(ROOT, "ckpt", "exp15" + SUF15)
 RES = os.path.join(ROOT, "results")
 
 
@@ -48,7 +53,7 @@ def ex_flops(T):
     linear attention(gated delta rule) 18층 x 16 head의 state 계산(d_k = d_v = 128, 64토큰 chunk 안의 계산 포함)."""
     full = 3 * 6 * 2 * T * T * 2048
     lin = 3 * 18 * 16 * T * (6 * 128 * 128 + 4 * min(T, 64) * 128)
-    return 6 * N_MM * T + full + lin
+    return (6 * N_MM * T + full + lin) * FSCALE15
 
 
 def hit(pred, answers):
@@ -173,6 +178,7 @@ def stage_train(args):
     import torch
     from transformers import AutoModelForCausalLM, AutoTokenizer
     from exp2_sleep import SLM
+    SLM = MEM15 or SLM
     facts = jl(os.path.join(RUN, "facts.jsonl"))
     edits = jl(os.path.join(RUN, "edits.jsonl"))
     qa = {r["text"]: r for r in jl(os.path.join(RUN, "qa.jsonl"))}
@@ -395,6 +401,7 @@ def stage_seq(args):
     import torch
     from transformers import AutoModelForCausalLM, AutoTokenizer
     from exp2_sleep import SLM
+    SLM = MEM15 or SLM
     facts = jl(os.path.join(RUN, "facts.jsonl"))
     edits = jl(os.path.join(RUN, "edits.jsonl"))
     tests = jl(os.path.join(RUN, "tests.jsonl"))
@@ -599,6 +606,7 @@ def stage_eval(args):
     import torch
     from transformers import AutoModelForCausalLM, AutoTokenizer
     from exp2_sleep import SLM
+    SLM = MEM15 or SLM
     from exp13_factcons import EXEC_SYS as SYS
     tests = jl(os.path.join(RUN, "tests.jsonl"))
     if args.limit:

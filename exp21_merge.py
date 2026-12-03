@@ -6,8 +6,10 @@ import json, os, sys
 import torch
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-CKPT = os.path.join(ROOT, "ckpt", "exp15")
-RUN = os.path.join(ROOT, "runs", "exp15")
+SUF15 = os.environ.get("EXP15_SUFFIX", "")   # 실험 27: 다른 기억 모델의 폴더
+BASE = os.environ.get("EXP15_MEMORY") or "Qwen/Qwen3.5-0.8B"
+CKPT = os.path.join(ROOT, "ckpt", "exp15" + SUF15)
+RUN = os.path.join(ROOT, "runs", "exp15" + SUF15)
 
 
 def load(n):
@@ -53,7 +55,7 @@ def dare(t, p=0.9, seed=0):
 
 def main():
     from transformers import AutoModelForCausalLM
-    base = {k: v.float() for k, v in AutoModelForCausalLM.from_pretrained("Qwen/Qwen3.5-0.8B", dtype=torch.float32).state_dict().items()}
+    base = {k: v.float() for k, v in AutoModelForCausalLM.from_pretrained(BASE, dtype=torch.float32).state_dict().items()}
     world, edit = load("world"), load("editonly")
     keys = [k for k in world if k in base and world[k].shape == base[k].shape]
     assert len(keys) == len(world), (len(keys), len(world))
@@ -68,6 +70,8 @@ def main():
     dw, de = dare(tw, 0.9, 0), dare(te, 0.9, 1)
     save({k: base[k] + dw[k] + de[k] for k in keys}, "merge_dare", "editonly")
     # 미세조정 복사본과의 선형 보간, 비율 0.6 ~ 0.9
+    if not os.path.exists(os.path.join(CKPT, "ft.pt")):   # 실험 27은 미세조정 복사본을 만들지 않는다
+        return
     ft = load("ft")
     for a in (0.6, 0.7, 0.8, 0.9):
         save({k: (1 - a) * world[k] + a * ft[k] for k in keys}, f"mergeft_a{a:g}", "ft")
