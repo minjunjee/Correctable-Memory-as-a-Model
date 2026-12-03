@@ -355,7 +355,7 @@ Accuracy rises with every added paraphrase: 9.0\%, 44.3\%, 63.3\%, 74.6\% and 78
 Repeating one question six times reaches 59.5\%, 15.2 points above one paraphrase and 18.8 below six distinct ones.
 In every condition the memory answers the questions it was trained on 95.7--99.7\% of the time; what differs is whether it retrieves the fact under other wording.
 Targeted questions are longer, so $k=6$ costs 13\% more FLOPs than $k=0$.
-Larger memories lift the curve, mostly at small $k$: from one paraphrase to six, a 2B memory gains 24.0 points and a 4B memory 17.8, and variety over repetition adds 13.4 and 11.6 (two seeds each).
+Larger memories lift the curve, mostly at small $k$: from one paraphrase to six, a 2B memory gains 24.0 points and a 4B memory 17.8, and variety over repetition adds 13.4 and 11.6 (two seeds each; 95\% CIs in Appendix~\ref{app:more}).
 
 \note{문단 2: 유출 대조. 낱말 겹침이 클수록 맞히기 쉽다는 것은 사실이다. 그러나 여섯 말바꿈이 모두 시험 질문과 겹침 0.4 미만인 문장 434개로 집합을 고정해도 곡선과 되풀이와의 차이가 남는다. 의미 유사도 판은 TBD.}
 Paraphrases close to the test question help, but they do not account for the effect of $k$.
@@ -576,6 +576,9 @@ With twelve questions it was 72.4\% against 67.4\% for untargeted questions (no 
 For each sentence we count the training questions whose answer contains the tested answer (looser than Hit in Table~\ref{tab:sources}) and read off the curve of Figure~\ref{fig:targets} at that count (3 and 5 interpolated, more than 6 treated as 6).
 Averaged over sentences, this predicts 41.3\%, 38.3\%, 51.1\%, 45.2\%, 66.5\% and 67.5\% for the six question sets of Table~\ref{tab:sources} written without the test answer, which reach 46.8\%, 47.4\%, 50.9\%, 52.4\%, 63.7\% and 67.8\%.
 For the memories of \S\ref{sec:hoh}, with six untargeted questions 28.7\% of their 11,765 distinct sentences get no such question and 44.0\% get one (twelve: 17.7\% and 29.3\%); the predictions of 40.1\%, 51.1\% and about 78\% (targeted) compare with 33--36\%, 41--47\% and 72--73\% of development questions that these memories answered before any update.
+
+\paragraph{Confidence intervals for \S\ref{sec:why}.}
+Averaging the two seeds per sentence and resampling the 2,000 sentences jointly for both conditions (10,000 paired bootstrap samples), the gain from one paraphrase to six is 33.9 points (95\% CI $[32.0, 35.8]$), 24.0 $[22.2, 25.9]$ and 17.8 $[16.2, 19.4]$ for the 0.8B, 2B and 4B memories; the gain of six distinct paraphrases over one question repeated six times is 18.8 $[17.1, 20.5]$, 13.4 $[11.8, 14.9]$ and 11.6 $[10.1, 13.1]$; and repetition over a single paraphrase adds 15.2 $[13.4, 16.9]$, 10.7 $[9.0, 12.3]$ and 6.2 $[4.6, 7.7]$.
 
 \paragraph{Leakage control at other thresholds.}
 Restricting \S\ref{sec:why} to sentences whose six targeted paraphrases all overlap the test question by less than a threshold gives, for $k = 1, 2, 4, 6$ and the repeated question: 16.8, 28.6, 36.2, 40.8 and 24.3\% below 0.3 (152 sentences); 25.0, 38.9, 49.9, 54.5 and 35.7\% below 0.4 (434); 30.1, 46.6, 60.0, 64.4 and 44.5\% below 0.5 (878).
