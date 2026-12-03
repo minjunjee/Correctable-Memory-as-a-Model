@@ -170,6 +170,60 @@
   },
   "asker_cost_usd": 0.86012855
  },
+ "merge_ta_c1.25": {
+  "model": "merge_ta_c1.25",
+  "read": false,
+  "n_tests": 3010,
+  "hop_edited": 0.3155481450604419,
+  "hop_unedited": 0.698464402047464,
+  "chain_all_hops_edited": 0.064,
+  "chain_all_hops_unedited": 0.4880597014925373
+ },
+ "merge_ta_c1.5": {
+  "model": "merge_ta_c1.5",
+  "read": false,
+  "n_tests": 3010,
+  "hop_edited": 0.42225927469779073,
+  "hop_unedited": 0.4846440204746394,
+  "chain_all_hops_edited": 0.114,
+  "chain_all_hops_unedited": 0.2099502487562189
+ },
+ "merge_ta_c1.75": {
+  "model": "merge_ta_c1.75",
+  "read": false,
+  "n_tests": 3010,
+  "hop_edited": 0.4943726552730304,
+  "hop_unedited": 0.3236389018147976,
+  "chain_all_hops_edited": 0.188,
+  "chain_all_hops_unedited": 0.08407960199004975
+ },
+ "merge_ta_c2.155": {
+  "model": "merge_ta_c2.155",
+  "read": false,
+  "n_tests": 3010,
+  "hop_edited": 0.551062942892872,
+  "hop_unedited": 0.19055374592833876,
+  "chain_all_hops_edited": 0.257,
+  "chain_all_hops_unedited": 0.021393034825870648
+ },
+ "merge_ta_c3": {
+  "model": "merge_ta_c3",
+  "read": false,
+  "n_tests": 3010,
+  "hop_edited": 0.49770737807419757,
+  "hop_unedited": 0.09795253606328524,
+  "chain_all_hops_edited": 0.213,
+  "chain_all_hops_unedited": 0.0029850746268656717
+ },
+ "merge_ta_c4": {
+  "model": "merge_ta_c4",
+  "read": false,
+  "n_tests": 3010,
+  "hop_edited": 0.29553980825343895,
+  "hop_unedited": 0.0832945556072592,
+  "chain_all_hops_edited": 0.058,
+  "chain_all_hops_unedited": 0.0024875621890547263
+ },
  "merge_ties": {
   "model": "merge_ties",
   "read": false,
@@ -694,6 +748,42 @@
   },
   "merge_ta": {
    "mode": "merge_ta",
+   "examples": 98376,
+   "sec": 847,
+   "src": "editonly"
+  },
+  "merge_ta_c1.25": {
+   "mode": "merge_ta_c1.25",
+   "examples": 98376,
+   "sec": 847,
+   "src": "editonly"
+  },
+  "merge_ta_c1.5": {
+   "mode": "merge_ta_c1.5",
+   "examples": 98376,
+   "sec": 847,
+   "src": "editonly"
+  },
+  "merge_ta_c1.75": {
+   "mode": "merge_ta_c1.75",
+   "examples": 98376,
+   "sec": 847,
+   "src": "editonly"
+  },
+  "merge_ta_c2.155": {
+   "mode": "merge_ta_c2.155",
+   "examples": 98376,
+   "sec": 847,
+   "src": "editonly"
+  },
+  "merge_ta_c3": {
+   "mode": "merge_ta_c3",
+   "examples": 98376,
+   "sec": 847,
+   "src": "editonly"
+  },
+  "merge_ta_c4": {
+   "mode": "merge_ta_c4",
    "examples": 98376,
    "sec": 847,
    "src": "editonly"
