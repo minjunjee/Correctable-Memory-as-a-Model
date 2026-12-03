@@ -83,6 +83,24 @@
   "chain_all_hops_edited": 0.402,
   "chain_all_hops_unedited": 0.291044776119403
  },
+ "editonly": {
+  "model": "editonly",
+  "read": false,
+  "n_tests": 3010,
+  "hop_edited": 0.8436848686952897,
+  "hop_unedited": 0.05932992089343881,
+  "chain_all_hops_edited": 0.635,
+  "chain_all_hops_unedited": 0.0009950248756218905
+ },
+ "editonly_e24": {
+  "model": "editonly_e24",
+  "read": false,
+  "n_tests": 3010,
+  "hop_edited": 0.8420175072947061,
+  "hop_unedited": 0.04723127035830619,
+  "chain_all_hops_edited": 0.633,
+  "chain_all_hops_unedited": 0.0004975124378109452
+ },
  "ft": {
   "model": "ft",
   "read": false,
