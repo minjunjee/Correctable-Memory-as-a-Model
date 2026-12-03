@@ -192,5 +192,52 @@
    "norm_ratio": 2.191,
    "cosine": 0.807
   }
+ },
+ "linear_memo_style": {
+  "0.25": {
+   "hop_edited": 18.1,
+   "hop_unedited": 99.0,
+   "changed_hops": {
+    "n": 1986,
+    "new": 1.1,
+    "old": 99.5
+   }
+  },
+  "0.5": {
+   "hop_edited": 24.4,
+   "hop_unedited": 97.4,
+   "changed_hops": {
+    "n": 1986,
+    "new": 9.0,
+    "old": 87.4
+   }
+  },
+  "0.7": {
+   "hop_edited": 86.1,
+   "hop_unedited": 48.0,
+   "changed_hops": {
+    "n": 1986,
+    "new": 90.4,
+    "old": 7.4
+   }
+  },
+  "0.8": {
+   "hop_edited": 88.3,
+   "hop_unedited": 21.3,
+   "changed_hops": {
+    "n": 1986,
+    "new": 99.7,
+    "old": 0.2
+   }
+  },
+  "0.9": {
+   "hop_edited": 85.7,
+   "hop_unedited": 10.7,
+   "changed_hops": {
+    "n": 1986,
+    "new": 99.9,
+    "old": 0.0
+   }
+  }
  }
 }

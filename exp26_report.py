@@ -30,4 +30,12 @@ for c, name in [(1.0, "merge_ta"), (1.25, "merge_ta_c1.25"), (1.5, "merge_ta_c1.
     rows[str(c)] = {"hop_edited": round(100 * d["hop_edited"], 1), "hop_unedited": round(100 * d["hop_unedited"], 1), "changed_hops": changed(name)}
     print(c, rows[str(c)], flush=True)
 res["scaled_task_arithmetic"] = rows
+lin = {}
+for a, name in [(0.25, "merge_a0.25"), (0.5, "merge_a0.5"), (0.7, "merge_a0.7"), (0.8, "merge_a0.8"), (0.9, "merge_a0.9")]:
+    p = os.path.join(RUN, f"eval_{name}.json")
+    if os.path.exists(p) and os.path.exists(os.path.join(RUN, f"hops_{name}.jsonl")):
+        d = json.load(open(p))
+        lin[str(a)] = {"hop_edited": round(100 * d["hop_edited"], 1), "hop_unedited": round(100 * d["hop_unedited"], 1), "changed_hops": changed(name)}
+        print("linear", a, lin[str(a)], flush=True)
+res["linear_memo_style"] = lin
 json.dump(res, open(os.path.join(ROOT, "results", "exp26_merge_norm.json"), "w"), indent=1)
