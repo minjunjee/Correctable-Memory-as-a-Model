@@ -361,6 +361,8 @@ class Mem:
         if os.environ.get("MEM_OPTIM") == "adafactor":   # 실험 20 v6.1 (7B 기억): fp32 가중치와 AdamW 상태가 GPU 한 장에 들어가지 않아 Adafactor(1차 모멘트 없음, 고정 lr)를 쓴다
             from transformers.optimization import Adafactor
             opt = Adafactor(self.model.parameters(), lr=args.lr, scale_parameter=False, relative_step=False, warmup_init=False, beta1=None, weight_decay=0.0)
+        elif os.environ.get("MEM_FUSED") == "1":   # 실험 31 (12월 4일): 같은 AdamW 식을 하나의 CUDA 커널로. 0.8B에서 옵티마이저 37 -> 15ms/step (bench_exp31.py)
+            opt = torch.optim.AdamW(self.model.parameters(), lr=args.lr, weight_decay=0.0, fused=True)
         else:
             opt = torch.optim.AdamW(self.model.parameters(), lr=args.lr, weight_decay=0.0)
         sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: min(1.0, (s + 1) / 30) * 0.5 * (1 + math.cos(math.pi * min(1.0, s / steps))))
