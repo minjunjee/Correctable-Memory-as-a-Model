@@ -12,7 +12,7 @@ arm() {   # $1 접미, $2 GPU
     EXP17_SUFFIX=$1 CUDA_VISIBLE_DEVICES=$2 .venv/bin/python exp17_hoh.py stream --method ft --scale 0.5 --seed $s --split test --read_eval append --name $n > logs/exp28/stream_$1_s$s.log 2>&1
     rc=$?; echo "$(ts) $1 seed $s stream 끝 rc=$rc"   # rc를 먼저 받는다($(ts)가 $?를 덮어쓰던 버그)
     [ $rc -ne 0 ] && continue
-    EXP17_SUFFIX=$1 CUDA_VISIBLE_DEVICES="" .venv/bin/python exp17_agree.py $n --full --split test --months 6 --rule agree --read_pfx read_append_r9B_test --out_tag _r9B > logs/exp28/agree_$1_s$s.log 2>&1
+    EXP17_SUFFIX=$1 CUDA_VISIBLE_DEVICES=$2 .venv/bin/python exp17_agree.py $n --full --split test --months 6 --rule agree --read_pfx read_append_r9B_test --out_tag _r9B > logs/exp28/agree_$1_s$s.log 2>&1
     rc=$?; echo "$(ts) $1 seed $s 규칙 끝 rc=$rc"
   done
 }

@@ -18,6 +18,10 @@ for arm, folder in ARMS.items():
     m = {k: 100 * sum(v.values()) / len(v) for k, v in d.items()}
     m["ret"] = (m["pend"] + m["fill"]) / 2
     out[arm] = {k: round(v, 2) for k, v in m.items()} | {"seeds": n}
+    a = V.avg_seeds([V.scores(f"ft_s0.5_test_readappend_seed{s}_test") for s in (0, 1, 2)])   # 기억 혼자(노트 없이)
+    if a:
+        am = {k: 100 * sum(v.values()) / len(v) for k, v in a[0].items()}
+        out[arm]["alone"] = {"arr": round(am["arr"], 2), "old": round(am["old"], 2), "ret": round((am["pend"] + am["fill"]) / 2, 2)}
     print(arm, out[arm])
 
 if len(out) == 4:

@@ -1,0 +1,70 @@
+{
+ "TT": {
+  "arr": 72.67,
+  "old": 8.81,
+  "pend": 78.39,
+  "fill": 79.91,
+  "sofar": 66.48,
+  "ret": 79.15,
+  "seeds": 3,
+  "alone": {
+   "arr": 65.81,
+   "old": 4.11,
+   "ret": 56.37
+  }
+ },
+ "UU": {
+  "arr": 44.67,
+  "old": 25.41,
+  "pend": 67.74,
+  "fill": 70.59,
+  "sofar": 42.11,
+  "ret": 69.16,
+  "seeds": 3,
+  "alone": {
+   "arr": 20.04,
+   "old": 9.3,
+   "ret": 25.19
+  }
+ },
+ "TU": {
+  "arr": 27.89,
+  "old": 47.0,
+  "pend": 77.78,
+  "fill": 78.52,
+  "sofar": 28.67,
+  "ret": 78.15,
+  "seeds": 1,
+  "alone": {
+   "arr": 12.78,
+   "old": 39.67,
+   "ret": 58.07
+  }
+ },
+ "UT": {
+  "arr": 76.11,
+  "old": 6.78,
+  "pend": 67.91,
+  "fill": 70.85,
+  "sofar": 68.44,
+  "ret": 69.38,
+  "seeds": 1,
+  "alone": {
+   "arr": 72.11,
+   "old": 1.89,
+   "ret": 20.06
+  }
+ },
+ "gap": {
+  "new": 28.0,
+  "ret": 9.99,
+  "new_from_initial_memory": -10.11,
+  "new_from_update_questions": 38.11,
+  "ret_from_initial_memory": 9.38,
+  "ret_from_update_questions": 0.61
+ },
+ "verdict": {
+  "new_value_set_by_update_questions": false,
+  "retention_set_by_initial_memory": true
+ }
+}
