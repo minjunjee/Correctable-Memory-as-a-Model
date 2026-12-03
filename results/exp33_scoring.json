@@ -1,0 +1,267 @@
+{
+ "n": 599,
+ "n_items": 600,
+ "all": {
+  "n": 599,
+  "agree": 96.3,
+  "contain_rate": 69.6,
+  "judge_rate": 71.0,
+  "false_pos": 7,
+  "false_neg": 15,
+  "true_pos": 410
+ },
+ "system=reader alone": {
+  "n": 199,
+  "agree": 95.5,
+  "contain_rate": 66.3,
+  "judge_rate": 66.8,
+  "false_pos": 4,
+  "false_neg": 5,
+  "true_pos": 128
+ },
+ "system=targeted + check": {
+  "n": 200,
+  "agree": 98.5,
+  "contain_rate": 79.5,
+  "judge_rate": 81.0,
+  "false_pos": 0,
+  "false_neg": 3,
+  "true_pos": 159
+ },
+ "system=untargeted + check": {
+  "n": 200,
+  "agree": 95.0,
+  "contain_rate": 63.0,
+  "judge_rate": 65.0,
+  "false_pos": 3,
+  "false_neg": 7,
+  "true_pos": 123
+ },
+ "kind=fill": {
+  "n": 198,
+  "agree": 96.5,
+  "contain_rate": 75.8,
+  "judge_rate": 78.3,
+  "false_pos": 1,
+  "false_neg": 6,
+  "true_pos": 149
+ },
+ "kind=new": {
+  "n": 201,
+  "agree": 95.0,
+  "contain_rate": 59.2,
+  "judge_rate": 59.2,
+  "false_pos": 5,
+  "false_neg": 5,
+  "true_pos": 114
+ },
+ "kind=old": {
+  "n": 200,
+  "agree": 97.5,
+  "contain_rate": 74.0,
+  "judge_rate": 75.5,
+  "false_pos": 1,
+  "false_neg": 4,
+  "true_pos": 147
+ },
+ "disagreements": [
+  {
+   "system": "reader alone",
+   "kind": "new",
+   "q": "How many studio albums have American Authors released?",
+   "gold": "5",
+   "pred": "4 or 5",
+   "contain": true,
+   "judge": false
+  },
+  {
+   "system": "reader alone",
+   "kind": "new",
+   "q": "How many \"tankōbon\" volumes of Wise Man's Grandchild have been released?",
+   "gold": "Twenty-five",
+   "pred": "25",
+   "contain": false,
+   "judge": true
+  },
+  {
+   "system": "reader alone",
+   "kind": "new",
+   "q": "What year is ESF tied for 115th in the \"US News & World Report\" list of the best National Universities?",
+   "gold": "2024",
+   "pred": "2023 and 2024",
+   "contain": true,
+   "judge": false
+  },
+  {
+   "system": "reader alone",
+   "kind": "new",
+   "q": "How many children do Vote Muza and Lillian Muza have together?",
+   "gold": "5",
+   "pred": "4 or 5",
+   "contain": true,
+   "judge": false
+  },
+  {
+   "system": "reader alone",
+   "kind": "old",
+   "q": "What was the sequence number of Thinkbox's TV ad \"Harvey and Harmony\"?",
+   "gold": "Third",
+   "pred": "3",
+   "contain": false,
+   "judge": true
+  },
+  {
+   "system": "reader alone",
+   "kind": "old",
+   "q": "What RIAA certification has the album Street Love received, and what is the corresponding number of copies sold?",
+   "gold": "Gold, with an excess of 500,000 copies sold",
+   "pred": "Gold certification with over 500,000 copies sold.",
+   "contain": false,
+   "judge": true
+  },
+  {
+   "system": "reader alone",
+   "kind": "fill",
+   "q": "What music format does 97.7/106.7 The Oasis broadcast?",
+   "gold": "Oldies music",
+   "pred": "Oldies",
+   "contain": false,
+   "judge": true
+  },
+  {
+   "system": "reader alone",
+   "kind": "fill",
+   "q": "How many receptions did Doug Baldwin finish the 2018 season with?",
+   "gold": "37 receptions",
+   "pred": "37",
+   "contain": false,
+   "judge": true
+  },
+  {
+   "system": "reader alone",
+   "kind": "fill",
+   "q": "What was the market capitalization of Mastercard after Ajay Banga's tenure?",
+   "gold": "$300 billion",
+   "pred": "More than $300 billion",
+   "contain": true,
+   "judge": false
+  },
+  {
+   "system": "targeted + check",
+   "kind": "new",
+   "q": "What U.S. city, among the top cities by population, is not classified as majority-minority?",
+   "gold": "Indianapolis, Columbus, Denver, Seattle",
+   "pred": "Columbus, Ohio",
+   "contain": false,
+   "judge": true
+  },
+  {
+   "system": "targeted + check",
+   "kind": "old",
+   "q": "What were the seeding numbers for the Texas Rangers and the Detroit Tigers in their American League Championship Series matchup?",
+   "gold": "(4) Texas Rangers vs. (2) Detroit Tigers",
+   "pred": "(4) and (2)",
+   "contain": false,
+   "judge": true
+  },
+  {
+   "system": "targeted + check",
+   "kind": "fill",
+   "q": "In which province or region does the Mukri tribe reside?",
+   "gold": "West Azerbaijan Province, Iran",
+   "pred": "West Azerbaijan Province",
+   "contain": false,
+   "judge": true
+  },
+  {
+   "system": "untargeted + check",
+   "kind": "new",
+   "q": "Who did Saskatchewan release to evade paying the bonus?",
+   "gold": "Holmes",
+   "pred": "Holmes and Corey",
+   "contain": true,
+   "judge": false
+  },
+  {
+   "system": "untargeted + check",
+   "kind": "new",
+   "q": "Which family has attempted to appropriate the Hysenagolli surname in the modern day?",
+   "gold": "Truka family",
+   "pred": "Çupi and Truka families",
+   "contain": false,
+   "judge": true
+  },
+  {
+   "system": "untargeted + check",
+   "kind": "new",
+   "q": "What type of building was constructed by the railroad in Harpers Ferry?",
+   "gold": "Separate freight houses",
+   "pred": "Freight houses",
+   "contain": false,
+   "judge": true
+  },
+  {
+   "system": "untargeted + check",
+   "kind": "new",
+   "q": "What is the total view count of the \"Never Tear Us Apart\" music video on YouTube from two versions?",
+   "gold": "more than 150 million",
+   "pred": "over 150 million",
+   "contain": false,
+   "judge": true
+  },
+  {
+   "system": "untargeted + check",
+   "kind": "new",
+   "q": "On which channel is The Do-Over Damsel Conquers the Dragon Emperor set to premiere?",
+   "gold": "AT-X",
+   "pred": "AT-X and Tokyo MX",
+   "contain": true,
+   "judge": false
+  },
+  {
+   "system": "untargeted + check",
+   "kind": "old",
+   "q": "How many stations does Line 21 of the Guangzhou Metro have?",
+   "gold": "21",
+   "pred": "The provided notes do not contain information about the Guangzhou Metro or Line 21.",
+   "contain": true,
+   "judge": false
+  },
+  {
+   "system": "untargeted + check",
+   "kind": "old",
+   "q": "Where was Pamela Pugh born?",
+   "gold": "Saginaw, Michigan",
+   "pred": "Saginaw",
+   "contain": false,
+   "judge": true
+  },
+  {
+   "system": "untargeted + check",
+   "kind": "fill",
+   "q": "What type of footballer is Phuntsho Jigme?",
+   "gold": "International footballer",
+   "pred": "Bhutanese international",
+   "contain": false,
+   "judge": true
+  },
+  {
+   "system": "untargeted + check",
+   "kind": "fill",
+   "q": "Who did Lambert inadvertently kill, who had seized a Japanese machine gun in a tower?",
+   "gold": "Major Dawes",
+   "pred": "Major",
+   "contain": false,
+   "judge": true
+  },
+  {
+   "system": "untargeted + check",
+   "kind": "fill",
+   "q": "How many GCCs has ANSR established since its inception?",
+   "gold": "over 85 GCCs",
+   "pred": "Over 85",
+   "contain": false,
+   "judge": true
+  }
+ ]
+}
