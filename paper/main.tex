@@ -455,7 +455,7 @@ A memory that keeps outdated facts can give wrong answers with confidence; our r
 \appendix
 \section{Training Details and FLOPs}
 \label{app:training}
-All memories are trained with full fine-tuning in bf16 autocast with fp32 weights, AdamW (learning rate $2\times10^{-5}$, no weight decay), batch size 16, a cosine schedule with 30 warm-up steps, and batches of examples of similar length (on HoH-QA and in \S\ref{sec:why}, at most 6,144 padded tokens per batch).
+All memories are trained with full fine-tuning in bf16 autocast with fp32 weights, AdamW (learning rate $2\times10^{-5}$, no weight decay), batch size 16, a cosine schedule with 30 warm-up steps, and batches of examples of similar length (on HoH-QA and in \S\ref{sec:why}, at most 6,144 padded tokens per batch; 2,048 for the 4B memory, which otherwise runs out of GPU memory, so its batches split slightly more often).
 Memorizing a collection, including the memory trained on the changes for merging, takes six epochs; the other MQuAKE updates take four; HoH-QA monthly updates use a budget of half of what training with replay (one replayed question per new one) would spend on the month's changes.
 The training FLOPs of an example of $T$ tokens are $6NT$ for the matrix multiplications ($N = 7.52\times10^8$ multiply-accumulate parameters of Qwen3.5-0.8B), plus the causal attention of the six full-attention layers and the state updates of the 18 gated delta rule layers, which add 2--3\%.
 We count every example the method trains on, including replay.
