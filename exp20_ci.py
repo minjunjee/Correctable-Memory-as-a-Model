@@ -22,7 +22,7 @@ def ci(a, b, B=10000, seed=0):
     return round(100 * sum(d) / n, 1), round(100 * bs[int(0.025 * B)], 1), round(100 * bs[int(0.975 * B)], 1), n
 
 out = {}
-for pfx, name in (("", "0.8B"), ("m2b_", "2B"), ("m4b_", "4B"), ("q25_", "Qwen2.5-1.5B")):
+for pfx, name in (("", "0.8B"), ("m2b_", "2B"), ("m4b_", "4B"), ("q25_", "Qwen2.5-1.5B"), ("q7b_", "Qwen2.5-7B")):
     k1, k6, rep = acc(pfx + "k1"), acc(pfx + "k6"), acc(pfx + "rep6")
     out[name] = {"k6_minus_k1": ci(k6, k1), "k6_minus_rep6": ci(k6, rep), "rep6_minus_k1": ci(rep, k1)}
     print(name, out[name], flush=True)
