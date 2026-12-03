@@ -28,40 +28,40 @@
   }
  },
  "TU": {
-  "arr": 27.89,
-  "old": 47.0,
-  "pend": 77.78,
-  "fill": 78.52,
-  "sofar": 28.67,
+  "arr": 28.67,
+  "old": 46.48,
+  "pend": 77.69,
+  "fill": 78.62,
+  "sofar": 30.37,
   "ret": 78.15,
-  "seeds": 1,
+  "seeds": 3,
   "alone": {
-   "arr": 12.78,
-   "old": 39.67,
-   "ret": 58.07
+   "arr": 12.33,
+   "old": 38.19,
+   "ret": 57.69
   }
  },
  "UT": {
-  "arr": 76.11,
-  "old": 6.78,
-  "pend": 67.91,
-  "fill": 70.85,
-  "sofar": 68.44,
-  "ret": 69.38,
-  "seeds": 1,
+  "arr": 76.0,
+  "old": 6.63,
+  "pend": 68.33,
+  "fill": 70.82,
+  "sofar": 68.26,
+  "ret": 69.57,
+  "seeds": 3,
   "alone": {
-   "arr": 72.11,
+   "arr": 71.85,
    "old": 1.89,
-   "ret": 20.06
+   "ret": 19.86
   }
  },
  "gap": {
   "new": 28.0,
   "ret": 9.99,
-  "new_from_initial_memory": -10.11,
-  "new_from_update_questions": 38.11,
-  "ret_from_initial_memory": 9.38,
-  "ret_from_update_questions": 0.61
+  "new_from_initial_memory": -9.66,
+  "new_from_update_questions": 37.66,
+  "ret_from_initial_memory": 9.29,
+  "ret_from_update_questions": 0.7
  },
  "verdict": {
   "new_value_set_by_update_questions": false,
