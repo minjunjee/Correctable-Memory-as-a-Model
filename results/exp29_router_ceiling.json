@@ -1,0 +1,149 @@
+{
+ "Targeted, 6 (oracle)": {
+  "seeds": 3,
+  "reader": {
+   "arr": 47.1,
+   "ret": 77.4
+  },
+  "memory_alone": {
+   "arr": 65.8,
+   "ret": 56.4
+  },
+  "router_ceiling": {
+   "arr": 76.9,
+   "ret": 82.4
+  },
+  "actual_system": {
+   "arr": 72.7,
+   "ret": 79.1
+  },
+  "new_reader_only_correct": 11.0,
+  "new_memory_only_correct": 29.7
+ },
+ "Untargeted, 6": {
+  "seeds": 3,
+  "reader": {
+   "arr": 47.1,
+   "ret": 77.4
+  },
+  "memory_alone": {
+   "arr": 20.0,
+   "ret": 25.2
+  },
+  "router_ceiling": {
+   "arr": 56.1,
+   "ret": 79.6
+  },
+  "actual_system": {
+   "arr": 44.7,
+   "ret": 69.2
+  },
+  "new_reader_only_correct": 36.1,
+  "new_memory_only_correct": 9.0
+ },
+ "+ change-span updates": {
+  "seeds": 3,
+  "reader": {
+   "arr": 47.1,
+   "ret": 77.4
+  },
+  "memory_alone": {
+   "arr": 46.3,
+   "ret": 18.6
+  },
+  "router_ceiling": {
+   "arr": 66.1,
+   "ret": 78.5
+  },
+  "actual_system": {
+   "arr": 55.4,
+   "ret": 67.5
+  },
+  "new_reader_only_correct": 19.9,
+  "new_memory_only_correct": 19.0
+ },
+ "+ twice the budget (with threshold)": {
+  "seeds": 3,
+  "reader": {
+   "arr": 47.1,
+   "ret": 77.4
+  },
+  "memory_alone": {
+   "arr": 52.3,
+   "ret": 15.2
+  },
+  "router_ceiling": {
+   "arr": 69.6,
+   "ret": 78.3
+  },
+  "actual_system": {
+   "arr": 57.7,
+   "ret": 75.2
+  },
+  "new_reader_only_correct": 17.3,
+  "new_memory_only_correct": 22.5
+ },
+ "Untargeted, 12, (i)+(ii)": {
+  "seeds": 3,
+  "reader": {
+   "arr": 47.1,
+   "ret": 77.4
+  },
+  "memory_alone": {
+   "arr": 42.7,
+   "ret": 27.8
+  },
+  "router_ceiling": {
+   "arr": 64.3,
+   "ret": 79.0
+  },
+  "actual_system": {
+   "arr": 52.7,
+   "ret": 76.9
+  },
+  "new_reader_only_correct": 21.6,
+  "new_memory_only_correct": 17.1
+ },
+ "Crossed: targeted initial, untargeted updates": {
+  "seeds": 3,
+  "reader": {
+   "arr": 47.1,
+   "ret": 77.4
+  },
+  "memory_alone": {
+   "arr": 12.3,
+   "ret": 57.7
+  },
+  "router_ceiling": {
+   "arr": 52.7,
+   "ret": 82.3
+  },
+  "actual_system": {
+   "arr": 28.7,
+   "ret": 78.2
+  },
+  "new_reader_only_correct": 40.3,
+  "new_memory_only_correct": 5.6
+ },
+ "Crossed: untargeted initial, targeted updates": {
+  "seeds": 3,
+  "reader": {
+   "arr": 47.1,
+   "ret": 77.4
+  },
+  "memory_alone": {
+   "arr": 71.9,
+   "ret": 19.9
+  },
+  "router_ceiling": {
+   "arr": 79.6,
+   "ret": 78.6
+  },
+  "actual_system": {
+   "arr": 76.0,
+   "ret": 69.6
+  },
+  "new_reader_only_correct": 7.7,
+  "new_memory_only_correct": 32.4
+ }
+}
