@@ -39,7 +39,7 @@ for pfx, col, mk, lab in SER:
         rm, rf, re_ = REP[pfx]
         ax.plot([6], [rep], marker=rm, ms=5, color=re_, mfc=rf, mec=re_, mew=1.2, ls="none", zorder=4,
                 label="one question repeated 6x" if pfx == "" else None)
-        ax.annotate(f"{rep:.1f}", (6, rep), xytext=(-7, 0), textcoords="offset points", fontsize=7.5, color=INK2, va="center", ha="right")
+        ax.annotate(f"{rep:.1f}", (6, rep), xytext=(-7, {"": 0, "m2b_": -4, "m4b_": 4}[pfx]), textcoords="offset points", fontsize=7.5, color=INK2, va="center", ha="right")
 ax.set_xticks(ks)
 ax.set_xlabel("questions asking for the tested attribute (of 6)", fontsize=8)
 ax.set_ylabel("held-out accuracy (%)")
