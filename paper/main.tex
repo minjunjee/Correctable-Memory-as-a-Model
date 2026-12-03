@@ -210,7 +210,7 @@ As $\alpha$ grows, hop accuracy on edited cases rises to 95.0\% at 0.7 (18.3\% a
 In multi-hop accuracy (edited, unedited), the best balance is near $\alpha=0.7$ (85.8\% and 79.2\%; Table~\ref{tab:mquake_more} adds 0.6 and 0.8), and no $\alpha$ reaches 90\% and 95\%, which training with replay achieves (97.4\% and 97.4\%).
 \paragraph{Why merging fails.} The task vector of the original memory, $\tau_0=\theta_0-\theta_{\mathrm{pre}}$, has an L2 norm of 94.2, against 43.7 for the change-only model's $\tau_E=\theta_E-\theta_{\mathrm{pre}}$; $\theta_0$ was trained on 374,418 examples on the original facts and $\theta_E$ on 98,376. The ratio is about 2 in every layer (1.92--2.10) and in the embeddings (2.19), so averaging lets the original memory dominate everywhere. The two vectors are nearly orthogonal inside the 24 layers (cosine 0.05--0.16) and aligned only in the shared embedding matrix (0.81), which yields an overall cosine of 0.69. Table~\ref{tab:merge_scale} increases the weight on $\theta_E$, either through $\alpha$ in linear merging or by scaling $\tau_E$ in task arithmetic, $\theta_{\mathrm{pre}}+\tau_0+c\,\tau_E$. A larger weight moves changed hops from the old value to the new one but destroys the unchanged facts, although the layer updates are nearly orthogonal in weight space; no weight keeps both. In linear merging the switch is abrupt: at $\alpha=0.5$ the memory still gives the old value on 87.4\% of changed hops and answers 97.4\% of unedited hops, and at $\alpha=0.7$ it gives the new value on 90.4\% but answers only 48.0\% of unedited hops (above $\alpha=0.8$, hop accuracy on edited cases also dips because edited chains contain unchanged hops).
 At matched norm ($c=2.155$) the memory gives the new value on 58.5\% of changed hops but answers only 19.1\% of unedited hops. Scaling $\tau_E$ only in the layers or only in the shared embedding matrix separates the two effects: the layers carry the new values (55.2\% of changed hops) and alone already drop unedited hops to 29.7\%, while the embeddings add no new values but alone drop unedited hops to 50.0\%. The interference is therefore not just a side effect of the shared embeddings: without constraining updates to the null space of prior representations \citep{fang2025alphaedit}, layer updates that are nearly orthogonal in parameter space still perturb the activations of unchanged facts.
-Matching the training instead of rescaling gives the same picture: trained on the changes for 24 epochs (393,504 examples, close to $\theta_0$'s 374,418), $\theta_E$ reaches a norm of 87.1, and linear merging at $\alpha=0.5$, task arithmetic and TIES then give the new value on 59.8--64.5\% of changed hops while answering only 70.1\%, 37.3\% and 56.3\% of unedited hops. The size difference explains why the old values win in MeMo-style merging, but not why no merge keeps both.
+Matching the training instead of rescaling gives the same picture: trained on the changes for 24 epochs (393,504 examples, close to $\theta_0$'s 374,418), $\theta_E$ reaches a norm of 87.1, and linear merging at $\alpha=0.5$, task arithmetic and TIES then give the new value on 59.8--64.5\% of changed hops while answering only 70.1\%, 37.3\% and 56.3\% of unedited hops. On its own, $\theta_E$ answers 84.4\% of hops in edited cases but only 5.9\% in unedited ones (84.2\% and 4.7\% after 24 epochs): it has learned the changes and almost nothing else, which is consistent with unedited hops falling as its weight grows. The size difference explains why the old values win in MeMo-style merging, but not why no merge keeps both.
 
 \begin{table}[t]
 \centering
@@ -406,7 +406,7 @@ Targeted questions are longer, so $k=6$ costs 13\% more FLOPs than $k=0$.
 \paragraph{Memory size and architecture.}
 Table~\ref{tab:sizes} repeats the experiment with Qwen3.5 memories of 2B and 4B parameters and with Qwen2.5-1.5B-Instruct, a standard Transformer of the family MeMo uses.
 Larger memories lift the curve, mostly at small $k$: from one paraphrase to six, the gain shrinks from 33.9 points (0.8B) to 24.0 (2B) and 17.8 (4B), and the gain of variety over repetition from 18.8 to 13.4 and 11.6.
-The standard Transformer behaves like a Qwen3.5 memory of similar size (29.2 and 14.8 points), and with no targeted question it answers 8.7\% like the 0.8B memory, so the effect is not specific to the hybrid architecture.
+The standard Transformer follows the 0.8B curve within 4 points at every $k$ (8.7\% with no targeted question, 48.1\% with one, 77.3\% with six) and gains 29.2 and 14.8 points, so the effect is not specific to the hybrid architecture.
 Every gain in the table has a 95\% paired bootstrap interval at least 10 points above zero (Appendix~\ref{app:more}).
 
 \begin{table}[t]
@@ -420,10 +420,10 @@ Memory & $k$=0 & 1 & 2 & 4 & 6 & Rep. & $\Delta_1$ & $\Delta_{\mathrm{R}}$ \\
 0.8B & 9.0 & 44.3 & 63.3 & 74.6 & 78.2 & 59.5 & 33.9 & 18.8 \\
 2B & 15.8 & 56.8 & 71.4 & 79.0 & 80.8 & 67.5 & 24.0 & 13.4 \\
 4B & 23.5 & 64.6 & 74.9 & 80.3 & 82.3 & 70.7 & 17.8 & 11.6 \\
-1.5B$^\ast$ & 8.7 & 48.1 & -- & -- & 77.3 & 62.5 & 29.2 & 14.8 \\
+1.5B$^\ast$ & 8.7 & 48.1 & 65.4 & 76.8 & 77.3 & 62.5 & 29.2 & 14.8 \\
 \bottomrule
 \end{tabular}
-\caption{Held-out accuracy by the number $k$ of distinct targeted paraphrases among six training questions per sentence (2,000 HoH-QA sentences, mean of two seeds). Rows are Qwen3.5 memories except $^\ast$Qwen2.5-1.5B-Instruct, a standard Transformer, run only at $k=0$, 1, 6 and Rep. (--: not run). Rep.: one targeted question repeated six times. $\Delta_1$: gain from $k=1$ to $k=6$; $\Delta_{\mathrm{R}}$: gain from Rep. to $k=6$ (points, computed before rounding).}
+\caption{Held-out accuracy by the number $k$ of distinct targeted paraphrases among six training questions per sentence (2,000 HoH-QA sentences, mean of two seeds). Rows are Qwen3.5 memories except $^\ast$Qwen2.5-1.5B-Instruct, a standard Transformer. Rep.: one targeted question repeated six times. $\Delta_1$: gain from $k=1$ to $k=6$; $\Delta_{\mathrm{R}}$: gain from Rep. to $k=6$ (points, computed before rounding).}
 \label{tab:sizes}
 \end{table}
 
