@@ -172,14 +172,15 @@
   "examples": 84000.0
  },
  "m4b_rep6": {
-  "seeds": 1,
-  "test_q_acc": 72.15,
+  "seeds": 2,
+  "test_q_acc": 70.72,
   "per_seed": [
-   72.15
+   72.15,
+   69.3
   ],
   "trained_untargeted_acc": null,
   "trained_targeted_acc": 99.65,
-  "flops": 8.461307878758181e+16,
+  "flops": 8.461307878758275e+16,
   "examples": 84000.0
  }
 }
