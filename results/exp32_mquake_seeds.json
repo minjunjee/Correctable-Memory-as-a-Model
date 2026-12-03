@@ -1,0 +1,125 @@
+{
+ "Replay": {
+  "seeds": 2,
+  "per_seed": [
+   {
+    "name": "ours",
+    "multihop_edited": 97.39999999999999,
+    "multihop_unedited": 97.41293532338308,
+    "hop_edited": 99.70821175489787,
+    "hop_unedited": 98.83666821777571,
+    "changed_new": 99.8489425981873,
+    "changed_old": 0.0
+   },
+   {
+    "name": "ours_s1",
+    "multihop_edited": 96.8,
+    "multihop_unedited": 97.61194029850746,
+    "hop_edited": 99.70821175489787,
+    "hop_unedited": 98.76686831084226,
+    "changed_new": 99.8489425981873,
+    "changed_old": 0.10070493454179255
+   }
+  ],
+  "mean": {
+   "multihop_edited": 97.1,
+   "multihop_unedited": 97.5,
+   "hop_edited": 99.7,
+   "hop_unedited": 98.8,
+   "changed_new": 99.8,
+   "changed_old": 0.1
+  },
+  "min": {
+   "multihop_edited": 96.8,
+   "multihop_unedited": 97.4,
+   "hop_edited": 99.7,
+   "hop_unedited": 98.8,
+   "changed_new": 99.8,
+   "changed_old": 0.0
+  },
+  "max": {
+   "multihop_edited": 97.4,
+   "multihop_unedited": 97.6,
+   "hop_edited": 99.7,
+   "hop_unedited": 98.8,
+   "changed_new": 99.8,
+   "changed_old": 0.1
+  }
+ },
+ "Linear 0.5": {
+  "seeds": 1,
+  "per_seed": [
+   {
+    "name": "merge_a0.5",
+    "multihop_edited": 5.3,
+    "multihop_unedited": 95.72139303482588,
+    "hop_edited": 24.426844518549395,
+    "hop_unedited": 97.44067007910657,
+    "changed_new": 8.962739174219537,
+    "changed_old": 87.36153071500503
+   }
+  ],
+  "mean": {
+   "multihop_edited": 5.3,
+   "multihop_unedited": 95.7,
+   "hop_edited": 24.4,
+   "hop_unedited": 97.4,
+   "changed_new": 9.0,
+   "changed_old": 87.4
+  },
+  "min": {
+   "multihop_edited": 5.3,
+   "multihop_unedited": 95.7,
+   "hop_edited": 24.4,
+   "hop_unedited": 97.4,
+   "changed_new": 9.0,
+   "changed_old": 87.4
+  },
+  "max": {
+   "multihop_edited": 5.3,
+   "multihop_unedited": 95.7,
+   "hop_edited": 24.4,
+   "hop_unedited": 97.4,
+   "changed_new": 9.0,
+   "changed_old": 87.4
+  }
+ },
+ "TIES": {
+  "seeds": 1,
+  "per_seed": [
+   {
+    "name": "merge_ties",
+    "multihop_edited": 3.6999999999999997,
+    "multihop_unedited": 96.76616915422885,
+    "hop_edited": 20.71696540225094,
+    "hop_unedited": 97.90600279199629,
+    "changed_new": 4.431017119838872,
+    "changed_old": 94.15911379657604
+   }
+  ],
+  "mean": {
+   "multihop_edited": 3.7,
+   "multihop_unedited": 96.8,
+   "hop_edited": 20.7,
+   "hop_unedited": 97.9,
+   "changed_new": 4.4,
+   "changed_old": 94.2
+  },
+  "min": {
+   "multihop_edited": 3.7,
+   "multihop_unedited": 96.8,
+   "hop_edited": 20.7,
+   "hop_unedited": 97.9,
+   "changed_new": 4.4,
+   "changed_old": 94.2
+  },
+  "max": {
+   "multihop_edited": 3.7,
+   "multihop_unedited": 96.8,
+   "hop_edited": 20.7,
+   "hop_unedited": 97.9,
+   "changed_new": 4.4,
+   "changed_old": 94.2
+  }
+ }
+}
