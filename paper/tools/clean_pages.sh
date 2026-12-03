@@ -10,5 +10,5 @@ n=$(gs -q -dNODISPLAY -dNOSAFER -c "($D/main.pdf) (r) file runpdfbegin pdfpageco
 lim=$(grep -o 'newlabel{sec:limitations}{{[^}]*}{[0-9]*}' $D/main.aux | grep -o '{[0-9]*}$' | tr -d '{}')
 rel=$(grep -o 'newlabel{sec:related}{{[^}]*}{[0-9]*}' $D/main.aux | grep -o '{[0-9]*}$' | tr -d '{}')
 end=$(grep -o 'newlabel{bodyend}{{[^}]*}{[0-9]*}' $D/main.aux | grep -o '{[0-9]*}$' | tr -d '{}')
-echo "전체 쪽수: $n, Related Work 시작: $rel쪽, 본문(결론) 끝: $end쪽 (8 이하여야 함), Limitations 시작: $lim쪽"
+echo "전체 쪽수: $n, Related Work 시작: $rel쪽, 본문(결론) 끝: $end쪽 (지금은 쪽수 제한 없는 확장판, ACL long판은 8 이하), Limitations 시작: $lim쪽"
 cp "$D/main.pdf" main_clean.pdf   # 메모를 끈 제출용 판
