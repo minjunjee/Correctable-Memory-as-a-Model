@@ -224,17 +224,17 @@ $\alpha=0.5$ & 24.4 & 97.4 & 9.0 & 87.4 \\
 $\alpha=0.7$ & 86.1 & 48.0 & 90.4 & 7.4 \\
 $\alpha=0.8$ & 88.3 & 21.3 & 99.7 & 0.2 \\
 $\alpha=0.9$ & 85.7 & 10.7 & 99.9 & 0.0 \\
-\multicolumn{5}{l}{\emph{Task arithmetic, $\theta_{\mathrm{pre}}+\tau_0+c\,\tau_E$}} \\
+\multicolumn{5}{l}{\emph{Task arithm., $\theta_{\mathrm{pre}}+\tau_0+c\,\tau_E$}} \\
 $c=1$ & 22.1 & 89.6 & 7.2 & 86.1 \\
 $c=1.25$ & 31.6 & 69.8 & 20.1 & 65.5 \\
 $c=1.5$ & 42.2 & 48.5 & 35.6 & 44.1 \\
 $c=1.75$ & 49.4 & 32.4 & 47.6 & 27.3 \\
-$c=2.155$ (matched norm) & 55.1 & 19.1 & 58.5 & 12.4 \\
+$c=2.155^\ast$ & 55.1 & 19.1 & 58.5 & 12.4 \\
 $c=3$ & 49.8 & 9.8 & 55.7 & 4.9 \\
 $c=4$ & 29.6 & 8.3 & 32.4 & 3.6 \\
 \bottomrule
 \end{tabular}
-\caption{Merging the original memory $\theta_0$ with the change-only model $\theta_E$ at increasing weight on $\theta_E$ (MQuAKE-Remastered, the memory answering gold sub-questions directly, one seed). Hop accuracy over all hops of edited and unedited cases. Changed hops: \% of the 1,986 changed sub-questions answered with the new or the old value.}
+\caption{Merging the original memory $\theta_0$ with the change-only model $\theta_E$ at increasing weight on $\theta_E$ (MQuAKE-Remastered, the memory answering gold sub-questions directly, one seed). Hop accuracy over all hops of edited and unedited cases. Changed hops: \% of the 1,986 changed sub-questions answered with the new or the old value. $^\ast$Norm of $c\,\tau_E$ matched to $\tau_0$.}
 \label{tab:merge_scale}
 \end{table}
 
@@ -406,18 +406,18 @@ Every gain in the table has a 95\% paired bootstrap interval at least 10 points 
 \begin{table}[t]
 \centering
 \small
-\setlength{\tabcolsep}{2.4pt}
+\setlength{\tabcolsep}{2.8pt}
 \begin{tabular}{lrrrrrrrr}
 \toprule
-Memory & $k$=0 & 1 & 2 & 4 & 6 & Rep. & 1$\to$6 & Rep.$\to$6 \\
+Memory & $k$=0 & 1 & 2 & 4 & 6 & Rep. & $\Delta_1$ & $\Delta_{\mathrm{R}}$ \\
 \midrule
-Qwen3.5-0.8B & 9.0 & 44.3 & 63.3 & 74.6 & 78.2 & 59.5 & 33.9 & 18.8 \\
-Qwen3.5-2B & 15.8 & 56.8 & 71.4 & 79.0 & 80.8 & 67.5 & 24.0 & 13.4 \\
-Qwen3.5-4B & 23.5 & 64.6 & 74.9 & 80.3 & 82.3 & 70.7 & 17.8 & 11.6 \\
-Qwen2.5-1.5B & 8.7 & 48.1 & -- & -- & 77.3 & 62.5 & 29.2 & 14.8 \\
+0.8B & 9.0 & 44.3 & 63.3 & 74.6 & 78.2 & 59.5 & 33.9 & 18.8 \\
+2B & 15.8 & 56.8 & 71.4 & 79.0 & 80.8 & 67.5 & 24.0 & 13.4 \\
+4B & 23.5 & 64.6 & 74.9 & 80.3 & 82.3 & 70.7 & 17.8 & 11.6 \\
+1.5B$^\ast$ & 8.7 & 48.1 & -- & -- & 77.3 & 62.5 & 29.2 & 14.8 \\
 \bottomrule
 \end{tabular}
-\caption{Held-out accuracy by the number $k$ of distinct targeted paraphrases among six training questions per sentence (2,000 HoH-QA sentences, mean of two seeds). Rep.: one targeted question repeated six times. The last two columns are gains in points, computed before rounding.}
+\caption{Held-out accuracy by the number $k$ of distinct targeted paraphrases among six training questions per sentence (2,000 HoH-QA sentences, mean of two seeds). Rows are Qwen3.5 memories except $^\ast$Qwen2.5-1.5B-Instruct, a standard Transformer. Rep.: one targeted question repeated six times. $\Delta_1$: gain from $k=1$ to $k=6$; $\Delta_{\mathrm{R}}$: gain from Rep. to $k=6$ (points, computed before rounding).}
 \label{tab:sizes}
 \end{table}
 
