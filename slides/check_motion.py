@@ -10,7 +10,7 @@ bad = 0
 with sync_playwright() as p:
     b = p.chromium.launch(args=["--no-sandbox", "--force-device-scale-factor=1"])
     pg = b.new_page(viewport={"width": 1920, "height": 1080})
-    pg.goto("file://" + os.path.join(HERE, "index.html"))
+    pg.goto("file://" + os.path.join(HERE, os.environ.get("DECK_HTML", "index.html")))
     pg.wait_for_timeout(500)
     pg.add_style_tag(content="#ctl{display:none!important}")
     n = pg.evaluate("window.__deck.count")
