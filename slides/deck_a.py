@@ -14,7 +14,7 @@ def plane1():
 
 
 # ---------------------------------------------------------------- 1 title
-def _mini(last="acc"):
+def _mini(last="acc", note=None):
     """The running sentence, small: five facts, four training questions, none on the fifth."""
     o, x = [], 0
     for i, f in enumerate(FACTS):
@@ -22,6 +22,8 @@ def _mini(last="acc"):
         o.append(s)
         if i < 4:
             o.append(qchip(x + w / 2 - 20, 74, s=40, label=str(i + 1), extra=f' style="transition-delay:{0.5 + 0.35 * i:.2f}s"'))
+        elif note:
+            o.append(T(x + w / 2, 102, note, 22, "a b", anchor="middle"))
         x += w + 10
     return "".join(o), x
 

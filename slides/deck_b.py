@@ -216,7 +216,7 @@ S("cav", "Limitations", '''
 ''')
 
 # ---------------------------------------------------------------- 18 back to question 1
-_bm, _bmw = _mini()
+_bm, _bmw = _mini(note="never asked")
 S("back", "Back to question 1", f'''
 <div class="q wide"><p class="qn">Question 1, again</p>
 <p class="qt">How do you change one fact a language model has memorized, and nothing else?</p>

@@ -24,7 +24,7 @@ S("b_merge", "Backup: why merging fails", '''
 S("b_arch", "Backup: a standard Transformer", '''
 <table class="bt"><thead><tr><th>Result</th><th>Qwen3.5-0.8B<span class="thsub">hybrid</span></th><th>Qwen2.5-1.5B<span class="thsub">standard Transformer</span></th></tr></thead><tbody>''' +
   _row(1, "Merging at equal weights", "MQuAKE, questions whose answer changed", [("5.3", ""), ("6.9", "")]) +
-  _row(2, "Outdated memory reading the new fact", "MQuAKE, questions whose answer changed", [("58.0", ""), ("33.5", "")]) +
+  _row(2, "Old memory reading the new fact", "MQuAKE, questions whose answer changed", [("58.0", ""), ("33.5", "")]) +
   _row(3, "Training with replay", "MQuAKE, questions whose answer changed", [("97.4", ""), ("96.8", "")]) +
   _row(4, "Reader and memory, targeted questions", "HoH-QA, new value, update seed 0", [("73.1", ""), ("71.0", "")]) +
   _row(5, "Reader and memory, untargeted questions", "HoH-QA, new value, update seed 0", [("46.8", ""), ("42.9", "")]) +
