@@ -250,7 +250,7 @@ S("cav", "Limitations", '''
 # ---------------------------------------------------------------- 19 back to question 1
 S("back", "Back to question 1", '''
 <div class="q wide"><p class="qn">Question 1, again</p>
-<p class="qt">How do you change one fact a language model has memorized, and nothing else?</p>
+<p class="qt">How do you change <b>one fact</b> a language model has memorized, <b>and nothing else</b>?</p>
 <p class="q2 a1 rise" data-step="1"><span class="lb">One fact per sentence</span>Retrain, with replay.</p>
 <p class="q2 a2 rise" data-step="2"><span class="lb">Several facts per sentence</span>Only what was asked can be fixed, or found.</p>
 <p class="q3 rise" data-step="3">A memory model knows<br>only what it was asked.</p>
@@ -259,6 +259,8 @@ S("back", "Back to question 1", '''
 .sl-back .qn{margin-bottom:22px}
 .sl-back .qt{font-size:92px;line-height:1.1;transition:font-size .5s ease,color .5s ease}
 .sl-back.ge1 .qt{font-size:38px;color:var(--mute);font-weight:500}
+.sl-back .qt b{color:var(--acc-ink);font-weight:inherit;transition:color .5s ease}
+.sl-back.ge1 .qt b{color:inherit}
 .sl-back .q2{margin-top:34px;font-size:70px;line-height:1.14;font-weight:600;color:var(--ink);text-wrap:initial;white-space:nowrap;transition:font-size .5s ease,opacity .5s ease}
 .sl-back .a1{font-size:130px;letter-spacing:-.02em}
 .sl-back.ge2 .a1{font-size:70px;letter-spacing:0}
