@@ -159,11 +159,11 @@ Outdated ($\theta_0$), reading, follow notes & 53.1 & 98.2 & 71.3 & 98.3 & 0 & 0
 \midrule
 \multicolumn{7}{l}{Merging with a model trained on the changes alone (MeMo-style)} \\
 \quad linear $\alpha=0.25$ & 2.4 & 97.8 & 18.1 & 99.0 & 26.3\% & 98,376 \\
-\quad linear $\alpha=0.5$ & 5.3 & 95.7 & 24.4 & 97.4 & 26.3\% & 98,376 \\
+\quad linear $\alpha=0.5$$^\ast$ & 5.3 & 95.7 & 24.4 & 97.4 & 26.3\% & 98,376 \\
 \quad linear $\alpha=0.7$ & 72.5 & 37.0 & 86.1 & 48.0 & 26.3\% & 98,376 \\
 \quad linear $\alpha=0.8$ & 73.3 & 18.6 & 88.3 & 21.3 & 26.3\% & 98,376 \\
 \quad task arithmetic & 5.0 & 88.5 & 22.1 & 89.6 & 26.3\% & 98,376 \\
-\quad TIES & 3.7 & 96.8 & 20.7 & 97.9 & 26.3\% & 98,376 \\
+\quad TIES$^\ast$ & 3.7 & 96.8 & 20.7 & 97.9 & 26.3\% & 98,376 \\
 \quad DARE & 7.3 & 39.2 & 16.7 & 35.0 & 26.3\% & 98,376 \\
 \midrule
 \multicolumn{7}{l}{Fine-tuning a copy of $\theta_0$ on the changes, then interpolating} \\
@@ -174,11 +174,11 @@ Outdated ($\theta_0$), reading, follow notes & 53.1 & 98.2 & 71.3 & 98.3 & 0 & 0
 \quad $\alpha=1$ (changes only)$^\dagger$ & 78.0 & 36.0 & 90.8 & 54.3 & 17.5\% & 65,584 \\
 \midrule
 Continued training, matched & 96.9 & 97.3 & 99.7 & 98.5 & 28.5\% & 131,168 \\
-Training with replay$^\dagger$ & 97.4 & 97.4 & 99.7 & 98.8 & 28.5\% & 131,168 \\
+Training with replay$^\ast$ & 97.4 & 97.4 & 99.7 & 98.8 & 28.5\% & 131,168 \\
 Retraining from scratch & 96.8 & 98.0 & 99.8 & 99.2 & 100\% & 374,922 \\
 \bottomrule
 \end{tabular}
-\caption{Updating a memory after 1,358 of its 5,186 facts change (MQuAKE-Remastered, 1,000-edit split). Multi-hop accuracy: Claude Haiku 5.5 answers 1,000 edited and 2,010 unedited cases by querying the memory one hop at a time. Hop accuracy: the memory answers each gold sub-question directly. Reading: the memory reads the five BM25-retrieved sentences of the currently valid facts. Training cost is relative to retraining from scratch (memorizing $\theta_0$ on the original facts took 374,418 examples); training on the changes takes six epochs for merging, as in memorization, and four for the other updates. One seed; rows marked $\dagger$ also have a second seed (training with replay: 96.8 / 97.6; fine-tuning on the changes: 78.8 / 40.0).}
+\caption{Updating a memory after 1,358 of its 5,186 facts change (MQuAKE-Remastered, 1,000-edit split). Multi-hop accuracy: Claude Haiku 5.5 answers 1,000 edited and 2,010 unedited cases by querying the memory one hop at a time. Hop accuracy: the memory answers each gold sub-question directly. Reading: the memory reads the five BM25-retrieved sentences of the currently valid facts. Training cost is relative to retraining from scratch (memorizing $\theta_0$ on the original facts took 374,418 examples); training on the changes takes six epochs for merging, as in memorization, and four for the other updates. One seed shown; rows marked $^\ast$ were repeated with two more update seeds, giving multi-hop edited / unedited ranges of 96.7--97.4 / 97.4--97.9 (replay), 5.3 / 95.7--96.2 (linear $\alpha=0.5$) and 3.2--3.7 / 96.4--96.8 (TIES); $\dagger$: second seed 78.8 / 40.0.}
 \label{tab:mquake}
 \end{table*}
 
@@ -243,7 +243,7 @@ With Qwen2.5-1.5B-Instruct, persistence is stronger: edited accuracy falls from 
 \subsection{Replay}
 \note{문단 1: 다시 학습. seed 1. 같은 예산에서 고르게 다시 학습과 같지만, 예산이 작거나 나눠 들어오면 바뀐 것을 골라 학습하는 쪽이 낫다(v1.5, v1.6, 부록 F).}
 Fine-tuning on changes alone learns them (78.0\% edited) but forgets unchanged facts (36.0\% unedited).
-Mixing changes with replayed unchanged-fact questions \citep{rolnick2019replay} restores 97.4\% on both (second seed: 96.8\% / 97.6\%) vs.\ 96.8\% / 98.0\% from scratch at 28.5\% of the FLOPs.
+Mixing changes with replayed unchanged-fact questions \citep{rolnick2019replay} restores 97.4\% on both (96.7--97.4\% / 97.4--97.9\% over three seeds) vs.\ 96.8\% / 98.0\% from scratch at 28.5\% of the FLOPs.
 Uniform continued training on all current facts matches this at 28.5\% FLOPs (96.9\% / 97.3\%; $\Delta=+0.5$, $[-0.5, +1.5]$), whereas singling out changes wins at 5.8\% FLOPs (93.2\% vs.\ 65.9\%) and across ten sequential batches (93.4\% vs.\ 86.2\%; Appendix~\ref{app:more}).
 Unlike Mix-Review \citep{he2021mixreview}, which mixes pretraining data and struggled on updates in CKL \citep{jang2022ckl}, we replay unchanged memorized facts. On Qwen2.5-1.5B-Instruct, replay reaches 96.8\% while default merges stay at 5.2--10.7\% (Table~\ref{tab:q25}).
 Because every MQuAKE sentence states one fact, generated questions always target the tested value; \S\ref{sec:hoh} turns to multi-fact Wikipedia sentences.
@@ -430,7 +430,6 @@ Targeted, 6 (oracle) & 6.0 & 100 & 6.0 & 78.2 & 1.00 \\
 \paragraph{Knowing the question.}
 Even with oracle questions, a 0.8B memory query (2\% of reader FLOPs) lifted new-value accuracy to 72.7\%, still below date filtering (76.6\%).
 On Table~\ref{tab:sources}, per-sentence attribute names closed two thirds of the untargeted-to-oracle gap (in the full system, three quarters of it in new values but under half in retention), but 50 common attributes closed under a fifth.
-Other query-trained parametric memories \citep{memo,eyuboglu2025cartridges,su2025parametricrag} may share this sensitivity; we tested only fine-tuned LMs.
 
 \paragraph{When to use such a memory.}
 If documents are edited in place and dated, filter the store by date: it beat every memory we trained, and on the filtered store only the oracle-targeted memory still added new values (80.7\% vs.\ 77.9\% with dated notes), while an attribute-name memory lowered them (74.9\%). If the fields users ask about are fixed and known, a timestamped structured store holds them directly. A question-trained memory fits undated free-text stores with known attribute types: train it on several distinct paraphrases per expected attribute (\S\ref{sec:why}), update it on each new document, and use its answer only when the retrieved notes contain it (\S\ref{sec:hoh}); with attribute names known, this raised new-value accuracy by 19.0 points at a cost of 3.7 retention points. For open-ended questions about multi-fact documents, our memories were unreliable.
@@ -440,7 +439,7 @@ Because HoH edits sentences in place, near-duplicate date filtering beat every m
 
 \section{Related Work}\label{sec:related}
 \paragraph{Parametric knowledge.}
-MeMo fine-tunes a small LM on generated QA and merges disjoint collections without editing memorized facts \citep{memo}; dropping its test-evidence document grouping cuts MuSiQue accuracy from 42.90\% to 24.17\% (1.5B, while also removing most QA pairs).
+MeMo fine-tunes a small LM on generated QA and merges disjoint collections without editing memorized facts \citep{memo}; without grouping questions by test-evidence document, its MuSiQue accuracy falls from 42.9\% to 24.2\%.
 Related work stores corpus knowledge in modular LMs \citep{wikidyk2026}, per-document LoRAs \citep{su2025parametricrag}, synthetic-study KV caches \citep{eyuboglu2025cartridges}, gradient-free memory tokens \citep{wang2024memoryllm}, or self-edits \citep{zweiger2025seal}; we test when stored facts change.
 
 \paragraph{Editing and merging.}
@@ -459,10 +458,10 @@ Across 0.8B--7B models, reliable extraction requires multiple varied questions p
 \section*{Limitations}\label{sec:limitations}
 \note{기억 0.8B(일부 2B), 질문 생성기 하나(9B), 무대 둘, HoH 시험 질문도 생성기가 만든 것이라 실제 사용자 질문과 다를 수 있음, 연쇄 추론이 필요한 실제 변경(KUP, RippleEdits) 미측정, 실험 13 ~ 16에서 무대를 옮긴 경위.}
 Our memories are 0.8B models (2B, 4B and a 7B Transformer in \S\ref{sec:why}, 2B in one exploratory run), and Qwen3.5-9B writes the training questions (Claude Haiku 5.5, sampled rather than greedy, gave the same accuracy in one control); the gain from one paraphrase to six shrinks with memory size (33.9, 24.0 and 17.8 points for 0.8B, 2B and 4B Qwen3.5 memories; 29.2 and 17.6 for 1.5B and 7B Qwen2.5 Transformers), as does the gain from variety over repetition (18.8, 13.4 and 11.6; 14.8 and 9.4), but 4B and 7B gain about the same (17.8 and 17.6), so whether much larger memories need fewer questions is untested; the main experiments use Qwen3.5-0.8B, a hybrid of gated delta rule and full attention layers; Sections~\ref{sec:mquake} and~\ref{sec:why} also test standard Transformers (Qwen2.5-1.5B-Instruct, one seed in \S\ref{sec:mquake}, and Qwen2.5-7B-Instruct in \S\ref{sec:why}), whereas \S\ref{sec:hoh} does not.
-We use two testbeds; Wikipedia changes whose consequences require multi-step inference are not covered. We do not apply locate-and-edit methods \citep{rome,memit,fang2025alphaedit} to the memory: they edit subject--relation triples rather than the question--answer pairs a MeMo memory is trained on, and MQuAKE showed that their edits rarely propagate to multi-hop questions \citep{mquake}.
+Other query-trained parametric memories \citep{memo,eyuboglu2025cartridges,su2025parametricrag} may share this sensitivity; we tested only fine-tuned LMs. We use two testbeds; Wikipedia changes whose consequences require multi-step inference are not covered. We do not apply locate-and-edit methods \citep{rome,memit,fang2025alphaedit} to the memory: they edit subject--relation triples rather than the question--answer pairs a MeMo memory is trained on, and MQuAKE showed that their edits rarely propagate to multi-hop questions \citep{mquake}.
 HoH-QA's test questions are themselves generated about the changed attribute, so ``the attribute that will be asked'' is defined by that generator; real users may ask about other facts.
 Targeted questions use the test answer and are an oracle; we use them to bound what a memory can contribute and, in \S\ref{sec:why}, as the varied quantity, and the attribute names of \S\ref{sec:why} were extracted from each sentence's test question, which is also a per-sentence oracle.
-Several numbers come from one seed (Tables~\ref{tab:mquake}, \ref{tab:merge_scale}, \ref{tab:mquake_more} and~\ref{tab:q25}) or two (Figure~\ref{fig:targets}, Tables~\ref{tab:sizes} and~\ref{tab:sources}); HoH-QA results use three seeds of the update and, for the replications, a second initial memory and a disjoint sample of changes; the questioner in MQuAKE sometimes uses its own knowledge (\S\ref{sec:mquake}).
+Several numbers come from one seed (Tables~\ref{tab:mquake} except its three-seed rows, \ref{tab:merge_scale}, \ref{tab:mquake_more} and~\ref{tab:q25}) or two (Figure~\ref{fig:targets}, Tables~\ref{tab:sizes} and~\ref{tab:sources}); HoH-QA results use three seeds of the update and, for the replications, a second initial memory and a disjoint sample of changes; the questioner in MQuAKE sometimes uses its own knowledge (\S\ref{sec:mquake}).
 Before HoH-QA we tried three testbeds and dropped them for data problems (Appendix~\ref{app:dropped}). The question sets of Table~\ref{tab:sources} were compared with the memory alone on 2,000 sentences; of them, only attribute-name questions were also run in the full HoH-QA system (Table~\ref{tab:untargeted}).
 
 
