@@ -200,11 +200,13 @@ class Plane:
         L = math.hypot(bx - ax, by - ay)
         ux, uy = (bx - ax) / L, (by - ay) / L
         sx, sy, ex, ey = ax + ux * gap, ay + uy * gap, bx - ux * (gap + 26), by - uy * (gap + 26)
+        # the shaft stops inside the head, so its round end does not show past the tip
+        tx, ty = ex - ux * 20, ey - uy * 20
         if dash:
-            o = f'<path d="M{sx:.1f},{sy:.1f} L{ex:.1f},{ey:.1f}" class="{cls} f-none dash" stroke-width="{w}"{st(step, until)}/>'
+            o = f'<path d="M{sx:.1f},{sy:.1f} L{tx:.1f},{ty:.1f}" class="{cls} f-none dash" stroke-width="{w}"{st(step, until)}/>'
         else:
-            o = f'<path d="M{sx:.1f},{sy:.1f} L{ex:.1f},{ey:.1f}" class="{cls} f-none draw" stroke-width="{w}" stroke-linecap="round" pathLength="1"{st(step, until)}/>'
-        o += (f'<path d="M{ex:.1f},{ey:.1f} L{ex + ux * 2:.1f},{ey + uy * 2:.1f}" class="{cls} f-none late" stroke-width="{w}" '
+            o = f'<path d="M{sx:.1f},{sy:.1f} L{tx:.1f},{ty:.1f}" class="{cls} f-none draw" stroke-width="{w}" stroke-linecap="round" pathLength="1"{st(step, until)}/>'
+        o += (f'<path d="M{ex:.1f},{ey:.1f} L{ex + ux * 2:.1f},{ey + uy * 2:.1f}" class="{cls} f-none late" stroke-width="{w}" stroke-opacity="0" '
               f'marker-end="url(#{head})"{st(step, until)}/>')
         return o
 
