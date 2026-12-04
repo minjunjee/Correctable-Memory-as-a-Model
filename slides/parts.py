@@ -134,6 +134,15 @@ class Plane:
             o += T(x1 - 66, yt + 76, "better", 22, "m", anchor="end")
         return o + '</g>'
 
+    def corner(self, pos, lines, step=None, until=None, size=24):
+        """Plain words in a corner of the map, so the corners can be read without the axis titles. pos: tr or br."""
+        x1, yt = self.x0 + self.w, self.yb - self.h
+        o = ""
+        for i, ln in enumerate(lines):
+            y = (yt + 52 + i * 30) if pos == "tr" else (self.yb - 22 - (len(lines) - 1 - i) * 30)
+            o += T(x1 - 16, y, ln, size, "g", anchor="end", step=step, until=until)
+        return o
+
     def inset(self, x, y, s=96, caption=("this window inside", "the full 0 to 100 square"), step=None):
         """A small 0..100 square with the plotted window marked, so a zoomed plot is read as zoomed."""
         k = s / 100

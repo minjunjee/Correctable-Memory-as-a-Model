@@ -43,9 +43,10 @@ def _multi():
     for i, q in enumerate(TGQ2):
         o += T(1000, 336 + i * 44, q, 25, "a", step=3)
     o += T(1000, 336 + 2 * 44, "and three more about the club", 25, "a", step=3)
-    o += T(1000, 520, "Knowing the test's answer in advance is an oracle.", 26, "g", step=3)
-    o += T(1000, 610, "Below, the tested attribute is the fact", 26, "g", step=3)
-    o += T(1000, 646, "the test asks for. Here: the club.", 26, "g", step=3)
+    o += T(1000, 520, "Nobody knows the test's answer in advance.", 26, "g", step=3)
+    o += T(1000, 556, "Targeted questions only show the best case.", 26, "g", step=3)
+    o += T(1000, 628, "The tested fact: the one the test asks about.", 26, "g", step=3)
+    o += T(1000, 664, "Here, the club.", 26, "g", step=3)
     return svg(o, 690, "The sentence about Luka Dumančić states five facts; the generated questions ask about four of them and the test asks about the fifth")
 
 
@@ -68,11 +69,11 @@ def _k():
     for v in (0, 25, 50, 75, 100):
         o += f'<path d="M{x0},{py(v):.1f} H{x1}" class="{"s-g" if v == 0 else "s-line"} f-none" stroke-width="{2.2 if v == 0 else 1.3}"/>'
         o += T(x0 - 16, py(v) + 8, str(v), 22, "m", anchor="end")
-    o += T(x0 - 56, py(100) - 28, "new question about the tested attribute: % right", 25, "g")
+    o += T(x0 - 56, py(100) - 28, "a new question about the tested fact: % right", 25, "g")
     for k in ks:
         o += f'<path d="M{px(k):.1f},{y0} V{y0 + 10}" class="s-g f-none" stroke-width="2.2"/>'
         o += T(px(k), y0 + 44, str(k), 26, "b", anchor="middle")
-    o += T(x1, y0 + 88, "k: of the six training questions, how many ask for the tested attribute", 25, "g", anchor="end")
+    o += T(x1, y0 + 88, "k: of the six training questions, how many ask about the tested fact", 25, "g", anchor="end")
     # other sizes, drawn first so the main curve stays on top
     slots = {"7B": 96, "4B": 130, "2B": 164, "0.8B": 198, "1.5B": 232}
     names = {"7B": "7B, standard Transformer", "4B": "4B", "2B": "2B", "0.8B": "0.8B", "1.5B": "1.5B, standard Transformer"}
@@ -97,17 +98,20 @@ def _k():
     o += f'<circle cx="{px(6):.1f}" cy="{py(59.5):.1f}" r="11" class="rep" data-step="2"/>'
     o += T(px(6) - 26, py(59.5) + 9, "the same question six times: 59.5", 26, "b", anchor="end", step=2)
     tx = 1170
-    for i, s in enumerate(("2,000 sentences", "each trained on its text and six questions", "k of the six ask for the tested attribute", "the test is a new question about it")):
-        o += T(tx, 336 + i * 44, s, 27, "b" if i == 2 else "g")
+    for j in range(6):
+        o += qchip(tx + j * 52, 280, s=42, cls="acc" if j < 2 else "")
+    o += T(tx + 6 * 52 + 14, 310, "k = 2", 26, "g")
+    for i, s in enumerate(("each sentence: its text and six questions", "k of the six ask about the tested fact", "the test is a new question about it")):
+        o += T(tx, 380 + i * 44, s, 27, "b" if i == 1 else "g")
     o += T(tx, 566, "Its own training questions:", 28, "g", step=4)
     o += T(tx, 606, "95.7 to 99.7% right in every condition.", 28, "b", step=4)
     o += T(tx, 668, "The fact is stored. Retrieving it", 32, "b", step=4)
     o += T(tx, 710, "with a new wording is what fails.", 32, "b", step=4)
-    return svg(o, 740, "Accuracy on a new question rises from 9.0 to 78.2 percent as the number of distinct training questions about the tested attribute goes from zero to six")
+    return svg(o, 740, "Accuracy on a new question rises from 9.0 to 78.2 percent as the number of distinct training questions about the tested fact goes from zero to six")
 
 
-S("k", "Questions per tested attribute", _k(), steps=4, cite=CP,
-  fn="Fig. 1 and Table 6, two seeds. 0.8B, 2B, 4B: Qwen3.5 (hybrid). 1.5B, 7B: Qwen2.5 (standard Transformer). The test question is HoH's own question about the sentence.", css='''
+S("k", "Questions per tested fact", _k(), steps=4, cite=CP,
+  fn="Fig. 1 and Table 6: 2,000 sentences, two seeds. 0.8B, 2B, 4B: Qwen3.5 (hybrid). 1.5B, 7B: Qwen2.5 (standard Transformer). Test questions come from the HoH benchmark.", css='''
 .pt[data-step]{transition:opacity .3s ease}
 .rep{fill:var(--paper);stroke:var(--acc);stroke-width:4.5}
 ''')
@@ -166,7 +170,7 @@ def _res():
     o += p.move(RD, UN, cls="s-g", head="ah", step=2, dash=True)
     for xv, yv in REMEDIES:
         o += p.point(xv, yv, cls="gray", step=3, r=9)
-    o += T(p.px(52.7) - 26, p.py(75.2) + 62, "four remedies without the oracle", 24, "g", step=3)
+    o += T(p.px(52.7) - 26, p.py(75.2) + 62, "four remedies that never see the test", 24, "g", step=3)
     o += T(p.px(52.7) - 26, p.py(75.2) + 88, "new value: 52.7 to 57.7", 21, "m num", step=3)
     o += p.point(*RD, "reader alone", cls="f-ink", dx=0, dy=-50, anchor="middle")
     o += p.point(*TG, "+ memory, targeted questions", cls="f-acc", step=1, dx=14, dy=-50, anchor="end", lcls="a b")
@@ -291,19 +295,19 @@ S("b_ceil", "Backup: combining the two answers", _ceil(), steps=3, cite=CP,
 def _gen():
     ln = Line(40, 1660, 320, lo=40, hi=85)
     o = T(0, 36, "Memory alone, on 2,000 sentences. What the question generator is given:", 26, "g")
-    o += ln.axis([40, 50, 60, 70, 80], label="new question about the tested attribute: % right")
+    o += ln.axis([40, 50, 60, 70, 80], label="a new question about the tested fact: % right")
     o += ln.mark(46.8, "only the sentence", detail="six untargeted questions")
-    o += ln.mark(78.2, "the test's answer", detail="the oracle: six targeted questions", cls="hollow acc", vcls="a")
-    o += ln.mark(52.4, "a list of the 50 most-asked attributes", detail="built from questions about other sentences", up=False, step=1)
+    o += ln.mark(78.2, "the test's answer", detail="six targeted questions", cls="hollow acc", vcls="a")
+    o += ln.mark(52.4, "a list of the 50 things asked most", detail="built from questions about other sentences", up=False, step=1)
     o += ln.mark(63.7, "every fact, four wordings each", detail="18.8 questions per sentence", step=2)
-    o += ln.mark(67.8, "the name of the tested attribute", detail="for example “current football club”", up=False, cls="hollow acc", vcls="a", step=3)
-    o += claim(["Six questions written with the oracle against six written without: 31 points apart."], y=610, size=34, step=0, until=1)
-    o += claim(["A list of the attributes people ask about most adds 5.6 points."], y=610, size=34, step=1, until=2)
+    o += ln.mark(67.8, "what kind of fact will be asked", detail="for example “current football club”", up=False, cls="hollow acc", vcls="a", step=3)
+    o += claim(["Six questions written from the test's answer against six written without it: 31 points apart."], y=610, size=34, step=0, until=1)
+    o += claim(["A list of the things people ask about most adds 5.6 points."], y=610, size=34, step=1, until=2)
     o += claim(["Asking about every fact reaches 63.7, with three times the questions."], y=610, size=34, step=2, until=3)
-    o += claim(["Naming the tested attribute is still an oracle, a weaker one."],
+    o += claim(["Being told what will be asked is still inside information, only weaker."],
                ["With the reader it gives the new value for 66.1% of changed facts, against 47.1% for the reader alone."], y=610, size=34, step=3)
-    return svg(o, 700, "On a number line of held-out accuracy: only the sentence 46.8, attribute list 52.4, every fact 63.7, attribute name 67.8, the test's answer 78.2")
+    return svg(o, 700, "On a number line of held-out accuracy: only the sentence 46.8, list of common questions 52.4, every fact 63.7, kind of fact 67.8, the test's answer 78.2")
 
 
 S("b_gen", "Backup: what the question generator knows", _gen(), steps=3, cite=CP,
-  fn="Tables 4 and 7. Filled: the generator sees nothing of the test. Hollow: it is told what the test asks about. Same 2,000 sentences and held-out questions as in the k experiment.")
+  fn="Tables 4 and 7 (attribute list, per-fact, attribute name, oracle). Filled: the generator sees nothing of the test. Hollow: it is told something about it. Same 2,000 sentences as the k experiment.")

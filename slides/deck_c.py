@@ -29,7 +29,7 @@ S("b_arch", "Backup: a standard Transformer", '''
   _row(4, "Reader and memory, targeted questions", "HoH-QA, new value, update seed 0", [("73.1", ""), ("71.0", "")]) +
   _row(5, "Reader and memory, untargeted questions", "HoH-QA, new value, update seed 0", [("46.8", ""), ("42.9", "")]) +
   _row(6, "Targeted initial memory, untargeted updates", "HoH-QA, new value, update seed 0", [("27.9", ""), ("27.8", "")]) +
-  _row(7, "One question to six per tested attribute", "new question about the tested attribute, 2,000 sentences", [("44.3 to 78.2", ""), ("48.1 to 77.3", "")], cls="last") +
+  _row(7, "One question to six per tested fact", "a new question about the tested fact, 2,000 sentences", [("44.3 to 78.2", ""), ("48.1 to 77.3", "")], cls="last") +
   '''</tbody></table>''', cite=CP, fn="Tables 1, 6, 10 and 11 of the paper. The 7B standard Transformer goes from 65.1 to 82.8 in the last row.", css='''
 .sl-b_arch table.bt{font-size:30px}
 .sl-b_arch table.bt td{padding:12px 26px}
@@ -62,10 +62,10 @@ def _leak():
     for v in (0, 25, 50, 75, 100):
         o += f'<path d="M{x0},{py(v):.1f} H{x1}" class="{"s-g" if v == 0 else "s-line"} f-none" stroke-width="{2.2 if v == 0 else 1.3}"/>'
         o += T(x0 - 16, py(v) + 8, str(v), 22, "m", anchor="end")
-    o += T(x0 - 56, py(100) - 28, "new question about the tested attribute: % right", 25, "g")
+    o += T(x0 - 56, py(100) - 28, "a new question about the tested fact: % right", 25, "g")
     for k in (1, 2, 4, 6):
         o += f'<path d="M{px(k):.1f},{y0} V{y0 + 10}" class="s-g f-none" stroke-width="2.2"/>' + T(px(k), y0 + 44, str(k), 26, "b", anchor="middle")
-    o += T(x1, y0 + 88, "k: of the six training questions, how many ask for the tested attribute", 25, "g", anchor="end")
+    o += T(x1, y0 + 88, "k: of the six training questions, how many ask about the tested fact", 25, "g", anchor="end")
     ks = [1, 2, 4, 6]
     allv, low = [44.3, 63.3, 74.6, 78.2], [25.0, 38.9, 49.9, 54.5]
     for vs, cls, w in ((allv, "s-m", 3), (low, "s-acc", 5)):
@@ -92,7 +92,7 @@ S("b_leak", "Backup: is it word overlap?", _leak(), cite=CP,
 # ---------------------------------------------------------------- checks
 S("b_checks", "Backup: checks", '''
 <ol class="nl">
-<li><b>What the evidence check lets through.</b><span class="ev">Where it replaced the reader's answer on an unchanged fact, the memory was wrong 23% of the time with targeted questions, 43% with attribute names, 58% with untargeted questions.</span></li>
+<li><b>What the evidence check lets through.</b><span class="ev">Where it replaced the reader's answer on an unchanged fact, the memory was wrong 23% of the time with targeted questions, 43% when the generator was told the kind of fact, 58% with untargeted questions.</span></li>
 <li><b>The scoring rule.</b><span class="ev">An answer counts if it contains every word of the gold answer. On 600 sampled answers this agrees with an LLM judge 96.3% of the time.</span></li>
 <li><b>Seeds.</b><span class="ev">Over three update seeds: replay 96.7 to 97.4% on questions whose answer changed; the four default merges at most 8.9%.</span></li>
 <li><b>TIES at MeMo's density.</b><span class="ev">Keeping 30% of the entries, as MeMo's best merge does: 3.0% on questions whose answer changed, 97.2% on the others.</span></li>

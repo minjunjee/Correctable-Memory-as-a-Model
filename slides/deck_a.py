@@ -214,6 +214,7 @@ def _tb1():
     o += T(0, 632, "One old value anywhere in the chain makes the answer wrong.", 26, "g", step=2)
     p = plane1()
     o += p.axes(step=3)
+    o += p.corner("tr", ["new values in,", "the rest kept"], step=3) + p.corner("br", ["new values in,", "the rest lost"], step=3)
     o += p.point(2.4, 98.1, "outdated memory", cls="f-ink", step=3, dx=24, dy=40)
     return svg(o, 700, "A single-fact sentence changes its value; a test question chains several facts; the outdated memory sits in the top left of the map")
 
@@ -240,6 +241,7 @@ def _merge():
     o += T(0, 578, "stay on the left edge: at most 8.9% over three seeds.", 28, "g", step=3)
     p = plane1()
     o += p.axes()
+    o += p.corner("tr", ["new values in,", "the rest kept"]) + p.corner("br", ["new values in,", "the rest lost"])
     o += p.path([(2.4, 98.1), (5.3, 95.7)], cls="s-acc", step=1)
     o += p.path([(5.3, 95.7), (72.5, 37.0), (73.3, 18.6)], cls="s-acc", step=2)
     for xv, yv in ((5.0, 88.5), (3.7, 96.8), (7.3, 39.2)):
