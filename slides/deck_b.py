@@ -36,7 +36,7 @@ def _multi():
 
 
 S("multi", "Several facts in one sentence", _multi(), steps=3, cite=CP,
-  fn="The actual questions Qwen3.5-9B generated for this sentence, after the paper's filters.", css='''
+  fn="The actual questions Qwen3.5-9B generated for this sentence, after the paper's filters. Four of the five targeted questions are shown.", css='''
 .sl-multi .ping.on{animation:ping .7s ease}
 ''')
 
@@ -168,7 +168,7 @@ def _k():
     o += T(tx, 560, "Its own training questions:", 30, "g", step=4)
     o += T(tx, 604, "96 to 100% in every condition.", 30, "b", step=4)
     o += T(tx, 672, "The fact is stored.", 38, "b", step=4)
-    o += T(tx, 722, "Asking for it is what fails.", 38, "b", step=4)
+    o += T(tx, 722, "New wordings do not reach it.", 38, "b", step=4)
     return svg(o, 740, "Held-out accuracy rises from 9.0 to 78.2 percent as the number of distinct training questions about the tested attribute goes from zero to six")
 
 
@@ -183,6 +183,7 @@ S("k", "Questions per tested attribute", _k(), steps=4, cite=CP,
 def _strong():
     cx1, cx2, ry1, ry2 = 760, 1300, 300, 540
     o = T((cx1 + cx2) / 2, 44, "monthly updates trained on", 28, "g", anchor="middle")
+    o += T(0, 60, "Changed facts answered", 28, "g") + T(0, 98, "with the new value, %", 28, "g")
     o += T(cx1, 100, "targeted questions", 32, "b", anchor="middle") + T(cx2, 100, "untargeted questions", 32, "b", anchor="middle")
     o += f'<path d="M490,130 H1570" class="s-ink f-none" stroke-width="1.5"/><path d="M0,405 H1570" class="s-line f-none" stroke-width="1.5"/>'
     for y, s in ((ry1, "targeted questions"), (ry2, "untargeted questions")):
@@ -192,8 +193,8 @@ def _strong():
     o += N(cx1, ry2, 76.0, 110, "b", anchor="middle", at=1, suffix="", step=1)
     o += N(cx2, ry1, 28.7, 110, "b a", anchor="middle", at=2, suffix="", step=2)
     o += T(cx2, ry1 + 70, "old value instead: 46.5", 28, "a", anchor="middle", step=2)
-    o += T(0, 672, "It knows the old value well, and no update question asks it to change.", 34, "b", step=3)
-    o += T(0, 720, "The check then accepts the old value, because the store still holds the old sentence.", 30, "g", step=3)
+    o += T(0, 664, "It knows the old value well, and no update question asks it to change.", 34, "b", step=3)
+    o += T(0, 710, "The check then accepts the old value, because the store still holds the old sentence.", 30, "g", step=3)
     return svg(o, 740, "New-value accuracy when the initial memory and the monthly updates use targeted or untargeted questions")
 
 

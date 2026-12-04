@@ -1,0 +1,29 @@
+"""Lists the numbers on the slides (and in the script) that do not appear verbatim in the paper source.
+Each such number must be one the slide derives or rounds on purpose; they are listed so a person can confirm them."""
+import html, os, re
+import deck_a, deck_b, deck_c  # noqa: F401
+from notes import NOTES
+from parts import SLIDES
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+tex = open(os.path.join(HERE, "..", "paper", "main.tex"), encoding="utf-8").read().replace("{,}", ",")
+tex_nums = set(re.findall(r"\d[\d,]*\.?\d*", tex))
+KNOWN = {  # derived or rounded on the slides, with the reason
+    "87": "87.4% old value at alpha 0.5, rounded", "8.9": "DARE, highest of three seeds (docs/exp32)", "9.0": "56.1 - 47.1, memory right and reader wrong (docs/exp29)",
+    "64": "ceilings 64.3 to 69.6, rounded", "70": "ceilings 64.3 to 69.6, rounded; retention 69.2 to 69.6", "96": "trained questions 95.7 to 99.7, rounded",
+    "78": "retention 78.2 to 79.1, rounded", "79": "retention 78.2 to 79.1, rounded", "69": "retention 69.2 to 69.6, rounded",
+    "900": "150 test changes x 6 months", "23": "23% in the paper text", "43": "in the paper text", "58": "in the paper text",
+}
+for s in SLIDES:
+    text = html.unescape(re.sub(r"<[^>]+>", " ", s["body"] + " " + s["fn"]))
+    text = re.sub(r'data-[a-z]+="[^"]*"', " ", text)
+    nums = set(re.findall(r"(?<![\w.])\d[\d,]*\.?\d*(?![\w])", text))
+    miss = sorted(n for n in nums if n.rstrip(".") not in tex_nums and n.rstrip(".") not in KNOWN and not re.fullmatch(r"\d", n.rstrip(".")))
+    if miss:
+        print(f"{s['id']:9s} not verbatim in the paper: {miss}")
+for k, n in NOTES.items():
+    nums = set(re.findall(r"(?<![\w.])\d[\d,]*\.\d+", n))
+    miss = sorted(x for x in nums if x not in tex_nums and x not in KNOWN)
+    if miss:
+        print(f"script {k:9s}: {miss}")
+print("done")

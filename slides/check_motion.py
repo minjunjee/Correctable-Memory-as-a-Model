@@ -5,7 +5,7 @@ from playwright.sync_api import sync_playwright
 from PIL import Image, ImageChops
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SHOTS = os.path.join(HERE, "shots")
+SHOTS = os.environ.get("DECK_SHOTS") or os.path.join(HERE, "shots")
 bad = 0
 with sync_playwright() as p:
     b = p.chromium.launch(args=["--no-sandbox", "--force-device-scale-factor=1"])

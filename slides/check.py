@@ -5,7 +5,7 @@ from playwright.sync_api import sync_playwright
 from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SHOTS = os.path.join(HERE, "shots")
+SHOTS = os.environ.get("DECK_SHOTS") or os.path.join(HERE, "shots")
 os.makedirs(SHOTS, exist_ok=True)
 for f in os.listdir(SHOTS):
     os.remove(os.path.join(SHOTS, f))

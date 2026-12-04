@@ -14,7 +14,7 @@ def _mini():
         c = "acc" if i == 4 else ""
         o.append(f'<g class="fc {c}"><rect x="{x}" y="0" width="{w}" height="50" rx="10"/></g>')
         if i < 4:
-            o.append(qchip(x + w / 2 - 17, 68, s=34))
+            o.append(qchip(x + w / 2 - 17, 68, s=34, extra=f' style="transition-delay:{0.5 + 0.35 * i:.2f}s"'))
         x += w + 12
     return "".join(o)
 
@@ -23,14 +23,18 @@ S("title", "Title", f'''
 <div class="ts">
  <p class="ts-t">A Memory Model Knows<br>Only What It Was Asked</p>
  <p class="ts-s">Limits of updating question-trained language model memories</p>
- <p class="ts-b">Presented by {PRESENTER}</p>
  <svg class="ts-m" width="910" height="110" viewBox="-4 -4 910 110" aria-hidden="true">{_mini()}</svg>
+ <p class="ts-b">Presented by {PRESENTER}</p>
 </div>''', h1=False, css='''
-.ts{position:absolute;left:110px;top:210px;width:1700px}
+.ts{position:absolute;left:110px;top:190px;width:1700px}
 .ts-t{font-size:112px;line-height:1.05;font-weight:600;letter-spacing:-.028em;margin:0}
 .ts-s{font-size:42px;color:var(--ink2);margin:40px 0 0}
-.ts-b{font-size:28px;color:var(--ink2);margin:150px 0 0}
-.ts-m{position:absolute;left:0;top:560px}
+.ts-m{display:block;margin:96px 0 0}
+.ts-b{font-size:28px;color:var(--ink2);margin:96px 0 0}
+.sl-title .qc{opacity:0;transform:translateY(-14px);transition:opacity .5s ease,transform .5s cubic-bezier(.2,.7,.2,1)}
+.sl-title.active .qc{opacity:1;transform:none}
+.sl-title .fc.acc rect{transition:fill .6s ease 2.1s,stroke .6s ease 2.1s;fill:var(--paper);stroke:var(--ink2)}
+.sl-title.active .fc.acc rect{fill:var(--acc-soft);stroke:var(--acc)}
 ''')
 
 # ---------------------------------------------------------------- 2 memory as a model
@@ -164,17 +168,18 @@ S("merge", "Fix 1: merge in the changes", _merge(), steps=4, cite=CP,
 
 # ---------------------------------------------------------------- 6 fix 2: reading
 def _read():
-    o = box(0, 10, 300, 130, "store", "current facts", size=34)
-    o += arrow(312, 75, 396, 75)
+    o = T(0, 30, "Which company is C-130J Super Hercules produced by?", 32, "b")
     for i in range(5):
         c = "note hit" if i == 1 else "note"
-        o += f'<rect x="408" y="{6 + i * 28}" width="380" height="20" rx="6" class="{c}"/>'
-    o += T(408, 178, "five retrieved notes; one states the new fact", 24, "g")
-    o += arrow(800, 75, 884, 75)
-    o += box(896, 10, 300, 130, "memory", "reads the notes", size=34)
-    o += arrow(1208, 75, 1292, 75)
-    o += T(1306, 87, "answer", 34, "g")
-    y = 300
+        o += f'<rect x="0" y="{56 + i * 42}" width="900" height="34" rx="8" class="{c}"/>'
+    o += T(18, 56 + 42 + 25, "The company that produced C-130J Super Hercules is Rolls-Royce.", 24, "a md")
+    o += arrow(912, 157, 988, 157)
+    o += box(1000, 92, 260, 130, "memory", "reads five notes", size=36)
+    o += arrow(1272, 157, 1340, 157)
+    o += T(1354, 169, "answer", 34, "g", step=0, until=3)
+    w, _w = fact(1354, 115, "Lockheed Martin", cls="old wrong", step=3)
+    o += w
+    y = 370
     o += f'<g data-step="1">' + T(0, y - 30, "a model that never memorized, reading", 30, "g")
     a, _, _ = squares(0, y, BC, BR, BCELL, BGAP, [("on", 0, 93)], cls="br")
     o += a + N(BW, y - 26, 93.4, 84, "b a", anchor="end", at=1) + '</g>'
@@ -182,14 +187,15 @@ def _read():
     b, _, _ = squares(906, y, BC, BR, BCELL, BGAP, [("on", 0, 58)], cls="br")
     o += b + N(906 + BW, y - 26, 58.0, 84, "b a", anchor="end", at=2) + '</g>'
     o += T(0, y + BH + 76, "On 1 in 5 changed sub-questions it still answers with the value it memorized.", 36, "b", step=3)
-    o += T(0, y + BH + 136, "A note says Rolls-Royce for the C-130J Super Hercules. The memory answers Lockheed Martin.", 28, "g", step=3)
     return svg(o, 690, "The outdated memory reads retrieved notes that state the new fact")
 
 
 S("read", "Fix 2: let it read the new fact", _read(), steps=3, cite=CP,
-  fn="Table 1 and Sec. 3.2, edited cases. Both are the 0.8B model reading the same five notes; the outdated memory gives its old value on 19.8% of changed sub-questions.", css='''
+  fn="Table 1 and Sec. 3.2, edited cases. Both are the 0.8B model reading the same five notes; the outdated memory gives its old value on 19.8% of changed sub-questions. MQuAKE's edits are counterfactual: in this benchmark the producer was changed to Rolls-Royce.", css='''
 .note.hit{stroke:var(--acc);stroke-width:2.5;fill:var(--acc-soft)}
 .br .on{fill:var(--acc)}
+.sl-read .wrong{transform-box:fill-box;transform-origin:center}
+.sl-read.ge3 .wrong{animation:wob .5s ease .5s}
 ''')
 
 # ---------------------------------------------------------------- 7 fix 3: replay
@@ -199,7 +205,7 @@ def _replay():
         o += qchip(i * 58, 0, s=46, cls="acc" if i % 3 == 0 else "")
     o += T(0, 92, "Continue training: one question about a changed fact, two replayed questions about unchanged facts.", 28, "g")
     ed, un = [2.4, 97.4, 97.4, 97.4], [98.1, 97.4, 97.4, 97.4]
-    caps = [("Before: the outdated memory.", "g"), ("Both at once.", "b"), (None, ""), (None, "")]
+    caps = [("Before: the outdated memory.", "g"), ("New values in, unchanged facts kept.", "b"), (None, ""), (None, "")]
     o += _blocks(250, ed, un, caps)
     o += N(906, 250 + BH + 86, 28.5, 64, "b", at=2, step=2)
     o += T(1116, 250 + BH + 84, "of the compute of retraining from scratch", 30, "g", step=2)
