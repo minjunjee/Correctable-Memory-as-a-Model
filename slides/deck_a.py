@@ -200,7 +200,7 @@ def _tbs():
     o += c
     for j in range(6):
         o += qchip(j * 92, 190, s=80)
-    o += T(580, 248, "six training questions for every fact", 48, "")
+    o += T(580, 248, "about six training questions per fact", 48, "")
     o += T(0, 372, "Testbed 2", 64, "b", step=1) + T(352, 372, "several facts per sentence", 64, "", step=1)
     c, pos = sentence(0, 400, FACTS, h=88, size=36, gap=12, pad=22, classes={4: "tested"}, step=1)
     o += c
@@ -209,9 +209,9 @@ def _tbs():
         o += qchip(x + w / 2 - 40, 500, s=80, step=1)
     x5, w5 = pos[4]
     o += T(x5 + w5 / 2, 372, "the test asks this", 42, "b", anchor="middle", step=1)
-    o += qchip(x5 + 8, 500, s=80, cls="maybe", step=1) + T(x5 + 108, 566, "0 or 1", 80, "a b", step=1)
-    o += T(0, 690, "Testbed 2 varies how often the tested fact is asked.", 56, "", step=2)
-    o += T(0, 790, "Asked once or never: rarely fixed.", 88, "a b", step=2)
+    o += T(1700, 562, "mostly 0 or 1", 64, "a b", anchor="end", step=1)
+    o += T(0, 690, "Testbed 2 varies how the training questions are written.", 56, "", step=2)
+    o += T(0, 790, "Rarely asked, rarely fixed.", 88, "a b", step=2)
     return svg(o, 830, "Testbed 1 has one fact per sentence and six training questions for each; in testbed 2 a sentence states several facts and the tested one gets one question or none")
 
 
@@ -300,7 +300,7 @@ def _read():
     o += p.move((2.4, 98.1), (58.0, 98.8), step=2)
     o += p.point(2.4, 98.1, "old memory", cls="f-ink", dx=24, dy=80, size=40)
     ax, ay = p.px(93.4), p.py(97.4)
-    o += p.diamond(93.4, 97.4, step=1, r=22)
+    o += p.diamond(93.4, 97.4, step=1, r=18)
     o += T(p.px(100), ay + 84, "nothing", 42, "b hl", anchor="end", step=1) + T(p.px(100), ay + 130, "memorized", 42, "b hl", anchor="end", step=1)
     bx, by = p.px(58.0), p.py(98.8)
     o += p.point(58.0, 98.8, cls="f-acc", step=2)
@@ -325,7 +325,7 @@ def _replay():
     o += big(0, 560, ["at 28.5% of the cost", "of training from scratch"], 56, "b", step=1, until=2, lh=66)
     o += T(0, 300, "97.4% and 97.4%, at 28.5% of the cost", 40, "g", step=2)
     o += big(0, 440, ["The catch: one fact", "per sentence."], 92, "b a", step=2)
-    o += big(0, 660, ["Every tested fact had", "six training questions."], 56, step=2)
+    o += big(0, 660, ["Every tested fact had", "about six training questions."], 56, step=2)
     p = plane1()
     o += p.axes()
     o += p.corner("br", ["new values in,", "the rest lost"])

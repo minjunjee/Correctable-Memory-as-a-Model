@@ -25,17 +25,17 @@ def _multi():
     o += big(0, 470, ["Its training questions", "ask about four."], 120, step=1, until=2)
     o += T(0, 420, "The test asks", 56, "g", step=2, until=3)
     o += big(0, 560, ["Which team does", "Luka Dumančić play for?"], 116, step=2, until=3)
-    o += T(0, 314, "The test asks: " + TESTQ, 50, "b", step=3)
+    o += T(0, 310, "The test asks: " + TESTQ, 40, "g", step=3)
     # the two kinds of training question, side by side
     o += big(0, 440, ["Untargeted"], 116, step=3) + T(0, 516, "written from the sentence alone", 46, "g", step=3)
     for j in range(4):
         o += qchip(j * 88, 540, s=76, step=3)
-    o += T(0, 668, "the tested fact is asked", 44, "", step=3) + T(0, 738, "once or never", 68, "b", step=3)
-    o += T(0, 794, "never: 3 in 10 sentences, once: 4 in 10", 40, "", step=3)
+    o += T(0, 664, "the tested fact is asked", 44, "", step=3) + T(0, 728, "mostly once or never", 64, "b", step=3)
+    o += T(0, 794, "never 3 in 10 · once 4 in 10", 54, "b", step=3)
     o += big(900, 440, ["Targeted"], 116, "b a", step=4) + T(900, 516, "written from the test\'s answer", 46, "a", step=4)
     for j in range(5):
         o += qchip(900 + j * 88, 540, s=76, cls="acc", step=4)
-    o += T(900, 668, "the tested fact is asked", 44, "a", step=4) + T(900, 738, "every time", 68, "a b", step=4)
+    o += T(900, 664, "the tested fact is asked", 44, "a", step=4) + T(900, 728, "every time", 64, "a b", step=4)
     o += T(900, 794, "Impossible in practice: the best case only.", 40, "b", step=4)
     return svg(o, 840, "The sentence about Luka Dumančić states five facts; the generated questions ask about four of them and the test asks about the fifth")
 
@@ -166,15 +166,15 @@ def _res():
     o += '<g class="mapz">' + p.axes(step=1, goal=False)
     gx, gy = p.x0 + p.w, p.yb - p.h
     o += T(gx - 52, gy - 14, "goal", 44, "b", anchor="end", step=1) + arrow(gx - 42, gy - 20, gx - 4, gy - 58, cls="s-ink", w=5, mk="ah-ink", step=1)
-    o += p.move(RD, TG, step=2)
+    o += '<g class="arr-tg">' + p.move(RD, TG, step=2) + '</g>'
     ax, ay = (p.px(RD[0]) + p.px(TG[0])) / 2, (p.py(RD[1]) + p.py(TG[1])) / 2
     o += T(ax, ay + 70, "+26", 60, "a b hl", anchor="middle", step=2, until=5)
     o += p.move(RD, UN, cls="s-g", head="ahb", step=3)
     mx, my = (p.px(RD[0]) + p.px(UN[0])) / 2, (p.py(RD[1]) + p.py(UN[1])) / 2
     o += T(mx + 40, my + 24, "−8", 60, "b hl", step=3)
     for xv, yv in REMEDIES:
-        o += p.point(xv, yv, cls="gray", step=5, r=12)
-    o += T(p.px(57.7) + 30, p.py(75.2) + 56, "57.7", 48, "b hl", step=5)
+        o += p.point(xv, yv, cls="gray", step=5, r=18)
+    o += T(p.px(57.7) + 32, p.py(75.2) + 18, "57.7", 48, "b hl", step=5)
     rx, ry = p.px(RD[0]), p.py(RD[1])
     o += f'<circle cx="{rx:.1f}" cy="{ry:.1f}" r="24" class="pt f-ink" data-step="1"/>' + T(rx - 26, ry - 70, "reader alone", 48, "b hl", step=1)
     o += p.point(*TG, "targeted", cls="f-acc", step=2, dx=0, dy=-42, anchor="middle", lcls="a b", size=54)
@@ -205,10 +205,10 @@ def _res():
     # because its training questions asked about the tested fact once or never
     o += T(0, 150, "the memory alone", 56, "b", step=4, until=5)
     o += T(0, 250, "targeted", 54, "a b", step=4, until=5) + N(0, 448, 65.8, 210, "b a", at=4, step=4, until=5)
-    o += T(0, 520, "tested fact asked about six times", 46, "a", step=4, until=5)
+    o += T(0, 520, "the tested fact is asked every time", 46, "a", step=4, until=5)
     o += T(900, 250, "untargeted", 54, "b", step=4, until=5) + N(900, 448, 20.0, 210, "b", at=4, step=4, until=5)
-    o += T(900, 520, "asked once or never", 46, "b", step=4, until=5)
-    o += T(0, 668, "Asked once or never, so not known.", 92, "b", step=4, until=5)
+    o += T(900, 520, "mostly asked once or never", 46, "b", step=4, until=5)
+    o += T(0, 668, "Rarely asked, so rarely known.", 100, "b", step=4, until=5)
     o += T(0, 750, "Question 2: never asked 9%, once 44%, six ways 78%", 46, "g", step=4, until=5)
     return svg(o, 800, "On the map, a memory trained on targeted questions moves the system far to the right, an untargeted one moves it down, and date filtering without a memory is furthest right")
 
@@ -216,18 +216,20 @@ def _res():
 S("res", "Main result", _res(), steps=6, css='''
 .sl-res .mapz{transition:opacity .4s ease}
 .sl-res[data-now="4"] .mapz{opacity:0}
+.sl-res .arr-tg{transition:opacity .4s ease}
+.sl-res.ge5 .arr-tg{opacity:.35}
 ''')
 
 # ---------------------------------------------------------------- 17 when to use such a memory
 def _when():
     o = box(0, 10, 600, 140, "Dated documents?", size=52)
     o += arrow(614, 80, 720, 80, w=4) + T(667, 58, "yes", 44, "b", anchor="middle")
-    o += big(750, 90, ["Filter by date."], 76) + T(750, 150, "76.6%, with no memory", 44, "g")
+    o += big(750, 90, ["Filter by date."], 76) + T(750, 154, "76.6%, with no memory", 50, "")
     o += arrow(300, 162, 300, 262, w=4, step=1) + T(324, 230, "no", 44, "b", step=1)
-    o += box(0, 274, 600, 140, "Known question types?", size=48, step=1)
+    o += box(0, 274, 600, 140, "Know what gets asked?", size=48, step=1)
     o += arrow(614, 344, 720, 344, w=4, step=1) + T(667, 322, "yes", 44, "b", anchor="middle", step=1)
     o += big(750, 326, ["A memory, with several", "wordings per fact."], 76, step=1)
-    o += T(750, 478, "+19 on changed facts, −3.7 on the rest", 44, "g", step=1)
+    o += T(750, 482, "+19 changed facts, −3.7 the rest", 50, "", step=1)
     o += arrow(300, 426, 300, 526, w=4, step=2) + T(324, 494, "no", 44, "b", step=2)
     o += big(0, 650, ["Otherwise: not reliable yet."], 100, step=2)
     o += T(0, 716, "44.7% to 57.7%, against 47.1% for the reader alone", 44, "g", step=2)
@@ -239,7 +241,7 @@ S("when", "When to use such a memory", _when(), steps=2)
 # ---------------------------------------------------------------- 18 limitations
 S("cav", "Limitations", '''
 <ol class="nl">
-<li><b>The test asks only about the changed fact.</b><span class="ev">Real users may ask about anything in the sentence.</span></li>
+<li><b>The test asks one fixed fact per sentence.</b><span class="ev">Real users may ask about anything in the sentence.</span></li>
 <li><b>Old and new sentences differ only slightly.</b><span class="ev">Date filtering relies on that.</span></li>
 <li><b>One kind of memory.</b><span class="ev">A whole small model, trained again.</span></li>
 </ol>''', css='''
@@ -254,7 +256,7 @@ S("back", "Back to question 1", '''
 <p class="q2 a1 rise" data-step="1"><span class="lb">One fact per sentence</span>Retrain, with replay.</p>
 <p class="q2 a2 rise" data-step="2"><span class="lb">Several facts per sentence</span>Only what was asked can be fixed, or found.</p>
 <p class="q3 rise" data-step="3">A memory model knows<br>only what it was asked.</p>
-<p class="q4 rise" data-step="3">First check: did the writer of the training questions know the test?</p></div>''', steps=3, h1=False, css='''
+<p class="q4 rise" data-step="3">First check: did the question writer know the test?</p></div>''', steps=3, h1=False, css='''
 .q.wide{width:1700px;top:70px}
 .sl-back .qn{margin-bottom:22px}
 .sl-back .qt{font-size:92px;line-height:1.1;transition:font-size .5s ease,color .5s ease}
@@ -268,7 +270,7 @@ S("back", "Back to question 1", '''
 .sl-back.ge3 .a2{font-size:70px;letter-spacing:0;white-space:nowrap}
 .sl-back .q2 .lb{display:block;font-size:42px;font-weight:400;letter-spacing:0;color:var(--ink2);margin-bottom:2px}
 .sl-back .q3{margin:40px 0 0;font-size:146px;line-height:1.04;font-weight:600;letter-spacing:-.025em;color:var(--acc-ink)}
-.sl-back .q4{margin:30px 0 0;font-size:46px;line-height:1.2;color:var(--ink);font-weight:500}
+.sl-back .q4{margin:26px 0 0;font-size:56px;line-height:1.2;color:var(--ink);font-weight:600}
 ''')
 
 # ---------------------------------------------------------------- backup: initial memory and updates
