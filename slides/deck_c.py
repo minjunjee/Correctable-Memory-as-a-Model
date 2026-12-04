@@ -57,38 +57,38 @@ table.bt td.hl,table.bt th.hl{background:var(--acc-soft)}
 
 # ---------------------------------------------------------------- is it word overlap?
 def _leak():
-    x0, x1, y0, y1 = 110, 1040, 560, 60
+    x0, x1, y0, y1 = 100, 960, 590, 70
     px = lambda k: x0 + (x1 - x0) * k / 6
     py = lambda v: y0 - (y0 - y1) * v / 100
     o = ""
     for v in (0, 25, 50, 75, 100):
         o += f'<path d="M{x0},{py(v):.1f} H{x1}" class="{"s-g" if v == 0 else "s-line"} f-none" stroke-width="{2.2 if v == 0 else 1.3}"/>'
-        o += T(x0 - 16, py(v) + 8, str(v), 22, "m", anchor="end")
-    o += T(x0 - 56, py(100) - 28, "a new question about the tested fact: % right", 25, "g")
+        o += T(x0 - 16, py(v) + 10, str(v), 28, "m", anchor="end")
+    o += T(x0 - 50, py(100) - 30, "a new wording of the question: % right", 30, "g")
     for k in (1, 2, 4, 6):
-        o += f'<path d="M{px(k):.1f},{y0} V{y0 + 10}" class="s-g f-none" stroke-width="2.2"/>' + T(px(k), y0 + 44, str(k), 26, "b", anchor="middle")
-    o += T(x1, y0 + 88, "k: of the six training questions, how many ask about the tested fact", 25, "g", anchor="end")
+        o += f'<path d="M{px(k):.1f},{y0} V{y0 + 10}" class="s-g f-none" stroke-width="2.2"/>' + T(px(k), y0 + 52, str(k), 36, "b", anchor="middle")
+    o += T(x1, y0 + 104, "training questions about the tested fact, out of six", 30, "g", anchor="end")
     ks = [1, 2, 4, 6]
     allv, low = [44.3, 63.3, 74.6, 78.2], [25.0, 38.9, 49.9, 54.5]
-    for vs, cls, w in ((allv, "s-m", 3), (low, "s-acc", 5)):
+    for vs, cls, w in ((allv, "s-m", 3), (low, "s-acc", 6)):
         d = "M" + " L".join(f"{px(k):.1f},{py(v):.1f}" for k, v in zip(ks, vs))
         o += f'<path d="{d}" class="{cls} f-none" stroke-width="{w}" stroke-linejoin="round" stroke-linecap="round"/>'
     for k, v in zip(ks, low):
-        o += f'<circle cx="{px(k):.1f}" cy="{py(v):.1f}" r="9" class="f-acc pt"/>' + T(px(k), py(v) + 40, f"{v:.1f}", 26, "b num", anchor="middle")
-    o += T(px(6) + 20, py(78.2) + 8, "all 2,000 sentences: 78.2", 24, "g")
-    o += T(px(6) + 20, py(54.5) + 8, "434 low-overlap sentences", 24, "a b")
-    o += f'<circle cx="{px(6):.1f}" cy="{py(35.7):.1f}" r="10" class="pt gray"/>'
-    o += T(px(6) + 20, py(35.7) + 8, "one question repeated six times: 35.7", 24, "b")
-    tx = 1170
-    o += T(tx, 474, "Keep only the sentences where all six", 27, "g") + T(tx, 512, "training questions share less than 0.4", 27, "g")
-    o += T(tx, 550, "of their words with the test question.", 27, "g")
-    o += T(tx, 620, "The curve still rises, and six distinct", 30, "b") + T(tx, 660, "questions still beat repetition.", 30, "b")
-    return svg(o, 700, "On the 434 sentences with low word overlap, accuracy still rises from 25.0 to 54.5 percent with more distinct questions, against 35.7 for one question repeated")
+        o += f'<circle cx="{px(k):.1f}" cy="{py(v):.1f}" r="12" class="f-acc pt"/>'
+    o += T(px(6) - 20, py(78.2) - 18, "all 2,000 sentences", 30, "g", anchor="end")
+    o += f'<circle cx="{px(6):.1f}" cy="{py(35.7):.1f}" r="13" class="pt gray"/>'
+    o += T(px(6) - 28, py(35.7) + 12, "one question, six times: 35.7", 32, "b", anchor="end")
+    tx = 1060
+    o += T(tx, 70, "434 sentences whose training", 32, "g") + T(tx, 112, "questions share few words", 32, "g") + T(tx, 154, "with the test question", 32, "g")
+    o += T(tx, 250, "one question", 38, "g") + N(tx + 640, 330, 25.0, 104, "b", anchor="end")
+    o += T(tx, 400, "six questions", 38, "g") + N(tx + 640, 480, 54.5, 104, "b a", anchor="end")
+    o += big(tx, 610, ["The curve still rises."], 48)
+    return svg(o, 720, "On the 434 sentences with low word overlap, accuracy still rises from 25.0 to 54.5 percent with more distinct questions, against 35.7 for one question repeated")
 
 
 S("b_leak", "Backup: is it word overlap?", _leak(), cite=CP,
   fn="Sec. 5 and Appendix C. Word overlap: Jaccard on lowercased words. Below 0.3 (152 sentences): 16.8 to 40.8, repetition 24.3. Below 0.5 (878): 30.1 to 64.4, repetition 44.5.", css='''
-.sl-b_leak .rep{fill:var(--paper);stroke:var(--acc);stroke-width:4.5}
+.sl-b_leak .pt{stroke:var(--paper);stroke-width:3}
 ''')
 
 # ---------------------------------------------------------------- checks
