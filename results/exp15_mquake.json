@@ -1204,6 +1204,12 @@
    "sec": 847,
    "src": "editonly"
   },
+  "merge_ties30": {
+   "mode": "merge_ties30",
+   "examples": 98376,
+   "sec": 847,
+   "src": "editonly"
+  },
   "merge_ties_s1": {
    "mode": "merge_ties_s1",
    "examples": 98376,
