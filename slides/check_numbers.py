@@ -16,7 +16,7 @@ KNOWN = {  # derived or rounded on the slides, with the reason
     "1998": "birth year in the example sentence (HoH data)", "27": "birth day in the example sentence (HoH data)", "2024,": "year in a footnote",
     "25.6": "72.7 - 47.1, gain of the targeted memory over the reader alone", "40": "axis tick", "80": "axis tick", "6,": "list punctuation",
     "44": "44.3 at k = 1, rounded", "3.1": "section number or paper title", "20.5": "76.6 - 56.1, date filtering minus the chooser ceiling",
-    "18": "47.1 - 28.7 = 18.4, rounded", "93": "93.4 rounded", "25": "25.0 rounded", "55": "54.5 rounded", "54": "54.5",  "98": "98.1 rounded", "2": "2.4 rounded", "22": "100 - 47.1 - 31.1 = 21.8, rounded", "47": "47.1 rounded", "31": "31.1 rounded", "9": "9.0 rounded", "78": "78.2 rounded", "96": "95.7 rounded", "100": "99.7 rounded", "35": "93.4 - 58.0 = 35.4, rounded", "31": "78.2 - 46.8 = 31.4, rounded", "5.6": "52.4 - 46.8", "3.8": "80.4 - 76.6",
+    "18": "47.1 - 28.7 = 18.4, rounded", "93": "93.4 rounded", "37": "37.0 rounded", "19": "18.6 rounded", "65": "65.1 rounded", "25": "25.0 rounded", "55": "54.5 rounded", "54": "54.5",  "98": "98.1 rounded", "2": "2.4 rounded", "22": "100 - 47.1 - 31.1 = 21.8, rounded", "47": "47.1 rounded", "31": "31.1 rounded", "9": "9.0 rounded", "78": "78.2 rounded", "96": "95.7 rounded", "100": "99.7 rounded", "35": "93.4 - 58.0 = 35.4, rounded", "31": "78.2 - 46.8 = 31.4, rounded", "5.6": "52.4 - 46.8", "3.8": "80.4 - 76.6",
 }
 for s in SLIDES:
     text = html.unescape(re.sub(r"<[^>]+>", " ", s["body"] + " " + s["fn"]))

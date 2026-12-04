@@ -119,49 +119,46 @@ class Plane:
     def axes(self, step=None, goal=True, until=None):
         x0, x1, yb, yt = self.x0, self.x0 + self.w, self.yb, self.yb - self.h
         o = f'<g class="plane"{st(step, until)}>'
-        gx = (25, 50, 75, 100) if self.full else [v for v in self.xt if v != self.xr[0]]
-        gy = (25, 50, 75, 100) if self.full else [v for v in self.yt if v != self.yr[0]]
+        gx = (50,) if self.full else [v for v in self.xt if v != self.xr[0]]
+        gy = (50,) if self.full else [v for v in self.yt if v != self.yr[0]]
         for v in gx:
-            o += f'<path d="M{self.px(v):.1f},{yt} V{yb}" class="s-line f-none" stroke-width="1.3"/>'
+            o += f'<path d="M{self.px(v):.1f},{yt} V{yb}" class="s-line f-none" stroke-width="1.6"/>'
         for v in gy:
-            o += f'<path d="M{x0},{self.py(v):.1f} H{x1}" class="s-line f-none" stroke-width="1.3"/>'
+            o += f'<path d="M{x0},{self.py(v):.1f} H{x1}" class="s-line f-none" stroke-width="1.6"/>'
         if self.full:
-            o += f'<path d="M{x0},{yt} V{yb} H{x1}" class="s-g f-none" stroke-width="2.2"/>'
+            o += f'<path d="M{x0},{yt} V{yb} H{x1}" class="s-g f-none" stroke-width="3"/>'
         else:
-            o += f'<rect x="{x0}" y="{yt}" width="{self.w}" height="{self.h}" class="s-m f-none" stroke-width="1.6"/>'
+            o += f'<rect x="{x0}" y="{yt}" width="{self.w}" height="{self.h}" class="s-g f-none" stroke-width="3"/>'
         for v in self.xt:
-            o += T(self.px(v), yb + 40, str(v), 28, "m", anchor="middle")
+            o += T(self.px(v), yb + 46, str(v), 34, "g", anchor="middle")
         for v in self.yt:
-            o += T(x0 - 14, self.py(v) + 10, str(v), 28, "m", anchor="end")
-        o += T(x1, yb + 84, self.xlab, 30, "g", anchor="end")
-        o += T(x0 - 50, yt - 30, self.ylab, 30, "g")
+            o += T(x0 - 16, self.py(v) + 12, str(v), 34, "g", anchor="end")
+        o += T(x1, yb + 96, self.xlab, 40, "", anchor="end")
+        o += T(x0 - 56, yt - 34, self.ylab, 40, "")
         if goal and self.full:
-            o += f'<circle cx="{x1}" cy="{yt}" r="17" class="goal"/><circle cx="{x1}" cy="{yt}" r="5" class="f-g"/>'
-            o += T(x1, yt - 32, "goal", 30, "g", anchor="middle")
-        elif goal:
-            o += arrow(x1 - 58, yt + 64, x1 - 16, yt + 22, cls="s-m", w=2.2, mk="ah-m")
-            o += T(x1 - 66, yt + 78, "better", 28, "m", anchor="end")
+            o += f'<circle cx="{x1}" cy="{yt}" r="28" class="goal"/><circle cx="{x1}" cy="{yt}" r="9" class="f-g"/>'
+            o += T(x1, yt - 44, "goal", 44, "b", anchor="middle")
         return o + '</g>'
 
     def window(self, other, step=None, until=None, label=None):
         """The rectangle of another (zoomed) plane, drawn on this one."""
         x, y = self.px(other.xr[0]), self.py(other.yr[1])
         w, h = self.px(other.xr[1]) - x, self.py(other.yr[0]) - y
-        o = f'<rect x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" height="{h:.1f}" class="s-m f-none" stroke-width="1.6"{st(step, until)}/>'
+        o = f'<rect x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" height="{h:.1f}" class="s-ink f-none" stroke-width="6"{st(step, until)}/>'
         if label:
             o += T(x, y + h + 30, label, 23, "m", step=step, until=until)
         return o
 
-    def corner(self, pos, lines, step=None, until=None, size=30):
+    def corner(self, pos, lines, step=None, until=None, size=40):
         """Plain words in a corner of the map, so the corners can be read without the axis titles. pos: tr or br."""
         x1, yt = self.x0 + self.w, self.yb - self.h
         o = ""
         for i, ln in enumerate(lines):
-            y = (yt + 60 + i * 36) if pos == "tr" else (self.yb - 22 - (len(lines) - 1 - i) * 36)
-            o += T(x1 - 16, y, ln, size, "g", anchor="end", step=step, until=until)
+            y = (yt + 86 + i * 46) if pos == "tr" else (self.yb - 24 - (len(lines) - 1 - i) * 46)
+            o += T(x1 - 20, y, ln, size, "g", anchor="end", step=step, until=until)
         return o
 
-    def diamond(self, xv, yv, step=None, until=None, r=17, cls="f-ink"):
+    def diamond(self, xv, yv, step=None, until=None, r=30, cls="f-ink"):
         """A reference that is not a memory being fixed (a model that memorized nothing, a system without a memory)."""
         cx, cy = self.px(xv), self.py(yv)
         pts = f"{cx:.1f},{cy - r:.1f} {cx + r:.1f},{cy:.1f} {cx:.1f},{cy + r:.1f} {cx - r:.1f},{cy:.1f}"
@@ -177,7 +174,7 @@ class Plane:
             o += T(x - 14, y + s - 30 + i * 26, c, 20, "m", anchor="end")
         return o + '</g>'
 
-    def point(self, xv, yv, label=None, val=False, cls="f-ink", step=None, until=None, dx=22, dy=12, anchor=None, r=15, lcls="", size=34, sub=None):
+    def point(self, xv, yv, label=None, val=False, cls="f-ink", step=None, until=None, dx=36, dy=16, anchor=None, r=24, lcls="b", size=48, sub=None):
         """A point with a direct label. val=True adds the two values in small gray type under the label."""
         cx, cy = self.px(xv), self.py(yv)
         o = f'<g{st(step, until)}><circle cx="{cx:.1f}" cy="{cy:.1f}" r="{r}" class="pt {cls}"/>'
@@ -186,7 +183,7 @@ class Plane:
             o += f'<text x="{cx + dx:.1f}" y="{cy + dy:.1f}" font-size="{size}" class="{lcls}"{a}>{label}</text>'
             t = sub if sub else (f"changed {xv:.1f} · rest {yv:.1f}" if val else None)
             if t:
-                o += f'<text x="{cx + dx:.1f}" y="{cy + dy + size * 1.05:.1f}" font-size="28" class="g num"{a}>{t}</text>'
+                o += f'<text x="{cx + dx:.1f}" y="{cy + dy + size * 0.98:.1f}" font-size="40" class="g num"{a}>{t}</text>'
         return o + '</g>'
 
     def path(self, pts, cls="s-ink", w=3.5, step=None, until=None, draw=True, extra=""):
@@ -195,13 +192,13 @@ class Plane:
         pl = ' pathLength="1"' if draw else ""
         return f'<path d="{d}" class="{c} f-none" stroke-width="{w}" stroke-linejoin="round" stroke-linecap="round"{pl}{st(step, until)}{extra}/>'
 
-    def move(self, a, b, cls="s-acc", w=5, step=None, until=None, gap=20, head="ah-acc", dash=False):
+    def move(self, a, b, cls="s-acc", w=10, step=None, until=None, gap=30, head="ahb-acc", dash=False):
         """A line from point a to point b that stops short of both dots, with a head that fades in after it."""
         import math
         ax, ay, bx, by = self.px(a[0]), self.py(a[1]), self.px(b[0]), self.py(b[1])
         L = math.hypot(bx - ax, by - ay)
         ux, uy = (bx - ax) / L, (by - ay) / L
-        sx, sy, ex, ey = ax + ux * gap, ay + uy * gap, bx - ux * (gap + 8), by - uy * (gap + 8)
+        sx, sy, ex, ey = ax + ux * gap, ay + uy * gap, bx - ux * (gap + 26), by - uy * (gap + 26)
         if dash:
             o = f'<path d="M{sx:.1f},{sy:.1f} L{ex:.1f},{ey:.1f}" class="{cls} f-none dash" stroke-width="{w}"{st(step, until)}/>'
         else:
@@ -278,6 +275,8 @@ DEFS = '''<svg width="0" height="0" style="position:absolute" aria-hidden="true"
 <marker id="ah" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0.6 L9.4,5 L0,9.4 Z" fill="#4a5058"/></marker>
 <marker id="ah-ink" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0.6 L9.4,5 L0,9.4 Z" fill="#15181c"/></marker>
 <marker id="ah-acc" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0.6 L9.4,5 L0,9.4 Z" fill="#2468cc"/></marker>
+<marker id="ahb-acc" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="44" markerHeight="44" orient="auto-start-reverse"><path d="M0,0.6 L9.4,5 L0,9.4 Z" fill="#2468cc"/></marker>
+<marker id="ahb" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="44" markerHeight="44" orient="auto-start-reverse"><path d="M0,0.6 L9.4,5 L0,9.4 Z" fill="#4a5058"/></marker>
 <marker id="ah-m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0.6 L9.4,5 L0,9.4 Z" fill="#7c838d"/></marker>
 </defs></svg>'''
 
@@ -287,16 +286,16 @@ CSS = '''
 .fc text{transition:fill .4s ease}
 .fc.acc rect{fill:var(--acc-soft);stroke:var(--acc)} .fc.acc text{fill:var(--acc-ink)}
 .fc.dim rect{stroke:var(--line)} .fc.dim text{fill:var(--mute)}
-.fc.old rect{stroke:var(--mute);stroke-dasharray:7 6} .fc.old text{fill:var(--ink2)}
+.fc.old rect{stroke:var(--mute);stroke-width:4;stroke-dasharray:10 8} .fc.old text{fill:var(--ink2)}
 .qc rect{fill:var(--paper);stroke:var(--ink2);stroke-width:2.2;transition:fill .35s ease,stroke .35s ease}
 .qc text{fill:var(--ink2);transition:fill .35s ease}
 .qc.acc rect{fill:var(--acc);stroke:var(--acc)} .qc.acc text{fill:#fff}
 .qc.dim rect{stroke:var(--line)} .qc.dim text{fill:var(--mute)}
 .pt{stroke:var(--paper);stroke-width:3}
-.pt.hollow{fill:var(--paper);stroke:var(--ink);stroke-width:4}
+.pt.hollow{fill:var(--paper);stroke:var(--ink);stroke-width:9}
 .pt.hollow.acc{stroke:var(--acc)}
-.pt.gray{fill:#a3a9b2}
-.goal{fill:none;stroke:var(--ink2);stroke-width:2.2}
+.pt.gray{fill:#6b7280}
+.goal{fill:none;stroke:var(--ink2);stroke-width:5}
 .inset{fill:var(--paper);stroke:var(--mute);stroke-width:1.5}
 .inset-w{fill:var(--cell);stroke:var(--ink2);stroke-width:1.5}
 .late[data-step]{transition:opacity .25s ease .6s}

@@ -33,6 +33,7 @@ JS = r"""
     if (r.left < 60 || r.right > 1860 || r.top < 20 || r.bottom > 1066) out.push('OUT   ' + a.t + '  [' + [r.left, r.top, r.right, r.bottom].map(Math.round) + ']'); }
   for (let i = 0; i < items.length; i++) for (let j = i + 1; j < items.length; j++) {
     const a = items[i], b = items[j]; if (a.el.contains(b.el) || b.el.contains(a.el)) continue;
+    if (!a.el.closest('svg') && a.el.parentElement === b.el.parentElement) continue;   // inline runs of one wrapped paragraph
     const x = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left), y = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
     if (x > 4 && y > 4) { const m = Math.min(a.r.width * a.r.height, b.r.width * b.r.height); if (x * y > 0.05 * m) { out.push('OVER  ' + a.t + '  <>  ' + b.t); continue; } }
     const hmin = Math.min(a.r.height, b.r.height);

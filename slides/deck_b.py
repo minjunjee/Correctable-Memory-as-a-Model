@@ -5,26 +5,11 @@ are registered at the end as backups.
 Marks, the same on every figure: black dot = the starting point; blue dot = the method being shown; hollow blue = trained
 on untargeted questions; black diamond = a reference with no memory or nothing memorized; gray dot = other methods and controls.
 
-Rule of this version: on every slide the one thing the audience must take away is the largest thing in the body."""
+Rule of this version: at every click, the thing being said is the largest thing in the slide body, sized for the back row."""
 from parts import *
-from deck_a import CP, FACTS, NEWF, TESTQ, XL1, YL1, _mini, plane1
+from deck_a import CP, FACTS, NEWF, TESTQ, XL1, YL1, plane1
 
-UNQ = ["What is the full name of the Croatian football player mentioned in the text?",
-       "On what date was Luka Dumančić born?",
-       "What nationality is Luka Dumančić?",
-       "What profession does Luka Dumančić have?"]
-TGQ2 = ["What is the name of the team Luka Dumančić represents?",
-        "What is the current club affiliation of Luka Dumančić?"]
 XL2, YL2 = XL1, YL1   # the same two axes as in the first testbed
-
-
-def claim(lines, sub=(), x=0, y=70, size=36, step=None, until=None, lh=None, subsize=26, cls="b"):
-    """The sentence a step makes: a few large lines and an optional gray line or two under them."""
-    lh = lh or round(size * 1.28)
-    o = "".join(T(x, y + i * lh, ln, size, cls, step=step, until=until) for i, ln in enumerate(lines))
-    y2 = y + (len(lines) - 1) * lh + round(subsize * 1.9)
-    o += "".join(T(x, y2 + i * round(subsize * 1.36), ln, subsize, "g", step=step, until=until) for i, ln in enumerate(sub))
-    return o
 
 
 # ---------------------------------------------------------------- 12 several facts per sentence
@@ -33,121 +18,109 @@ def _multi():
     o = s
     for i in range(4):
         x, w = pos[i]
-        o += qchip(x + w / 2 - 28, 124, s=56, label=str(i + 1), step=1)
+        o += qchip(x + w / 2 - 36, 124, s=72, step=1)
     x5, w5 = pos[4]
-    o += T(x5 + w5 / 2, 172, "no question", 48, "a b", anchor="middle", step=2, until=4)
+    o += T(x5 + w5 / 2, 206, "no question", 96, "a b", anchor="middle", step=2)
+    o += T(0, 742, "The test asks: " + TESTQ, 52, "b", step=2)
+    o += big(0, 370, ["Untargeted"], 84, step=3) + T(0, 434, "written from the sentence alone", 44, "g", step=3)
+    o += T(0, 512, "four questions, none about the club", 44, "b", step=3)
+    o += big(900, 370, ["Targeted"], 84, "b a", step=4) + T(900, 434, "written from the test's answer", 44, "a", step=4)
     for j in range(5):
-        o += qchip(x5 + w5 / 2 - 150 + j * 61, 124, s=56, cls="acc", step=4)
-    o += T(0, 262, "Training questions a large LLM wrote for this sentence", 32, "g", step=1, until=3)
-    o += T(0, 262, "Untargeted: the writer sees only the sentence", 40, "b", step=3)
-    for i, q in enumerate(UNQ):
-        o += T(0, 314 + i * 42, str(i + 1), 26, "m mono", step=1) + T(38, 314 + i * 42, q, 25, "g", step=1)
-    o += T(0, 560, "The test asks", 34, "g", step=2) + big(0, 640, [TESTQ], 72, step=2)
-    o += T(1010, 262, "Targeted: also told the answer", 40, "b a", step=4)
-    for i, q in enumerate(TGQ2):
-        o += T(1010, 314 + i * 42, q, 25, "a", step=4)
-    o += T(1010, 314 + 2 * 42, "and three more about the club", 25, "a", step=4)
-    o += T(1010, 470, "Impossible in practice: the best case only.", 30, "g", step=4)
-    return svg(o, 680, "The sentence about Luka Dumančić states five facts; the generated questions ask about four of them and the test asks about the fifth")
+        o += qchip(900 + j * 84, 460, s=72, cls="acc", step=4)
+    o += big(900, 612, ["Impossible in practice:", "the best case only."], 48, step=4)
+    return svg(o, 770, "The sentence about Luka Dumančić states five facts; the generated questions ask about four of them and the test asks about the fifth")
 
 
-S("multi", "Several facts in one sentence", _multi(), steps=4, cite=CP,
-  fn="The questions actually generated for this sentence. Six are requested each time; some are filtered out.", css='''
+S("multi", "Several facts in one sentence", _multi(), steps=4, css='''
 .sl-multi .fc.f4 rect{transition:fill .5s ease,stroke .5s ease}
 .sl-multi.ge2 .fc.f4 rect{fill:var(--acc-soft);stroke:var(--acc)}
 .sl-multi.ge2 .fc.f4 text{fill:var(--acc-ink)}
 ''')
 
 # ---------------------------------------------------------------- 13 the memorizing-only experiment
-CURVES = {"0.8B": [9.0, 44.3, 63.3, 74.6, 78.2], "2B": [15.8, 56.8, 71.4, 79.0, 80.8], "4B": [23.5, 64.6, 74.9, 80.3, 82.3],
-          "1.5B": [8.7, 48.1, 65.4, 76.8, 77.3], "7B": [20.0, 65.1, 74.9, 80.3, 82.8]}
+CURVES = {"0.8B": [9.0, 44.3, 63.3, 74.6, 78.2], "7B": [20.0, 65.1, 74.9, 80.3, 82.8]}
 
 
 def _k():
-    x0, x1, y0, y1 = 100, 960, 610, 70
+    x0, x1, y0, y1 = 100, 880, 480, 70
     px = lambda k: x0 + (x1 - x0) * k / 6
     py = lambda v: y0 - (y0 - y1) * v / 100
     ks = [0, 1, 2, 4, 6]
-    tx = 1060
+    tx = 980
     o = ""
-    for v in (0, 25, 50, 75, 100):
-        o += f'<path d="M{x0},{py(v):.1f} H{x1}" class="{"s-g" if v == 0 else "s-line"} f-none" stroke-width="{2.2 if v == 0 else 1.3}"/>'
-        o += T(x0 - 16, py(v) + 10, str(v), 28, "m", anchor="end")
-    o += T(x0 - 50, py(100) - 30, "a new wording of the question: % right", 30, "g")
+    for v in (0, 50, 100):
+        o += f'<path d="M{x0},{py(v):.1f} H{x1}" class="{"s-g" if v == 0 else "s-line"} f-none" stroke-width="{3 if v == 0 else 1.6}"/>'
+        o += T(x0 - 16, py(v) + 12, str(v), 34, "g", anchor="end")
+    o += T(x0 - 56, py(100) - 34, "a new wording: % right", 40, "")
     for k in ks:
-        o += f'<path d="M{px(k):.1f},{y0} V{y0 + 10}" class="s-g f-none" stroke-width="2.2"/>'
-        o += T(px(k), y0 + 52, str(k), 36, "b", anchor="middle")
-    o += T(x1, y0 + 104, "training questions about the tested fact, out of six", 30, "g", anchor="end")
-    # asked in the exact wording of a training question: a band, since it is a range, and only where such a question exists
-    o += f'<rect x="{px(1):.1f}" y="{py(99.7):.1f}" width="{x1 - px(1):.1f}" height="{py(95.7) - py(99.7):.1f}" class="band" data-step="4"/>'
-    o += T(x1, py(95.7) + 40, "same wording as in training: 96 to 100%", 32, "b", anchor="end", step=4)
-    for nm in ("2B", "4B", "7B", "1.5B"):
-        vs = CURVES[nm]
-        d = "M" + " L".join(f"{px(k):.1f},{py(v):.1f}" for k, v in zip(ks, vs))
-        o += f'<path d="{d}" class="s-m f-none" stroke-width="2.5" stroke-linejoin="round" data-step="3"/>'
-    o += T(x1 - 10, py(30), "gray: larger models, same shape", 30, "g", anchor="end", step=3)
+        o += T(px(k), y0 + 52, str(k), 40, "b", anchor="middle")
+    o += T(x1, y0 + 108, "training questions about the fact, of six", 38, "", anchor="end")
+    # asked in the exact wording of a training question: only where such a question exists
+    o += f'<rect x="{px(1):.1f}" y="{py(99.7):.1f}" width="{x1 - px(1):.1f}" height="{py(95.7) - py(99.7):.1f}" class="f-ink" data-step="4"/>'
+    o += T(px(1) + 10, py(95.7) + 52, "same wording: 96%+", 44, "b", step=4)
+    d7 = "M" + " L".join(f"{px(k):.1f},{py(v):.1f}" for k, v in zip(ks, CURVES["7B"]))
+    o += f'<path d="{d7}" class="s-g f-none" stroke-width="6" stroke-linejoin="round" data-step="3"/>'
+    o += T(x1 - 6, py(16), "gray: a 9× larger model,", 36, "g", anchor="end", step=3)
+    o += T(x1 - 6, py(16) + 42, "65% with one question", 36, "g", anchor="end", step=3)
     vs = CURVES["0.8B"]
     d = "M" + " L".join(f"{px(k):.1f},{py(v):.1f}" for k, v in zip(ks, vs))
-    o += f'<path d="{d}" class="s-acc f-none draw" stroke-width="6" stroke-linejoin="round" stroke-linecap="round" pathLength="1" data-step="1"/>'
+    o += f'<path d="{d}" class="s-acc f-none draw" stroke-width="9" stroke-linejoin="round" stroke-linecap="round" pathLength="1" data-step="1"/>'
     for i, (k, v) in enumerate(zip(ks, vs)):
         dl = f' style="transition-delay:{0.15 * i + 0.1:.2f}s"'
-        o += f'<circle cx="{px(k):.1f}" cy="{py(v):.1f}" r="12" class="f-acc pt"{dl} data-step="1"/>'
-    o += f'<circle cx="{px(6):.1f}" cy="{py(59.5):.1f}" r="13" class="pt gray" data-step="2"/>'
-    o += T(px(6) - 28, py(59.5) + 12, "one question, six times: 59.5", 34, "b", anchor="end", step=2)
-    # the three numbers this slide is about, as large as the column allows
-    o += T(tx, 60, "Question 2", 32, "a b", step=1)
-    for i, (lab, v) in enumerate((("no question", 9.0), ("one question", 44.3), ("six questions", 78.2))):
-        y = 190 + i * 150
-        o += T(tx, y - 56, lab, 38, "g", step=1) + N(tx + 640, y + 30, v, 116, "b" if i < 2 else "b a", anchor="end", at=1, dec=0, step=1)
-    o += big(tx, 628, ["The fact is in the weights.", "A new wording misses it."], 44, step=4)
-    return svg(o, 740, "Accuracy on a new question rises from 9 to 78 percent as the number of distinct training questions about the tested fact goes from zero to six")
+        o += f'<circle cx="{px(k):.1f}" cy="{py(v):.1f}" r="16" class="f-acc pt"{dl} data-step="1"/>'
+    o += f'<circle cx="{px(6):.1f}" cy="{py(59.5):.1f}" r="20" class="pt gray" data-step="2"/>'
+    o += T(px(6) - 6, py(59.5) + 66, "same question ×6:", 40, "b", anchor="end", step=2) + T(px(6) - 6, py(59.5) + 116, "59.5%", 52, "b", anchor="end", step=2)
+    # the number this slide is about
+    o += T(tx, 56, "Question 2", 36, "a b", step=1)
+    o += T(tx, 140, "no question about the fact", 50, "b", step=1)
+    o += N(tx, 344, 9.0, 220, "b a", at=1, dec=0, step=1)
+    o += T(tx + 390, 262, "one: 44%", 64, "b", step=1) + T(tx + 390, 344, "six: 78%", 64, "b", step=1)
+    o += T(tx, 430, "though the sentence itself", 40, "g", step=1) + T(tx, 478, "was in training", 40, "g", step=1)
+    o += big(0, 700, ["The fact is in the weights.", "A new wording misses it."], 76, step=4)
+    return svg(o, 800, "Accuracy on a new question rises from 9 to 78 percent as the number of distinct training questions about the tested fact goes from zero to six")
 
 
-S("k", "Questions per tested fact", _k(), steps=4, cite=CP,
-  fn="Fig. 1 and Table 6 of the paper: 2,000 sentences, no fact changes. Exact values 9.0, 44.3, 78.2; band 95.7 to 99.7.", css='''
+S("k", "Questions per tested fact", _k(), steps=4, css='''
 .pt[data-step]{transition:opacity .3s ease}
-.band{fill:var(--soft);stroke:var(--mute);stroke-width:1.2}
 ''')
 
 # ---------------------------------------------------------------- 14 reader, store and memory
 def _sys():
-    o = f'<rect x="0" y="0" width="640" height="290" rx="18" class="box"/>' + T(30, 60, "store", 46, "b")
-    o += f'<rect x="24" y="84" width="592" height="62" rx="10" class="note old"/>' + T(44, 126, "… plays for Rudeš.", 32, "g")
-    o += f'<rect x="24" y="158" width="592" height="62" rx="10" class="note new"/>' + T(44, 200, "… plays for NK Nafta Lendava.", 32, "a md")
-    o += T(44, 264, "+ 11,800 other sentences", 28, "m")
-    o += T(0, 340, "Old sentences stay. No dates.", 38, "g")
-    o += arrow(654, 150, 746, 150, w=3) + T(700, 126, "5 notes", 30, "g", anchor="middle")
+    o = f'<rect x="0" y="0" width="640" height="236" rx="18" class="box"/>' + T(30, 60, "store", 46, "b")
+    o += f'<rect x="24" y="80" width="592" height="62" rx="10" class="note old"/>' + T(44, 122, "… plays for Rudeš.", 32, "g")
+    o += f'<rect x="24" y="154" width="592" height="62" rx="10" class="note new"/>' + T(44, 196, "… plays for NK Nafta Lendava.", 32, "a md")
+    o += big(0, 320, ["Old sentences stay.", "No dates."], 68)
+    o += arrow(654, 150, 746, 150, w=4) + T(700, 124, "5 notes", 30, "g", anchor="middle")
     o += box(760, 86, 300, 128, "reader", size=58)
-    o += arrow(1074, 150, 1126, 150, w=3)
+    o += arrow(1074, 150, 1126, 150, w=4)
     # one bar, the whole of the changed facts: new value, old value, neither
     bx, bw, by, bh = 1140, 560, 148, 60
     segs = [(47.1, "new value", "seg-new"), (31.1, "old value", "seg-old"), (21.8, "neither", "seg-rest")]
-    o += '<g data-step="1">' + T(bx, 22, "reader alone, on changed facts", 30, "g")
+    o += '<g data-step="1">' + T(bx, 22, "reader alone, on changed facts", 34, "g")
     acc = 0.0
     for v, name, cls in segs:
         sx, sw = bx + bw * acc / 100, bw * v / 100
         o += f'<rect x="{sx + 2:.1f}" y="{by}" width="{sw - 4:.1f}" height="{bh}" class="{cls}"/>'
-        o += T(sx + sw / 2, by - 18, f"{v:.0f}%", 100 if cls == "seg-new" else 56, "b num" if cls == "seg-new" else "num g", anchor="middle")
-        o += T(sx + sw / 2, by + bh + 40, name, 30, "b" if cls == "seg-new" else "g", anchor="middle")
+        o += T(sx + sw / 2, by - 18, f"{v:.0f}%", 104 if cls == "seg-new" else 56, "b num" if cls == "seg-new" else "num g", anchor="middle")
+        o += T(sx + sw / 2, by + bh + 42, name, 32, "b" if cls == "seg-new" else "g", anchor="middle")
         acc += v
     o += '</g>'
-    o += box(700, 400, 400, 140, "memory", "updated monthly", size=58, step=2)
-    o += arrow(1114, 470, 1176, 470, w=3, step=2)
-    a, aw = fact(1190, 420, "NK Nafta Lendava", cls="acc ans", step=2, size=40, h=100, pad=24)
+    o += box(700, 440, 400, 130, "memory", "updated monthly", size=58, step=2)
+    o += arrow(1114, 505, 1176, 505, w=4, step=2)
+    a, aw = fact(1190, 452, "NK Nafta Lendava", cls="acc ans", step=2, size=44, h=106, pad=24)
     o += a
     cx = 1190 + aw / 2
-    o += poly([(cx, 412), (cx, 310), (700, 310), (700, 176)], cls="s-acc", w=4, mk="ah-acc", step=3)
-    o += T((cx + 700) / 2, 294, "in the notes? then use it", 32, "a b", anchor="middle", step=3)
-    o += big(0, 668, ["Evidence check: use the memory's answer", "if the notes contain it."], 56, step=3)
-    return svg(o, 750, "A reader LLM answers from a store that keeps old and new sentences; a monthly updated memory answers on its own; an evidence check combines them")
+    o += poly([(cx, 444), (cx, 340), (700, 340), (700, 180)], cls="s-acc", w=5, mk="ah-acc", step=3)
+    o += big(0, 668, ["Evidence check"], 96, step=3)
+    o += T(0, 738, "use the memory's answer if the notes contain it, else the reader's", 46, "b", step=3)
+    return svg(o, 770, "A reader LLM answers from a store that keeps old and new sentences; a monthly updated memory answers on its own; an evidence check combines them")
 
 
-S("sys", "Testbed 2: a reader, a store, a memory", _sys(), steps=3, cite=CP,
-  fn="HoH (Ouyang et al., ACL 2025): Wikipedia changes from July to December 2024. Notes: the five sentences found for a question.", css='''
+S("sys", "Testbed 2: a reader, a store, a memory", _sys(), steps=3, cite="HoH: Ouyang et al., ACL 2025", css='''
 .note.new{stroke:var(--acc);fill:var(--acc-soft)}
 .seg-new{fill:var(--ink)}
-.seg-old{fill:none;stroke:var(--mute);stroke-width:3;stroke-dasharray:7 6}
-.seg-rest{fill:none;stroke:var(--line);stroke-width:2.5}
+.seg-old{fill:#b9bfc7;stroke:var(--mute);stroke-width:3;stroke-dasharray:8 6}
+.seg-rest{fill:none;stroke:var(--mute);stroke-width:2.5}
 ''')
 
 # ---------------------------------------------------------------- 15 main result
@@ -156,65 +129,67 @@ REMEDIES = [(52.7, 76.9), (55.0, 76.1), (57.7, 75.2), (55.4, 67.5)]
 
 
 def plane2():
-    """The window of the second testbed's results, 19 pixels per point on both axes."""
-    return Plane(820, 640, 855, 475, XL2, YL2, xr=(40, 85), yr=(60, 85), xt=(40, 60, 80), yt=(60, 70, 80))
+    """The window of the second testbed's results, 21 pixels per point on both axes."""
+    return Plane(720, 690, 945, 525, XL2, YL2, xr=(40, 85), yr=(60, 85), xt=(40, 60, 80), yt=(60, 70, 80))
 
 
 def _res():
     pf, p = plane1(), plane2()
-    # first the familiar full square, with the window that the later views enlarge
+    # first the familiar full square, with the box that the later views enlarge
     o = pf.axes(step=0, until=1)
     o += pf.window(p, step=0, until=1)
-    o += T(pf.px(85), pf.py(60) + 44, "everything below happens in this window", 28, "g", anchor="end", step=0, until=1)
+    o += T(pf.px(40), pf.py(60) + 60, "all later results", 44, "b", step=0, until=1) + T(pf.px(40), pf.py(60) + 112, "land in this box", 44, "b", step=0, until=1)
     fx, fy = pf.px(RD[0]), pf.py(RD[1])
-    o += f'<circle cx="{fx:.1f}" cy="{fy:.1f}" r="15" class="pt f-ink" data-step="0" data-until="1"/>'
-    # then the window, enlarged
-    o += p.axes(step=1)
-    # the number of each step, as large as the column allows; the sentence under it says what it is
-    o += T(0, 60, "changed facts answered with the new value", 30, "g")
-    hero = [(0, 2, "reader alone", 47.1, "b", "no memory yet"),
-            (2, 3, "+ memory, targeted questions", 72.7, "b a", "but it needs the test's answer"),
-            (3, 4, "+ memory, untargeted questions", 44.7, "b", "no gain, and the rest drops 8 points"),
-            (4, 5, "four more attempts, no test answer", 57.7, "b", "at best"),
-            (5, None, "no memory, store filtered by date", 76.6, "b", "needs dated documents")]
-    for stp, unt, lab, v, cls, sub in hero:
-        o += T(0, 190, lab, 40, "b", step=stp, until=unt)
-        o += N(0, 400, v, 200, cls, at=stp, step=stp, until=unt)
-        o += T(0, 478, sub, 38, "g", step=stp, until=unt)
+    o += f'<circle cx="{fx:.1f}" cy="{fy:.1f}" r="24" class="pt f-ink" data-step="0" data-until="1"/>'
+    # then the box, enlarged
+    o += p.axes(step=1, goal=False)
+    # the number of each step, as large as the column allows, and what it means in a few words
+    o += T(0, 56, "changed facts answered with the new value", 34, "g")
+    hero = [(0, 2, None, "reader alone", "b", 47.1, []),
+            (2, 3, None, "+ memory, targeted", "b a", 72.7, ["but it needs", "the test's answer"]),
+            (3, 4, "reader alone 47.1%", "+ memory, untargeted", "b", 44.7, ["no gain", "the rest: −8 points"]),
+            (4, 5, None, "four more attempts", "b", 57.7, ["at best,", "without the test's answer"]),
+            (5, None, None, "no memory, filter by date", "b", 76.6, ["needs dated", "documents"])]
+    for stp, unt, ref, lab, cls, v, subs in hero:
+        if ref:
+            o += T(0, 118, ref, 44, "g", step=stp, until=unt)
+        o += T(0, 186, lab, 50, cls, step=stp, until=unt)
+        o += N(0, 400, v, 208, cls, at=stp, step=stp, until=unt)
+        o += big(0, 500, subs, 56, step=stp, until=unt)
     o += p.move(RD, TG, step=2)
-    o += p.move(RD, UN, cls="s-g", head="ah", step=3)
-    ux, uy = p.px(UN[0]), p.py(UN[1])
+    o += p.move(RD, UN, cls="s-g", head="ahb", step=3)
+    mx, my = (p.px(RD[0]) + p.px(UN[0])) / 2, (p.py(RD[1]) + p.py(UN[1])) / 2
+    o += T(mx + 40, my + 24, "−8", 60, "b", step=3)
     for xv, yv in REMEDIES:
-        o += p.point(xv, yv, cls="gray", step=4, r=10)
-    o += T(p.px(53.5), p.py(75.2) + 66, "four more attempts", 30, "g", step=4)
-    o += p.point(*RD, "reader alone", cls="f-ink", dx=0, dy=-34, anchor="middle", step=1, lcls="b")
-    o += p.point(*TG, "targeted", cls="f-acc", step=2, dx=0, dy=-34, anchor="middle", lcls="a b", size=38)
+        o += p.point(xv, yv, cls="gray", step=4, r=16)
+    o += T(p.px(57.7) + 30, p.py(75.2) + 56, "57.7", 48, "b", step=4)
+    o += p.point(*RD, "reader alone", cls="f-ink", dx=0, dy=-42, anchor="middle", step=1)
+    o += p.point(*TG, "targeted", cls="f-acc", step=2, dx=0, dy=-42, anchor="middle", lcls="a b", size=54)
     o += p.point(*UN, cls="hollow acc", step=3)
-    o += T(p.x0 + 16, uy + 62, "untargeted", 38, "b", step=3)
+    o += T(p.x0 + 20, p.py(UN[1]) + 88, "untargeted", 54, "b", step=3)
     o += p.diamond(*DF, step=5)
-    o += T(p.x0 + p.w - 4, p.py(DF[1]) + 62, "date filtering", 38, "b", anchor="end", step=5)
-    return svg(o, 760, "On the map, a memory trained on targeted questions moves the system far to the right, an untargeted one moves it down, and date filtering without a memory is furthest right")
+    o += T(p.x0 + p.w - 12, p.py(DF[1]) + 92, "date filtering", 54, "b", anchor="end", step=5)
+    return svg(o, 800, "On the map, a memory trained on targeted questions moves the system far to the right, an untargeted one moves it down, and date filtering without a memory is furthest right")
 
 
-S("res", "Main result", _res(), steps=5, cite=CP,
-  fn="Tables 3 and 4 of the paper. From the second view on, the plot is the window marked in the first, enlarged.")
+S("res", "Main result", _res(), steps=5)
 
 # ---------------------------------------------------------------- 16 when to use such a memory
 def _when():
-    o = box(0, 10, 620, 140, "Dated documents?", size=54)
-    o += arrow(634, 80, 750, 80, w=3) + T(692, 62, "yes", 30, "g", anchor="middle")
-    o += big(780, 78, ["Filter by date."], 72) + T(780, 136, "76.6%, with no memory", 38, "g")
-    o += arrow(310, 162, 310, 262, w=3, step=1) + T(332, 224, "no", 30, "g", step=1)
-    o += box(0, 274, 620, 140, "Know what will be asked?", size=46, step=1)
-    o += arrow(634, 344, 750, 344, w=3, step=1) + T(692, 326, "yes", 30, "g", anchor="middle", step=1)
-    o += big(780, 330, ["A memory, with several", "questions per fact."], 60, step=1)
-    o += arrow(310, 426, 310, 526, w=3, step=2) + T(332, 488, "no", 30, "g", step=2)
-    o += big(0, 624, ["Otherwise: not reliable yet."], 84, step=2)
-    o += T(0, 690, "44.7%, against 47.1% for the reader alone", 38, "g", step=2)
-    return svg(o, 710, "Two questions decide where a question-trained memory fits: dated documents, and questions known in advance")
+    o = box(0, 10, 560, 140, "Dated documents?", size=52)
+    o += arrow(574, 80, 690, 80, w=4) + T(632, 58, "yes", 44, "b", anchor="middle")
+    o += big(720, 90, ["Filter by date."], 84) + T(720, 150, "76.6%, with no memory", 44, "g")
+    o += arrow(280, 162, 280, 262, w=4, step=1) + T(304, 230, "no", 44, "b", step=1)
+    o += box(0, 274, 560, 140, "Know the questions?", size=50, step=1)
+    o += arrow(574, 344, 690, 344, w=4, step=1) + T(632, 322, "yes", 44, "b", anchor="middle", step=1)
+    o += big(720, 330, ["A memory, several", "questions per fact."], 76, step=1)
+    o += arrow(280, 426, 280, 526, w=4, step=2) + T(304, 494, "no", 44, "b", step=2)
+    o += big(0, 650, ["Otherwise: not reliable yet."], 100, step=2)
+    o += T(0, 716, "44.7%, against 47.1% for the reader alone", 44, "g", step=2)
+    return svg(o, 740, "Two questions decide where a question-trained memory fits: dated documents, and questions known in advance")
 
 
-S("when", "When to use such a memory", _when(), steps=2, cite=CP, fn="Sec. 6 of the paper.")
+S("when", "When to use such a memory", _when(), steps=2)
 
 # ---------------------------------------------------------------- 17 limitations
 S("cav", "Limitations", '''
@@ -222,27 +197,23 @@ S("cav", "Limitations", '''
 <li><b>The test asks only about the fact that changed.</b><span class="ev">Real users may ask about anything in the sentence.</span></li>
 <li><b>Old and new sentences differ by a few words.</b><span class="ev">Date filtering relies on that.</span></li>
 <li><b>One kind of memory.</b><span class="ev">A whole small model, trained again.</span></li>
-</ol>''', cite=CP, fn="From the paper's Limitations section.", css='''
-.sl-cav ol.nl li{margin-bottom:56px;font-size:54px}
-.sl-cav ol.nl li .ev{font-size:36px;margin-top:14px}
+</ol>''', css='''
+.sl-cav ol.nl li{margin-bottom:60px;font-size:60px}
+.sl-cav ol.nl li .ev{font-size:44px;margin-top:14px}
 ''')
 
 # ---------------------------------------------------------------- 18 back to question 1
-_bm, _bmw = _mini(note="never asked")
-S("back", "Back to question 1", f'''
+S("back", "Back to question 1", '''
 <div class="q wide"><p class="qn">Question 1, again</p>
 <p class="qt">How do you change one fact a language model has memorized, and nothing else?</p>
 <p class="q2 rise" data-step="1">One fact per sentence: <b>retrain, with replay.</b></p>
-<p class="q2 rise" data-step="2">Several facts per sentence: <b>only what was asked can be fixed, or found.</b></p>
-<p class="q3 rise" data-step="3">A memory model knows<br>only what it was asked.</p></div>
-<svg class="bk-m" width="{_bmw * 1.2:.0f}" height="{124 * 1.2:.0f}" viewBox="-4 -4 {_bmw:.0f} 124" aria-hidden="true">{_bm}</svg>''', steps=3, h1=False, css='''
+<p class="q2 rise" data-step="2">Several facts: <b>only what was asked can be fixed, or found.</b></p>
+<p class="q3 rise" data-step="3">A memory model knows<br>only what it was asked.</p></div>''', steps=3, h1=False, css='''
 .q.wide{width:1700px;top:110px}
-.sl-back .qt{font-size:52px;color:var(--ink2);font-weight:500}
-.sl-back .q2{margin-top:44px;font-size:46px}
+.sl-back .qt{font-size:38px;color:var(--mute);font-weight:500}
+.sl-back .q2{margin-top:44px;font-size:60px;line-height:1.18}
 .sl-back .q2 b{color:var(--ink);font-weight:600}
-.sl-back .q3{margin:56px 0 0;font-size:92px;line-height:1.08;font-weight:600;letter-spacing:-.02em;color:var(--acc-ink)}
-.bk-m{position:absolute;left:110px;top:856px}
-.sl-back .qc{opacity:1}
+.sl-back .q3{margin:64px 0 0;font-size:118px;line-height:1.06;font-weight:600;letter-spacing:-.02em;color:var(--acc-ink)}
 ''')
 
 # ---------------------------------------------------------------- backup: initial memory and updates
@@ -267,7 +238,9 @@ def _strong():
     return svg(o, 740, "Two number lines of new-value accuracy, one per initial memory: with targeted updates both are above 72 percent, with untargeted updates the memory first built with targeted questions falls to 28.7, below the reader alone")
 
 
-S("b_strong", "Backup: initial memory and updates", _strong(), steps=4, cite=CP, fn="Table 5 of the paper. Filled: updates on targeted questions. Hollow: on untargeted questions.")
+S("b_strong", "Backup: initial memory and updates", _strong(), steps=4, fn="Table 5 of the paper. Filled: updates on targeted questions. Hollow: on untargeted questions.", css='''
+.sl-b_strong .pt.hollow{stroke-width:5}
+''')
 
 # ---------------------------------------------------------------- backup: the ceiling of any chooser
 def _ceil():
@@ -287,7 +260,7 @@ def _ceil():
     return svg(o, 700, "On a number line of new-value accuracy the reader alone is at 47.1, a perfect chooser at 56.1, and date filtering without a memory at 76.6")
 
 
-S("b_ceil", "Backup: combining the two answers", _ceil(), steps=3, cite=CP,
+S("b_ceil", "Backup: combining the two answers", _ceil(), steps=3,
   fn="Table 4 of the paper. Perfect chooser: a question counts as right if either the reader's or the memory's answer is right.")
 
 # ---------------------------------------------------------------- backup: what the question generator knows
@@ -307,5 +280,7 @@ def _gen():
     return svg(o, 700, "On a number line of held-out accuracy: only the sentence 46.8, list of common questions 52.4, every fact 63.7, kind of fact 67.8, the test's answer 78.2")
 
 
-S("b_gen", "Backup: what the question generator knows", _gen(), steps=3, cite=CP,
-  fn="Tables 4 and 7 of the paper (attribute list, per-fact, attribute name, oracle). Same 2,000 sentences as the k experiment.")
+S("b_gen", "Backup: what the question generator knows", _gen(), steps=3,
+  fn="Tables 4 and 7 of the paper (attribute list, per-fact, attribute name, oracle). Same 2,000 sentences as the k experiment.", css='''
+.sl-b_gen .pt.hollow,.sl-b_ceil .pt.hollow{stroke-width:5}
+''')
