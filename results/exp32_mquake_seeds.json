@@ -1,6 +1,6 @@
 {
  "Replay": {
-  "seeds": 2,
+  "seeds": 3,
   "per_seed": [
    {
     "name": "ours",
@@ -19,35 +19,44 @@
     "hop_unedited": 98.76686831084226,
     "changed_new": 99.8489425981873,
     "changed_old": 0.10070493454179255
+   },
+   {
+    "name": "ours_s2",
+    "multihop_edited": 96.7,
+    "multihop_unedited": 97.91044776119404,
+    "hop_edited": 99.5831596498541,
+    "hop_unedited": 99.11586784550954,
+    "changed_new": 99.74823766364553,
+    "changed_old": 0.0
    }
   ],
   "mean": {
-   "multihop_edited": 97.1,
-   "multihop_unedited": 97.5,
+   "multihop_edited": 97.0,
+   "multihop_unedited": 97.6,
    "hop_edited": 99.7,
-   "hop_unedited": 98.8,
+   "hop_unedited": 98.9,
    "changed_new": 99.8,
-   "changed_old": 0.1
+   "changed_old": 0.0
   },
   "min": {
-   "multihop_edited": 96.8,
+   "multihop_edited": 96.7,
    "multihop_unedited": 97.4,
-   "hop_edited": 99.7,
+   "hop_edited": 99.6,
    "hop_unedited": 98.8,
-   "changed_new": 99.8,
+   "changed_new": 99.7,
    "changed_old": 0.0
   },
   "max": {
    "multihop_edited": 97.4,
-   "multihop_unedited": 97.6,
+   "multihop_unedited": 97.9,
    "hop_edited": 99.7,
-   "hop_unedited": 98.8,
+   "hop_unedited": 99.1,
    "changed_new": 99.8,
    "changed_old": 0.1
   }
  },
  "Linear 0.5": {
-  "seeds": 2,
+  "seeds": 3,
   "per_seed": [
    {
     "name": "merge_a0.5",
@@ -66,15 +75,24 @@
     "hop_unedited": 97.53373662168451,
     "changed_new": 10.221550855991943,
     "changed_old": 87.71399798590132
+   },
+   {
+    "name": "merge_a0.5_s2",
+    "multihop_edited": 5.3,
+    "multihop_unedited": 96.16915422885572,
+    "hop_edited": 25.218841183826594,
+    "hop_unedited": 97.95253606328525,
+    "changed_new": 9.919436052366565,
+    "changed_old": 87.21047331319235
    }
   ],
   "mean": {
    "multihop_edited": 5.3,
-   "multihop_unedited": 95.9,
-   "hop_edited": 24.9,
-   "hop_unedited": 97.5,
-   "changed_new": 9.6,
-   "changed_old": 87.5
+   "multihop_unedited": 96.0,
+   "hop_edited": 25.0,
+   "hop_unedited": 97.6,
+   "changed_new": 9.7,
+   "changed_old": 87.4
   },
   "min": {
    "multihop_edited": 5.3,
@@ -82,19 +100,19 @@
    "hop_edited": 24.4,
    "hop_unedited": 97.4,
    "changed_new": 9.0,
-   "changed_old": 87.4
+   "changed_old": 87.2
   },
   "max": {
    "multihop_edited": 5.3,
    "multihop_unedited": 96.2,
    "hop_edited": 25.4,
-   "hop_unedited": 97.5,
+   "hop_unedited": 98.0,
    "changed_new": 10.2,
    "changed_old": 87.7
   }
  },
  "TIES": {
-  "seeds": 2,
+  "seeds": 3,
   "per_seed": [
    {
     "name": "merge_ties",
@@ -113,22 +131,31 @@
     "hop_unedited": 98.25500232666357,
     "changed_new": 4.431017119838872,
     "changed_old": 94.5115810674723
+   },
+   {
+    "name": "merge_ties_s2",
+    "multihop_edited": 3.2,
+    "multihop_unedited": 96.3681592039801,
+    "hop_edited": 19.96665277198833,
+    "hop_unedited": 97.81293624941834,
+    "changed_new": 3.474320241691843,
+    "changed_old": 95.41792547834844
    }
   ],
   "mean": {
-   "multihop_edited": 3.5,
-   "multihop_unedited": 96.7,
-   "hop_edited": 20.7,
-   "hop_unedited": 98.1,
-   "changed_new": 4.4,
-   "changed_old": 94.3
+   "multihop_edited": 3.4,
+   "multihop_unedited": 96.6,
+   "hop_edited": 20.5,
+   "hop_unedited": 98.0,
+   "changed_new": 4.1,
+   "changed_old": 94.7
   },
   "min": {
    "multihop_edited": 3.2,
-   "multihop_unedited": 96.7,
-   "hop_edited": 20.7,
-   "hop_unedited": 97.9,
-   "changed_new": 4.4,
+   "multihop_unedited": 96.4,
+   "hop_edited": 20.0,
+   "hop_unedited": 97.8,
+   "changed_new": 3.5,
    "changed_old": 94.2
   },
   "max": {
@@ -137,7 +164,12 @@
    "hop_edited": 20.7,
    "hop_unedited": 98.3,
    "changed_new": 4.4,
-   "changed_old": 94.5
+   "changed_old": 95.4
   }
+ },
+ "verdict": {
+  "replay_hop_edited_above_merges": true,
+  "merges_old_above_replay": true,
+  "holds": true
  }
 }
