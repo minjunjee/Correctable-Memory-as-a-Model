@@ -101,4 +101,12 @@ ol.nl li .ev{display:block;font-size:26px;line-height:1.4;color:var(--ink2);marg
 #notes-body p{margin:0 0 .7em}
 #notes-body .k{color:var(--acc-ink);font-weight:600;white-space:nowrap}
 #notes-body .p{color:#a15c00;font-weight:600;white-space:nowrap}
+#notes-body p{opacity:.5}
+#notes-body p.cur{opacity:1}
+/* presenter view: the slide in the upper part of the window, the script large below it */
+body.presenter #viewport{inset:0 0 56vh 0}
+body.presenter #notes{display:block;top:44vh;max-height:none;padding:18px 34px 70px}
+body.presenter #notes-meta{font-size:18px;position:sticky;top:-18px;background:#fff;padding:14px 0 8px;margin:-14px 0 8px;z-index:1}
+body.presenter #notes-body{font-size:27px;line-height:1.62;max-width:1500px}
+body.presenter #notes-body p{margin:0 0 .8em}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01s!important;transition-delay:0s!important;animation-duration:.01s!important;animation-delay:0s!important}}

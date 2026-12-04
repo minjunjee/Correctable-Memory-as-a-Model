@@ -6,7 +6,8 @@
   var pos=document.getElementById('pos'), ctl=document.getElementById('ctl');
   var cur=0, now=0, started=null, idleT=null, lastSwipe=0;
   function steps(i){return +(slides[i].getAttribute('data-steps')||0);}
-  function fit(){var k=Math.min(window.innerWidth/1920, window.innerHeight/1080); stage.style.transform='scale('+k+')';}
+  // the stage fills the viewport element, which is the whole window, or its upper part in the presenter view
+  function fit(){var v=document.getElementById('viewport'), k=Math.min(v.clientWidth/1920, v.clientHeight/1080); stage.style.transform='scale('+k+')';}
   function fmt(s){s=Math.max(0,Math.round(s));var m=Math.floor(s/60), r=s%60;return m+':'+(r<10?'0':'')+r;}
   function count(el,show){
     var target=parseFloat(el.getAttribute('data-count')), dec=+(el.getAttribute('data-dec')||0), suf=el.getAttribute('data-suffix')||'';
@@ -17,9 +18,12 @@
     (function tick(t){ var p=Math.min(1,Math.max(0,(t-t0-delay)/dur)), e=1-Math.pow(1-p,3);
       el.textContent=(target*e).toFixed(dec)+suf; if(p<1) el._raf=requestAnimationFrame(tick); })(t0);
   }
-  function renderNotes(){
+  function renderNotes(scroll){
     var s=slides[cur], a=s.querySelector('aside.notes');
     nbody.innerHTML=a?a.innerHTML:'';
+    // one paragraph per click: mark the one being said
+    var ps=nbody.querySelectorAll('p'), c=ps[Math.min(now,ps.length-1)];
+    if(c){ c.classList.add('cur'); if(scroll && document.body.classList.contains('presenter')){ try{ notes.scrollTop=Math.max(0,c.offsetTop-64); }catch(e){} } }
     var el=started===null?0:(Date.now()-started)/1000;
     nmeta.textContent='Slide '+(cur+1)+' / '+slides.length+'  ·  '+(s.getAttribute('data-title')||'')+'  ·  this slide '+fmt(+s.getAttribute('data-sec')||0)+'  ·  planned at start of slide '+fmt(+s.getAttribute('data-cum')||0)+'  ·  elapsed '+fmt(el);
   }
@@ -36,7 +40,7 @@
     pos.textContent=(cur+1)+' / '+slides.length+(n?'  ·  '+now+'/'+n:'');
     var h='#s'+(cur+1)+'-'+now;
     if(location.hash!==h){ try{history.replaceState(null,'',h);}catch(e){ try{location.hash=h;}catch(e2){} } }
-    renderNotes();
+    renderNotes(true);
     tell();
   }
   // Two windows of the same file follow each other: one on the projector, one for the presenter with the notes open (N).
@@ -61,6 +65,8 @@
   function prev(){ if(now>0) go(cur,now-1); else if(cur>0) go(cur-1,99); }
   function fromHash(){var m=/^#s(\d+)(?:-(\d+))?$/.exec(location.hash||''); if(m){go(+m[1]-1,+(m[2]||0)); return true;} return false;}
   function toggleNotes(){notes.classList.toggle('open'); renderNotes();}
+  // presenter view (P): the slide small at the top, the script large below, the current paragraph marked
+  function togglePresenter(){document.body.classList.toggle('presenter'); fit(); renderNotes(true);}
   function full(){ try{ if(document.fullscreenElement){document.exitFullscreen();} else { var p=document.documentElement.requestFullscreen(); if(p&&p.catch) p.catch(function(){}); } }catch(e){} }
   function wake(){ ctl.classList.remove('idle'); clearTimeout(idleT); idleT=setTimeout(function(){ctl.classList.add('idle');},2600); }
 
@@ -75,6 +81,7 @@
     else if(k==='ArrowUp'){e.preventDefault();go(cur-1,0);}
     else if(k==='Home'){go(0,0);} else if(k==='End'){go(slides.length-1,0);}
     else if(k==='n'||k==='N'){toggleNotes();}
+    else if(k==='p'||k==='P'){togglePresenter();}
     else if(k==='f'||k==='F'){full();}
   });
   var vp=document.getElementById('viewport'), tx=0, ty=0;
