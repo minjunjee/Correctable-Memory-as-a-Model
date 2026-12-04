@@ -484,7 +484,7 @@ def load_facts(args):
 
 def tag_(args):
     t = "tiny" if getattr(args, "tiny", False) else ("small" if getattr(args, "small", False) else "")
-    if getattr(args, "memory", None):   # v3.23: 다른 기억 모델은 폴더를 나눈다 (예: small_m2B)
+    if getattr(args, "memory", None) and os.environ.get("EXP17_MEMTAG_OFF") != "1":   # v3.23: 다른 기억 모델은 폴더를 나눈다 (예: small_m2B). 실험 35는 기억마다 따로 만든 폴더를 써서 끈다
         t = (t + "_" if t else "") + "m" + args.memory.split("-")[-1]
     return t
 

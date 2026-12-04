@@ -10,7 +10,7 @@ import torch
 part = sys.argv[1]
 if part == "train":
     import exp17_hoh as H
-    args = SimpleNamespace(seed=0, reader=None, memory=None, full=True, small=False, tiny=False, bs=16, max_tokens=6144, lr=2e-5, epochs=6, ul_w=1.0)
+    args = SimpleNamespace(seed=0, reader=None, memory=os.environ.get("BENCH_MEMORY"), full=True, small=False, tiny=False, bs=16, max_tokens=6144, lr=2e-5, epochs=6, ul_w=1.0)
     facts = H.load_facts(args)
     mem = H.Mem(args)
     ts = H.world_at(facts, 0)[:1500]
