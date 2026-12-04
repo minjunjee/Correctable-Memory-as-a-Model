@@ -84,9 +84,9 @@ def _ways():
     o += arrow(1448, 505, 1494, 505, w=4, step=3)
     c, cw = fact(1508, 445, "Rudeš", size=54, h=120, pad=22, step=3)
     o += c + '</g>'
-    o += big(0, 730, ["No documents at answer time."], 104, step=3, until=4)
-    o += big(0, 730, ['That model is a <tspan class="a">memory</tspan>.'], 124, step=4)
-    o += T(0, 812, "What it knows is in its weights.", 56, "b", step=4)
+    o += big(0, 716, ["No documents at answer time."], 104, step=3, until=4)
+    o += big(0, 716, ['That model is a <tspan class="a">memory</tspan>.'], 124, step=4)
+    o += T(0, 796, "What it knows is in its weights.", 56, "b", step=4)
     return svg(o, 830, "Two ways to answer a question from documents: search and read them every time, or train a model on them once and answer from memory")
 
 
@@ -126,8 +126,8 @@ def _mam():
     c, cw = fact(1200, 426, "Croatian", size=64, h=120, pad=28, step=3)
     o += c + T(384, 474, "What nationality", 36, "", anchor="end", step=3) + T(384, 520, "is Luka Dumančić?", 36, "", anchor="end", step=3)
     o += '</g>' + big(0, 480, ["Thousands of sentences.", "This is one."], 100, step=0, until=1)
-    o += big(0, 710, ["No documents.", "It answers from memory."], 92, step=3, until=4, lh=104)
-    o += big(0, 710, ["It studied the sentences", "and the training questions."], 92, step=4, lh=104)
+    o += big(0, 686, ["No documents.", "It answers from memory."], 92, step=3, until=4, lh=98)
+    o += big(0, 686, ["It studied the sentences", "and the training questions."], 92, step=4, lh=98)
     return svg(o, 830, "A large LLM writes questions and answers from a sentence; a small language model is fine-tuned on them and on the sentence; it then answers a question with no document")
 
 

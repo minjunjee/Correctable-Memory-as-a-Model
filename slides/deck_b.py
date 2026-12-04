@@ -27,15 +27,15 @@ def _multi():
     o += big(0, 560, ["Which team does", "Luka Dumančić play for?"], 116, step=2, until=3)
     o += T(0, 314, "The test asks: " + TESTQ, 50, "b", step=3)
     # the two kinds of training question, side by side
-    o += big(0, 462, ["Untargeted"], 116, step=3) + T(0, 524, "written from the sentence alone", 46, "g", step=3)
+    o += big(0, 446, ["Untargeted"], 116, step=3) + T(0, 508, "written from the sentence alone", 46, "g", step=3)
     for j in range(4):
-        o += qchip(j * 88, 548, s=76, step=3)
-    o += T(0, 694, "none about the team", 60, "b", step=3)
-    o += big(900, 462, ["Targeted"], 116, "b a", step=4) + T(900, 524, "written from the test\'s answer", 46, "a", step=4)
+        o += qchip(j * 88, 532, s=76, step=3)
+    o += T(0, 678, "none about the team", 60, "b", step=3)
+    o += big(900, 446, ["Targeted"], 116, "b a", step=4) + T(900, 508, "written from the test\'s answer", 46, "a", step=4)
     for j in range(5):
-        o += qchip(900 + j * 88, 548, s=76, cls="acc", step=4)
-    o += T(900, 694, "all about the team", 60, "a b", step=4)
-    o += big(900, 762, ["Impossible in practice:", "the best case only."], 52, "b", step=4, lh=60)
+        o += qchip(900 + j * 88, 532, s=76, cls="acc", step=4)
+    o += T(900, 678, "all about the team", 60, "a b", step=4)
+    o += big(900, 740, ["Impossible in practice:", "the best case only."], 52, "b", step=4, lh=56)
     return svg(o, 840, "The sentence about Luka Dumančić states five facts; the generated questions ask about four of them and the test asks about the fifth")
 
 
@@ -89,7 +89,7 @@ def _k():
         o += N(tx, 396, v, 210, cls, at=stp, dec=dec, suffix=suf, step=stp, until=unt)
         o += big(tx, 480, subs, 60, "b", step=stp, until=unt, lh=70)
     o += big(tx, 640, ["though the sentence itself", "was in training"], 50, "b", step=1, until=2, lh=58)
-    o += big(0, 700, ["What was asked is in the weights.", "A new wording can still miss it."], 84, step=3, lh=96)
+    o += big(0, 692, ["What was asked is in the weights.", "A new wording can still miss it."], 84, step=3, lh=96)
     return svg(o, 830, "Accuracy on a new question rises from 9 to 78 percent as the number of distinct training questions about the tested fact goes from zero to six")
 
 
@@ -129,7 +129,7 @@ def _sys():
     cx = 660 + aw / 2
     o += poly([(cx, 412), (cx, 270), (935, 270), (935, 142)], cls="s-acc", w=5, mk="ah-acc", step=3)
     o += T(cx + 22, 366, "in the notes?", 48, "a b hl", step=3)
-    o += big(0, 690, ["Trust the memory", "only if a note agrees."], 96, step=3, lh=104)
+    o += big(0, 682, ["Trust the memory", "only if a note agrees."], 96, step=3, lh=102)
     return svg(o, 830, "A reader LLM answers from a store that keeps old and new sentences; a monthly retrained memory answers on its own; the memory is trusted only when a note contains its answer")
 
 
