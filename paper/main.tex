@@ -49,7 +49,7 @@
 \begin{abstract}
 Memory-as-a-model systems such as MeMo fine-tune a small language model on generated questions, and a larger LLM queries it instead of retrieving text.
 We ask whether such a memory stays correct as facts change.
-On MQuAKE-Remastered, MeMo-style merging leaves edited facts at their old values (at most 7.3\% of edited cases correct), reading new facts does not override what the memory memorized, and only training with replayed unchanged facts restores it (97.4\%).
+On MQuAKE-Remastered, MeMo-style merging leaves edited facts at their old values (under 9\% of edited cases correct across three seeds), reading new facts does not override what the memory memorized, and only training with replayed unchanged facts restores it (97.4\%).
 On monthly Wikipedia changes (HoH-QA), an updated memory helps a 9B reader of an outdated store only when its training questions were written from the test answer (72.7\% new-value accuracy vs.\ 47.1\% for the reader alone); with realistic questions it stays below date filtering (76.6\%) under every combination rule we tested, including an oracle router.
 A controlled experiment explains the gap: a memory answers a held-out question about an attribute reliably only after training on several distinct paraphrases asking for it (44.3\% with one, 78.2\% with six), from 0.8B to 7B parameters.
 Question-trained memories therefore pay off mainly when the attributes users will ask about are known in advance.
@@ -74,7 +74,7 @@ We ask whether a memory model can be kept correct as facts change, and what limi
 
 \note{문단 3: MQuAKE에서 본 것. 합치기, 읽기(지시를 넣어도), 복습과 함께 다시 학습. 숫자 하나씩.}
 We first test updates on MQuAKE-Remastered \citep{mquake_remastered}, where a 0.8B memory memorizes 5,186 single-fact sentences before 1,358 change.
-Merging in a model trained on the changes, MeMo's way of adding a collection, leaves the querying LLM (\emph{questioner}) at most 7.3\% correct on \emph{edited} cases across four merge methods, because the original weights dominate; upweighting the changes instead loses unchanged facts.
+Merging in a model trained on the changes, MeMo's way of adding a collection, leaves the querying LLM (\emph{questioner}) under 9\% correct on \emph{edited} cases across four merge methods and three seeds, because the original weights dominate; upweighting the changes instead loses unchanged facts.
 When the outdated memory reads five retrieved current facts, it still gives its old value on a fifth of changed sub-questions (58.0\% of edited cases correct, against 93.4\% before memorization).
 Training with replayed unchanged facts restores 97.4\% at 28.5\% of from-scratch FLOPs, and all three results hold for a standard Transformer, Qwen2.5-1.5B-Instruct.
 
@@ -162,9 +162,9 @@ Outdated ($\theta_0$), reading, follow notes & 53.1 & 98.2 & 71.3 & 98.3 & 0 & 0
 \quad linear $\alpha=0.5$$^\ast$ & 5.3 & 95.7 & 24.4 & 97.4 & 26.3\% & 98,376 \\
 \quad linear $\alpha=0.7$ & 72.5 & 37.0 & 86.1 & 48.0 & 26.3\% & 98,376 \\
 \quad linear $\alpha=0.8$ & 73.3 & 18.6 & 88.3 & 21.3 & 26.3\% & 98,376 \\
-\quad task arithmetic & 5.0 & 88.5 & 22.1 & 89.6 & 26.3\% & 98,376 \\
+\quad task arithmetic$^\ast$ & 5.0 & 88.5 & 22.1 & 89.6 & 26.3\% & 98,376 \\
 \quad TIES$^\ast$ & 3.7 & 96.8 & 20.7 & 97.9 & 26.3\% & 98,376 \\
-\quad DARE & 7.3 & 39.2 & 16.7 & 35.0 & 26.3\% & 98,376 \\
+\quad DARE$^\ast$ & 7.3 & 39.2 & 16.7 & 35.0 & 26.3\% & 98,376 \\
 \midrule
 \multicolumn{7}{l}{Fine-tuning a copy of $\theta_0$ on the changes, then interpolating} \\
 \quad $\alpha=0.25$ & 2.9 & 97.7 & 18.3 & 98.8 & 17.5\% & 65,584 \\
@@ -178,7 +178,7 @@ Training with replay$^\ast$ & 97.4 & 97.4 & 99.7 & 98.8 & 28.5\% & 131,168 \\
 Retraining from scratch & 96.8 & 98.0 & 99.8 & 99.2 & 100\% & 374,922 \\
 \bottomrule
 \end{tabular}
-\caption{Updating a memory after 1,358 of its 5,186 facts change (MQuAKE-Remastered, 1,000-edit split). Multi-hop accuracy: Claude Haiku 5.5 answers 1,000 edited and 2,010 unedited cases by querying the memory one hop at a time. Hop accuracy: the memory answers each gold sub-question directly. Reading: the memory reads the five BM25-retrieved sentences of the currently valid facts. Training cost is relative to retraining from scratch (memorizing $\theta_0$ on the original facts took 374,418 examples); training on the changes takes six epochs for merging, as in memorization, and four for the other updates. One seed shown; rows marked $^\ast$ were repeated with two more update seeds, giving multi-hop edited / unedited ranges of 96.7--97.4 / 97.4--97.9 (replay), 5.3 / 95.7--96.2 (linear $\alpha=0.5$) and 3.2--3.7 / 96.4--96.8 (TIES); $\dagger$: second seed 78.8 / 40.0.}
+\caption{Updating a memory after 1,358 of its 5,186 facts change (MQuAKE-Remastered, 1,000-edit split). Multi-hop accuracy: Claude Haiku 5.5 answers 1,000 edited and 2,010 unedited cases by querying the memory one hop at a time. Hop accuracy: the memory answers each gold sub-question directly. Reading: the memory reads the five BM25-retrieved sentences of the currently valid facts. Training cost is relative to retraining from scratch (memorizing $\theta_0$ on the original facts took 374,418 examples); training on the changes takes six epochs for merging, as in memorization, and four for the other updates. Seed 0 shown; $^\ast$: three update seeds, multi-hop edited / unedited ranges 96.7--97.4 / 97.4--97.9 (replay), 5.3 / 95.7--96.2 (linear $\alpha=0.5$), 3.2--3.7 / 96.4--96.8 (TIES), 4.8--5.5 / 87.9--89.8 (task arithmetic) and 7.3--8.9 / 37.2--39.2 (DARE); $\dagger$: second seed 78.8 / 40.0.}
 \label{tab:mquake}
 \end{table*}
 
