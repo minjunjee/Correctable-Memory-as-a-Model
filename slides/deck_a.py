@@ -303,7 +303,7 @@ def _read():
     o += p.move((2.4, 98.1), (58.0, 98.8), step=2)
     o += p.point(2.4, 98.1, "old memory", cls="f-ink", dx=24, dy=80, size=40)
     ax, ay = p.px(93.4), p.py(97.4)
-    o += p.diamond(93.4, 97.4, step=1, r=18)
+    o += p.diamond(93.4, 97.4, step=1, r=15)
     o += T(p.px(100), ay + 84, "nothing", 42, "b hl", anchor="end", step=1) + T(p.px(100), ay + 130, "memorized", 42, "b hl", anchor="end", step=1)
     bx, by = p.px(58.0), p.py(98.8)
     o += p.point(58.0, 98.8, cls="f-acc", step=2)
@@ -339,7 +339,10 @@ def _replay():
     return svg(o, 800, "Training on the changes alone lands in the bottom right; adding replayed unchanged facts moves the memory to the goal corner")
 
 
-S("replay", "Fix 3: train again, with replay", _replay(), steps=2)
+S("replay", "Fix 3: train again, with replay", _replay(), steps=2, css='''
+.sl-replay .plane .goal,.sl-replay .plane .f-g{transition:opacity .4s ease .5s}
+.sl-replay.ge1 .plane .goal,.sl-replay.ge1 .plane .f-g{opacity:0}
+''')
 
 # ---------------------------------------------------------------- 12 question 2
 def _q2fig():

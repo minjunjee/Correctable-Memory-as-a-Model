@@ -31,7 +31,7 @@ def _multi():
     for j in range(4):
         o += qchip(j * 88, 540, s=76, step=3)
     o += T(0, 664, "the tested fact is asked", 44, "", step=3) + T(0, 728, "mostly once or never", 64, "b", step=3)
-    o += T(0, 794, "never 3 in 10 · once 4 in 10", 54, "b", step=3)
+    o += T(0, 794, "never: 3 in 10 · once: 4 in 10", 52, "b", step=3)
     o += big(900, 440, ["Targeted"], 116, "b a", step=4) + T(900, 516, "written from the test\'s answer", 46, "a", step=4)
     for j in range(5):
         o += qchip(900 + j * 88, 540, s=76, cls="acc", step=4)
@@ -209,7 +209,7 @@ def _res():
     o += T(900, 250, "untargeted", 54, "b", step=4, until=5) + N(900, 448, 20.0, 210, "b", at=4, step=4, until=5)
     o += T(900, 520, "mostly asked once or never", 46, "b", step=4, until=5)
     o += T(0, 668, "Rarely asked, so rarely known.", 100, "b", step=4, until=5)
-    o += T(0, 750, "Question 2: never asked 9%, once 44%, six ways 78%", 46, "g", step=4, until=5)
+    o += T(0, 756, "Question 2: never asked 9%, once 44%, six ways 78%", 56, "", step=4, until=5)
     return svg(o, 800, "On the map, a memory trained on targeted questions moves the system far to the right, an untargeted one moves it down, and date filtering without a memory is furthest right")
 
 
@@ -229,7 +229,7 @@ def _when():
     o += box(0, 274, 600, 140, "Know what gets asked?", size=48, step=1)
     o += arrow(614, 344, 720, 344, w=4, step=1) + T(667, 322, "yes", 44, "b", anchor="middle", step=1)
     o += big(750, 326, ["A memory, with several", "wordings per fact."], 76, step=1)
-    o += T(750, 482, "+19 changed facts, −3.7 the rest", 50, "", step=1)
+    o += T(750, 482, "new values +19 points, the rest −3.7", 48, "", step=1)
     o += arrow(300, 426, 300, 526, w=4, step=2) + T(324, 494, "no", 44, "b", step=2)
     o += big(0, 650, ["Otherwise: not reliable yet."], 100, step=2)
     o += T(0, 716, "44.7% to 57.7%, against 47.1% for the reader alone", 44, "g", step=2)

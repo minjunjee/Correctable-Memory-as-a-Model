@@ -37,7 +37,25 @@
     var h='#s'+(cur+1)+'-'+now;
     if(location.hash!==h){ try{history.replaceState(null,'',h);}catch(e){ try{location.hash=h;}catch(e2){} } }
     renderNotes();
+    tell();
   }
+  // Two windows of the same file follow each other: one on the projector, one for the presenter with the notes open (N).
+  // Navigation in either window is sent to the other. A window that has just opened asks the other where it is.
+  var chan=null, quiet=true, syncKey='deck-sync:'+location.pathname;
+  function tell(){
+    if(quiet) return;
+    var msg={cur:cur,now:now,t:Date.now()};
+    try{ if(chan) chan.postMessage(msg); }catch(e){}
+    try{ localStorage.setItem(syncKey, JSON.stringify(msg)); }catch(e){}
+  }
+  function hear(d){
+    if(!d) return;
+    if(d.ask){ var q=quiet; quiet=false; tell(); quiet=q; return; }
+    if(typeof d.cur!=='number' || (d.cur===cur && d.now===now)) return;
+    var q2=quiet; quiet=true; if(started===null) started=Date.now(); go(d.cur,d.now); quiet=q2;
+  }
+  try{ chan=new BroadcastChannel(syncKey); chan.onmessage=function(e){hear(e.data);}; }catch(e){}
+  window.addEventListener('storage',function(e){ if(e.key===syncKey && e.newValue){ try{hear(JSON.parse(e.newValue));}catch(x){} } });
   function go(i,k){cur=Math.max(0,Math.min(slides.length-1,i)); now=Math.max(0,Math.min(steps(cur),k)); apply();}
   function next(){ if(started===null) started=Date.now(); if(now<steps(cur)) go(cur,now+1); else if(cur<slides.length-1) go(cur+1,0); }
   function prev(){ if(now>0) go(cur,now-1); else if(cur>0) go(cur-1,99); }
@@ -75,5 +93,7 @@
   notes.addEventListener('click',function(e){e.stopPropagation();});
   setInterval(function(){ if(notes.classList.contains('open')) renderNotes(); },1000);
   window.__deck={go:go,next:next,prev:prev,steps:steps,count:slides.length};
-  fit(); if(!fromHash()) go(0,0); wake();
+  var hadHash=fromHash(); fit(); if(!hadHash) go(0,0); wake();
+  quiet=false;
+  if(!hadHash){ try{ if(chan) chan.postMessage({ask:1}); }catch(e){} }
 })();
