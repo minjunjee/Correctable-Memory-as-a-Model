@@ -138,7 +138,7 @@ page = f'''<!DOCTYPE html>
 {"".join(sections)}
 </div></div>
 <div id="notes"><div id="notes-meta"></div><div id="notes-body"></div></div>
-<div id="ctl"><span id="pos"></span><button id="b-prev" type="button" aria-label="Previous step">Prev</button><button id="b-next" type="button" aria-label="Next step">Next</button><button id="b-notes" type="button">Notes<span class="kh"> (N)</span></button><button id="b-full" type="button">Full<span class="kh"> screen (F)</span></button></div>
+<div id="ctl"><span id="pos"></span><button id="b-prev" type="button" aria-label="Previous step">Prev</button><button id="b-next" type="button" aria-label="Next step">Next</button><button id="b-notes" type="button">Notes<span class="kh"> (N)</span></button><button id="b-pres" type="button">Presenter<span class="kh"> (P)</span></button><button id="b-full" type="button">Full<span class="kh"> screen (F)</span></button></div>
 <script>{js}</script>
 </body>
 </html>

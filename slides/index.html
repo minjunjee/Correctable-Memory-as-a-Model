@@ -361,7 +361,7 @@ ul.rf li b{font-weight:500;color:var(--ink)}
 </ul></div><div class="foot"><span></span><span>29</span></div><aside class="notes"><p>참고 문헌입니다.</p></aside></section>
 </div></div>
 <div id="notes"><div id="notes-meta"></div><div id="notes-body"></div></div>
-<div id="ctl"><span id="pos"></span><button id="b-prev" type="button" aria-label="Previous step">Prev</button><button id="b-next" type="button" aria-label="Next step">Next</button><button id="b-notes" type="button">Notes<span class="kh"> (N)</span></button><button id="b-full" type="button">Full<span class="kh"> screen (F)</span></button></div>
+<div id="ctl"><span id="pos"></span><button id="b-prev" type="button" aria-label="Previous step">Prev</button><button id="b-next" type="button" aria-label="Next step">Next</button><button id="b-notes" type="button">Notes<span class="kh"> (N)</span></button><button id="b-pres" type="button">Presenter<span class="kh"> (P)</span></button><button id="b-full" type="button">Full<span class="kh"> screen (F)</span></button></div>
 <script>(function(){
   'use strict';
   var stage=document.getElementById('stage');
@@ -460,6 +460,7 @@ ul.rf li b{font-weight:500;color:var(--ink)}
   document.getElementById('b-prev').addEventListener('click',function(e){e.stopPropagation();prev();});
   document.getElementById('b-next').addEventListener('click',function(e){e.stopPropagation();next();});
   document.getElementById('b-notes').addEventListener('click',function(e){e.stopPropagation();toggleNotes();});
+  var bp=document.getElementById('b-pres'); if(bp) bp.addEventListener('click',function(e){e.stopPropagation();togglePresenter();});
   document.getElementById('b-full').addEventListener('click',function(e){e.stopPropagation();full();});
   notes.addEventListener('click',function(e){e.stopPropagation();});
   setInterval(function(){ if(notes.classList.contains('open')) renderNotes(); },1000);

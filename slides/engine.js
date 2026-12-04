@@ -96,6 +96,7 @@
   document.getElementById('b-prev').addEventListener('click',function(e){e.stopPropagation();prev();});
   document.getElementById('b-next').addEventListener('click',function(e){e.stopPropagation();next();});
   document.getElementById('b-notes').addEventListener('click',function(e){e.stopPropagation();toggleNotes();});
+  var bp=document.getElementById('b-pres'); if(bp) bp.addEventListener('click',function(e){e.stopPropagation();togglePresenter();});
   document.getElementById('b-full').addEventListener('click',function(e){e.stopPropagation();full();});
   notes.addEventListener('click',function(e){e.stopPropagation();});
   setInterval(function(){ if(notes.classList.contains('open')) renderNotes(); },1000);
