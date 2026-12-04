@@ -47,7 +47,7 @@
   }
  },
  "Linear 0.5": {
-  "seeds": 1,
+  "seeds": 2,
   "per_seed": [
    {
     "name": "merge_a0.5",
@@ -57,15 +57,24 @@
     "hop_unedited": 97.44067007910657,
     "changed_new": 8.962739174219537,
     "changed_old": 87.36153071500503
+   },
+   {
+    "name": "merge_a0.5_s1",
+    "multihop_edited": 5.3,
+    "multihop_unedited": 96.16915422885572,
+    "hop_edited": 25.42726135889954,
+    "hop_unedited": 97.53373662168451,
+    "changed_new": 10.221550855991943,
+    "changed_old": 87.71399798590132
    }
   ],
   "mean": {
    "multihop_edited": 5.3,
-   "multihop_unedited": 95.7,
-   "hop_edited": 24.4,
-   "hop_unedited": 97.4,
-   "changed_new": 9.0,
-   "changed_old": 87.4
+   "multihop_unedited": 95.9,
+   "hop_edited": 24.9,
+   "hop_unedited": 97.5,
+   "changed_new": 9.6,
+   "changed_old": 87.5
   },
   "min": {
    "multihop_edited": 5.3,
@@ -77,15 +86,15 @@
   },
   "max": {
    "multihop_edited": 5.3,
-   "multihop_unedited": 95.7,
-   "hop_edited": 24.4,
-   "hop_unedited": 97.4,
-   "changed_new": 9.0,
-   "changed_old": 87.4
+   "multihop_unedited": 96.2,
+   "hop_edited": 25.4,
+   "hop_unedited": 97.5,
+   "changed_new": 10.2,
+   "changed_old": 87.7
   }
  },
  "TIES": {
-  "seeds": 1,
+  "seeds": 2,
   "per_seed": [
    {
     "name": "merge_ties",
@@ -95,19 +104,28 @@
     "hop_unedited": 97.90600279199629,
     "changed_new": 4.431017119838872,
     "changed_old": 94.15911379657604
+   },
+   {
+    "name": "merge_ties_s1",
+    "multihop_edited": 3.2,
+    "multihop_unedited": 96.66666666666667,
+    "hop_edited": 20.71696540225094,
+    "hop_unedited": 98.25500232666357,
+    "changed_new": 4.431017119838872,
+    "changed_old": 94.5115810674723
    }
   ],
   "mean": {
-   "multihop_edited": 3.7,
-   "multihop_unedited": 96.8,
+   "multihop_edited": 3.5,
+   "multihop_unedited": 96.7,
    "hop_edited": 20.7,
-   "hop_unedited": 97.9,
+   "hop_unedited": 98.1,
    "changed_new": 4.4,
-   "changed_old": 94.2
+   "changed_old": 94.3
   },
   "min": {
-   "multihop_edited": 3.7,
-   "multihop_unedited": 96.8,
+   "multihop_edited": 3.2,
+   "multihop_unedited": 96.7,
    "hop_edited": 20.7,
    "hop_unedited": 97.9,
    "changed_new": 4.4,
@@ -117,9 +135,9 @@
    "multihop_edited": 3.7,
    "multihop_unedited": 96.8,
    "hop_edited": 20.7,
-   "hop_unedited": 97.9,
+   "hop_unedited": 98.3,
    "changed_new": 4.4,
-   "changed_old": 94.2
+   "changed_old": 94.5
   }
  }
 }

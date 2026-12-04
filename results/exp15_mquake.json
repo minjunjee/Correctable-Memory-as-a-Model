@@ -177,6 +177,25 @@
   },
   "asker_cost_usd": 0.84387825
  },
+ "merge_a0.5_s1": {
+  "model": "merge_a0.5_s1",
+  "read": false,
+  "n_tests": 3010,
+  "hop_edited": 0.2542726135889954,
+  "hop_unedited": 0.9753373662168451,
+  "chain_all_hops_edited": 0.026,
+  "chain_all_hops_unedited": 0.9472636815920398,
+  "multihop_edited": 0.053,
+  "multihop_edited_per_question": 0.045,
+  "multihop_unedited": 0.9616915422885572,
+  "multihop_unedited_per_question": 0.9291873963515754,
+  "asker_usage": {
+   "in": 14063149,
+   "out": 570013,
+   "failed": 0
+  },
+  "asker_cost_usd": 0.8456606999999999
+ },
  "merge_a0.7": {
   "model": "merge_a0.7",
   "read": false,
@@ -352,6 +371,25 @@
    "failed": 0
   },
   "asker_cost_usd": 0.8443603000000001
+ },
+ "merge_ties_s1": {
+  "model": "merge_ties_s1",
+  "read": false,
+  "n_tests": 3010,
+  "hop_edited": 0.2071696540225094,
+  "hop_unedited": 0.9825500232666357,
+  "chain_all_hops_edited": 0.008,
+  "chain_all_hops_unedited": 0.9626865671641791,
+  "multihop_edited": 0.032,
+  "multihop_edited_per_question": 0.025333333333333333,
+  "multihop_unedited": 0.9666666666666667,
+  "multihop_unedited_per_question": 0.9351575456053068,
+  "asker_usage": {
+   "in": 14038564,
+   "out": 566901,
+   "failed": 0
+  },
+  "asker_cost_usd": 0.84365345
  },
  "mergeft_a0.25": {
   "model": "mergeft_a0.25",
