@@ -1,0 +1,240 @@
+{
+ "Targeted, 6 (oracle)": {
+  "seeds": 3,
+  "check": {
+   "new": 72.7,
+   "old": 8.8,
+   "ret": 79.1,
+   "new_all_last": 66.5,
+   "new_last_by_cohort": {
+    "1": 58.4,
+    "2": 62.9,
+    "3": 67.6,
+    "4": 65.1,
+    "5": 68.7,
+    "6": 76.2
+   }
+  },
+  "alone": {
+   "new": 65.8,
+   "old": 4.1,
+   "ret": 56.4,
+   "new_all_last": 52.9,
+   "new_last_by_cohort": {
+    "1": 40.0,
+    "2": 44.0,
+    "3": 53.1,
+    "4": 51.1,
+    "5": 60.9,
+    "6": 68.4
+   }
+  },
+  "hint": {
+   "new": 62.6,
+   "old": 19.4,
+   "ret": 78.7,
+   "new_all_last": 58.0,
+   "new_last_by_cohort": {
+    "1": 51.8,
+    "2": 55.1,
+    "3": 58.7,
+    "4": 58.2,
+    "5": 58.2,
+    "6": 66.0
+   }
+  },
+  "known_dev": [
+   72.7,
+   71.6
+  ],
+  "router_ceiling": {
+   "arr": 76.9,
+   "ret": 82.4
+  }
+ },
+ "Untargeted, 6": {
+  "seeds": 3,
+  "check": {
+   "new": 44.7,
+   "old": 25.4,
+   "ret": 69.2,
+   "new_all_last": 42.1,
+   "new_last_by_cohort": {
+    "1": 37.8,
+    "2": 39.6,
+    "3": 39.3,
+    "4": 47.3,
+    "5": 39.8,
+    "6": 48.9
+   }
+  },
+  "alone": {
+   "new": 20.0,
+   "old": 9.3,
+   "ret": 25.2,
+   "new_all_last": 16.3,
+   "new_last_by_cohort": {
+    "1": 13.1,
+    "2": 12.9,
+    "3": 14.9,
+    "4": 18.0,
+    "5": 18.7,
+    "6": 20.0
+   }
+  },
+  "hint": {
+   "new": 45.7,
+   "old": 30.1,
+   "ret": 75.5,
+   "new_all_last": 44.1,
+   "new_last_by_cohort": {
+    "1": 43.3,
+    "2": 39.8,
+    "3": 40.7,
+    "4": 51.8,
+    "5": 42.7,
+    "6": 46.2
+   }
+  },
+  "known_dev": [
+   36.3,
+   33.3
+  ],
+  "router_ceiling": {
+   "arr": 56.1,
+   "ret": 79.6
+  }
+ },
+ "Attribute name, 6": {
+  "seeds": 3,
+  "check": {
+   "new": 66.1,
+   "old": 8.8,
+   "ret": 73.7,
+   "new_all_last": 61.3,
+   "new_last_by_cohort": {
+    "1": 58.9,
+    "2": 55.6,
+    "3": 62.7,
+    "4": 63.1,
+    "5": 62.0,
+    "6": 65.6
+   }
+  },
+  "alone": {
+   "new": 58.3,
+   "old": 3.1,
+   "ret": 48.3,
+   "new_all_last": 46.0,
+   "new_last_by_cohort": {
+    "1": 38.7,
+    "2": 33.3,
+    "3": 47.1,
+    "4": 46.7,
+    "5": 53.8,
+    "6": 56.7
+   }
+  },
+  "hint": {
+   "new": 60.3,
+   "old": 18.0,
+   "ret": 76.1,
+   "new_all_last": 55.7,
+   "new_last_by_cohort": {
+    "1": 52.9,
+    "2": 51.3,
+    "3": 54.2,
+    "4": 58.2,
+    "5": 57.1,
+    "6": 60.2
+   }
+  },
+  "known_dev": [
+   64.4,
+   59.7
+  ],
+  "router_ceiling": {
+   "arr": 72.0,
+   "ret": 79.9
+  }
+ },
+ "Attribute list, 6": {
+  "seeds": 3,
+  "check": {
+   "new": 46.4,
+   "old": 23.5,
+   "ret": 70.4,
+   "new_all_last": 44.7,
+   "new_last_by_cohort": {
+    "1": 43.3,
+    "2": 40.7,
+    "3": 44.4,
+    "4": 44.7,
+    "5": 42.4,
+    "6": 52.7
+   }
+  },
+  "alone": {
+   "new": 27.7,
+   "old": 10.5,
+   "ret": 33.3,
+   "new_all_last": 23.7,
+   "new_last_by_cohort": {
+    "1": 22.0,
+    "2": 14.9,
+    "3": 25.6,
+    "4": 18.9,
+    "5": 26.9,
+    "6": 34.2
+   }
+  },
+  "hint": null,
+  "known_dev": [
+   45.2,
+   41.6
+  ],
+  "router_ceiling": {
+   "arr": 59.4,
+   "ret": 79.8
+  }
+ },
+ "verdict": {
+  "list_beats_untargeted_by_5 (new)": false,
+  "new_minus_untargeted": 1.7,
+  "helps_reader (new>47.1 and ret>=76.4)": false
+ },
+ "list_minus_reader": {
+  "new": [
+   -0.7,
+   -3.3,
+   2.0
+  ],
+  "ret": [
+   -7.1,
+   -8.3,
+   -5.9
+  ],
+  "new_all_last": [
+   -3.1,
+   -5.6,
+   -0.6
+  ]
+ },
+ "list_minus_untargeted": {
+  "new": [
+   1.8,
+   -0.8,
+   4.3
+  ],
+  "ret": [
+   1.2,
+   -0.1,
+   2.5
+  ],
+  "new_all_last": [
+   2.6,
+   0.0,
+   5.1
+  ]
+ }
+}
