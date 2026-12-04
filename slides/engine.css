@@ -94,9 +94,9 @@ ol.nl li .ev{display:block;font-size:26px;line-height:1.4;color:var(--ink2);marg
 #ctl button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 #pos{font:500 13px/1 var(--sans);color:var(--ink2);background:rgba(255,255,255,.94);border:1px solid var(--line);border-radius:6px;padding:8px 11px;font-variant-numeric:tabular-nums}
 @media (max-width:640px){#ctl .kh{display:none}#ctl button,#pos{padding:7px 9px;font-size:12px}#ctl{right:8px;bottom:8px;gap:4px}}
-#notes{position:fixed;left:0;right:0;bottom:0;max-height:42vh;overflow:auto;background:rgba(255,255,255,.98);border-top:1px solid var(--line);box-shadow:0 -8px 30px rgba(21,24,28,.10);z-index:20;padding:14px 22px 56px;display:none;font-family:var(--sans)}
+#notes{position:fixed;left:0;right:0;bottom:0;max-height:42vh;overflow:auto;background:#fff;border-top:1px solid var(--line);box-shadow:0 -8px 30px rgba(21,24,28,.10);z-index:20;padding:14px 22px 56px;display:none;font-family:var(--sans)}
 #notes.open{display:block}
-#notes-meta{font-size:13px;color:var(--mute);margin-bottom:8px;font-variant-numeric:tabular-nums}
+#notes-meta{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums;position:sticky;top:-14px;background:#fff;padding:14px 0 8px;margin:-14px 0 0;z-index:1}
 #notes-body{font-size:17px;line-height:1.72;color:var(--ink);max-width:980px}
 #notes-body p{margin:0 0 .7em}
 #notes-body .k{color:var(--acc-ink);font-weight:600;white-space:nowrap}
@@ -106,7 +106,7 @@ ol.nl li .ev{display:block;font-size:26px;line-height:1.4;color:var(--ink2);marg
 /* presenter view: the slide in the upper part of the window, the script large below it */
 body.presenter #viewport{inset:0 0 56vh 0}
 body.presenter #notes{display:block;top:44vh;max-height:none;padding:18px 34px 70px}
-body.presenter #notes-meta{font-size:18px;position:sticky;top:-18px;background:#fff;padding:14px 0 8px;margin:-14px 0 8px;z-index:1}
+body.presenter #notes-meta{font-size:18px;top:-18px;margin:-14px 0 8px}
 body.presenter #notes-body{font-size:27px;line-height:1.62;max-width:1500px}
 body.presenter #notes-body p{margin:0 0 .8em}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01s!important;transition-delay:0s!important;animation-duration:.01s!important;animation-delay:0s!important}}

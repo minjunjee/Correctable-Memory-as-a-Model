@@ -23,7 +23,7 @@
     nbody.innerHTML=a?a.innerHTML:'';
     // one paragraph per click: mark the one being said
     var ps=nbody.querySelectorAll('p'), c=ps[Math.min(now,ps.length-1)];
-    if(c){ c.classList.add('cur'); if(scroll && document.body.classList.contains('presenter')){ try{ notes.scrollTop=Math.max(0,c.offsetTop-64); }catch(e){} } }
+    if(c){ c.classList.add('cur'); if(scroll){ try{ notes.scrollTop=Math.max(0,c.offsetTop-(document.body.classList.contains('presenter')?64:44)); }catch(e){} } }
     var el=started===null?0:(Date.now()-started)/1000;
     nmeta.textContent='Slide '+(cur+1)+' / '+slides.length+'  ·  '+(s.getAttribute('data-title')||'')+'  ·  this slide '+fmt(+s.getAttribute('data-sec')||0)+'  ·  planned at start of slide '+fmt(+s.getAttribute('data-cum')||0)+'  ·  elapsed '+fmt(el);
   }
