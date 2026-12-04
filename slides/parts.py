@@ -155,7 +155,7 @@ class Plane:
         o = ""
         for i, ln in enumerate(lines):
             y = (yt + 86 + i * 46) if pos == "tr" else (self.yb - 24 - (len(lines) - 1 - i) * 46)
-            o += T(x1 - 20, y, ln, size, "g", anchor="end", step=step, until=until)
+            o += T(x1 - 20, y, ln, size, "g hl", anchor="end", step=step, until=until)
         return o
 
     def diamond(self, xv, yv, step=None, until=None, r=30, cls="f-ink"):
@@ -174,16 +174,17 @@ class Plane:
             o += T(x - 14, y + s - 30 + i * 26, c, 20, "m", anchor="end")
         return o + '</g>'
 
-    def point(self, xv, yv, label=None, val=False, cls="f-ink", step=None, until=None, dx=36, dy=16, anchor=None, r=24, lcls="b", size=48, sub=None):
+    def point(self, xv, yv, label=None, val=False, cls="f-ink", step=None, until=None, dx=36, dy=16, anchor=None, r=24, lcls="b", size=48, sub=None,
+              subsize=40, subcls="g num"):
         """A point with a direct label. val=True adds the two values in small gray type under the label."""
         cx, cy = self.px(xv), self.py(yv)
         o = f'<g{st(step, until)}><circle cx="{cx:.1f}" cy="{cy:.1f}" r="{r}" class="pt {cls}"/>'
         if label:
             a = f' text-anchor="{anchor}"' if anchor else ""
-            o += f'<text x="{cx + dx:.1f}" y="{cy + dy:.1f}" font-size="{size}" class="{lcls}"{a}>{label}</text>'
+            o += f'<text x="{cx + dx:.1f}" y="{cy + dy:.1f}" font-size="{size}" class="{lcls} hl"{a}>{label}</text>'
             t = sub if sub else (f"changed {xv:.1f} · rest {yv:.1f}" if val else None)
             if t:
-                o += f'<text x="{cx + dx:.1f}" y="{cy + dy + size * 0.98:.1f}" font-size="40" class="g num"{a}>{t}</text>'
+                o += f'<text x="{cx + dx:.1f}" y="{cy + dy + max(size, subsize) * 0.98:.1f}" font-size="{subsize}" class="{subcls} hl"{a}>{t}</text>'
         return o + '</g>'
 
     def path(self, pts, cls="s-ink", w=3.5, step=None, until=None, draw=True, extra=""):
@@ -287,6 +288,8 @@ CSS = '''
 .fc.acc rect{fill:var(--acc-soft);stroke:var(--acc)} .fc.acc text{fill:var(--acc-ink)}
 .fc.dim rect{stroke:var(--line)} .fc.dim text{fill:var(--mute)}
 .fc.old rect{stroke:var(--mute);stroke-width:4;stroke-dasharray:10 8} .fc.old text{fill:var(--ink2)}
+.fc.tested rect{stroke:var(--ink);stroke-width:6} .fc.tested text{font-weight:600}
+.hl{paint-order:stroke;stroke:var(--paper);stroke-width:12px;stroke-linejoin:round}
 .qc rect{fill:var(--paper);stroke:var(--ink2);stroke-width:2.2;transition:fill .35s ease,stroke .35s ease}
 .qc text{fill:var(--ink2);transition:fill .35s ease}
 .qc.acc rect{fill:var(--acc);stroke:var(--acc)} .qc.acc text{fill:#fff}

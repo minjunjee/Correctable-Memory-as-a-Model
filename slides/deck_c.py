@@ -64,7 +64,7 @@ def _leak():
     for v in (0, 25, 50, 75, 100):
         o += f'<path d="M{x0},{py(v):.1f} H{x1}" class="{"s-g" if v == 0 else "s-line"} f-none" stroke-width="{2.2 if v == 0 else 1.3}"/>'
         o += T(x0 - 16, py(v) + 10, str(v), 28, "m", anchor="end")
-    o += T(x0 - 50, py(100) - 30, "a new wording of the question: % right", 30, "g")
+    o += T(x0 - 50, py(100) - 30, "a new wording of the question: % correct", 30, "g")
     for k in (1, 2, 4, 6):
         o += f'<path d="M{px(k):.1f},{y0} V{y0 + 10}" class="s-g f-none" stroke-width="2.2"/>' + T(px(k), y0 + 52, str(k), 36, "b", anchor="middle")
     o += T(x1, y0 + 104, "training questions about the tested fact, out of six", 30, "g", anchor="end")
