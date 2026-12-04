@@ -1,4 +1,4 @@
-# 비평 요청 15: 거의 완성된 원고 전체 (12월 04일 15:34 KST)
+# 비평 요청 15: 거의 완성된 원고 전체 (12월 04일 15:35 KST)
 
 사용 방법: 아래 "Gemini에 붙여 넣을 글" 전체를 Gemini에 붙여 넣고, 받은 답을 채팅으로 주세요. 원고는 회색 메모를 뺀 평문이고 부록까지 들어 있습니다. 표는 '|'로 나눈 줄로 바꿨습니다.
 
@@ -19,7 +19,7 @@ Answer in English. Be specific and quote the text you refer to.
 
 [PAPER TEXT]
 ## Abstract
- Memory-as-a-model systems such as MeMo fine-tune a small language model on generated questions, and a larger LLM queries it instead of retrieving text. We ask whether such a memory stays correct as facts change. On MQuAKE-Remastered, MeMo-style merging leaves edited facts at their old values (under 9% of edited cases correct across three seeds), reading new facts does not override what the memory memorized, and only training with replayed unchanged facts restores it (97.4%). On monthly Wikipedia changes (HoH-QA), an updated memory helps a 9B reader of an outdated store only when its training questions were written from the test answer (72.7% new-value accuracy vs.\ 47.1% for the reader alone); with realistic questions it stays below date filtering (76.6%) under every combination rule we tested, including an oracle router. A controlled experiment explains the gap: a memory answers a held-out question about an attribute reliably only after training on several distinct paraphrases asking for it (44.3% with one, 78.2% with six), from 0.8B to 7B parameters. Question-trained memories therefore pay off mainly when the attributes users will ask about are known in advance.
+ Memory-as-a-model systems such as MeMo fine-tune a small language model on generated questions, and a larger LLM queries it instead of retrieving text. We ask whether such a memory stays correct as facts change. On MQuAKE-Remastered, MeMo-style merging leaves edited facts at their old values (under 9% of edited cases correct across three seeds), reading new facts does not override what the memory memorized, and only training with replayed unchanged facts restores it (97.4%). On monthly Wikipedia changes (HoH-QA), an updated memory helps a 9B reader of an outdated store only when its training questions were written from the test answer (72.7% new-value accuracy vs.\ 47.1% for the reader alone); with realistic questions it stays below date filtering (76.6%) under every combination rule we tested, including an oracle router. A controlled experiment explains the gap: a memory answers a held-out question about an attribute reliably only after training on several distinct paraphrases asking for it (44.3% with one, 78.2% with six), from 0.8B to 7B parameters. Question-trained memories therefore pay off mainly in undated stores whose queried attributes are known in advance.
 
 % ================================================================ 뼈대 (2단계)
 

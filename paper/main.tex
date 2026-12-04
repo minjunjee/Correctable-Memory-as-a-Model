@@ -52,7 +52,7 @@ We ask whether such a memory stays correct as facts change.
 On MQuAKE-Remastered, MeMo-style merging leaves edited facts at their old values (under 9\% of edited cases correct across three seeds), reading new facts does not override what the memory memorized, and only training with replayed unchanged facts restores it (97.4\%).
 On monthly Wikipedia changes (HoH-QA), an updated memory helps a 9B reader of an outdated store only when its training questions were written from the test answer (72.7\% new-value accuracy vs.\ 47.1\% for the reader alone); with realistic questions it stays below date filtering (76.6\%) under every combination rule we tested, including an oracle router.
 A controlled experiment explains the gap: a memory answers a held-out question about an attribute reliably only after training on several distinct paraphrases asking for it (44.3\% with one, 78.2\% with six), from 0.8B to 7B parameters.
-Question-trained memories therefore pay off mainly when the attributes users will ask about are known in advance.
+Question-trained memories therefore pay off mainly in undated stores whose queried attributes are known in advance.
 \end{abstract}
 
 % ================================================================ 뼈대 (2단계)
