@@ -102,6 +102,31 @@ S("b_checks", "Backup: checks", '''
 .sl-b_checks ol.nl li{margin-bottom:34px;font-size:36px}
 ''')
 
+# ---------------------------------------------------------------- how often the tested fact is asked
+def _cover():
+    """Share of sentences whose untargeted training questions ask about the tested fact never, once, or more often."""
+    bx, bw, bh = 0, 1700, 96
+    rows = [("six untargeted questions per sentence", 150, (28.7, 44.0, 27.3), 88), ("twelve untargeted questions per sentence", 446, (17.7, 29.3, 53.0), 60)]
+    names = ("never", "once", "twice or more")
+    o = ""
+    for title, y, vals, sz in rows:
+        o += T(0, y - (112 if sz > 70 else 84), title, 46, "")
+        acc = 0.0
+        for v, name, cls in zip(vals, names, ("cv0", "cv1", "cv2")):
+            sx, sw = bx + bw * acc / 100, bw * v / 100
+            o += f'<rect x="{sx + 2:.1f}" y="{y}" width="{sw - 4:.1f}" height="{bh}" class="{cls}"/>'
+            o += T(sx, y - 20, f"{v:.1f}%", sz, "b num" if cls != "cv2" else "num")
+            o += T(sx, y + bh + 46, name, 42, "b" if cls != "cv2" else "")
+            acc += v
+    o += big(0, 686, ["With six questions, 3 sentences in 4", "ask about the tested fact once or never."], 56, lh=66)
+    return svg(o, 800, "With six untargeted questions per sentence, 28.7 percent of sentences have no question about the tested fact and 44.0 percent have one; with twelve, 17.7 and 29.3 percent")
+
+
+S("b_cover", "Backup: how often is the tested fact asked?", _cover(), cite=CP,
+  fn="Appendix F of the paper: the memories of Sec. 4, 11,765 distinct sentences. A question counts if its answer contains the tested answer.", css='''
+.cv0{fill:var(--ink)} .cv1{fill:#9aa1ab} .cv2{fill:none;stroke:var(--mute);stroke-width:2.5}
+''')
+
 # ---------------------------------------------------------------- references
 S("b_refs", "References", '''
 <ul class="rf">
