@@ -18,7 +18,10 @@ JS = r"""
     return o > 0.3; };
   const items = [];
   for (const el of s.querySelectorAll('svg text')) { if (!vis(el) || !el.textContent.trim()) continue;
-    const r = el.getBoundingClientRect(); items.push({el, t: el.textContent.trim().slice(0, 40), r}); }
+    const q = el.getBoundingClientRect();
+    // the line box of a glyph run is taller than its ink (about 0.2 em above, 0.18 em below); compare ink, or stacked large lines read as overlapping
+    const r = {left: q.left, right: q.right, top: q.top + 0.2 * q.height, bottom: q.bottom - 0.18 * q.height, width: q.width, height: 0.62 * q.height};
+    items.push({el, t: el.textContent.trim().slice(0, 40), r}); }
   const w = document.createTreeWalker(s, NodeFilter.SHOW_TEXT);
   const seen = new Set();
   while (w.nextNode()) { const n = w.currentNode; if (!n.textContent.trim()) continue; const el = n.parentElement;

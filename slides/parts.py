@@ -33,6 +33,12 @@ def N(x, y, value, size=96, cls="b", anchor=None, at=0, dec=1, suffix="%", step=
             f'data-suffix="{suffix}" data-at="{at}"{st(step, until)}>{value:.{dec}f}{suffix}</text>')
 
 
+def big(x, y, lines, size=64, cls="b", step=None, until=None, lh=None, anchor=None):
+    """The sentence a slide is there to say, at a size that can be read from the back of the room."""
+    lh = lh or round(size * 1.18)
+    return "".join(T(x, y + i * lh, ln, size, cls, anchor=anchor, step=step, until=until) for i, ln in enumerate(lines))
+
+
 def svg(inner, h=790, label="", w=1700, cls="fig"):
     return (f'<svg class="{cls}" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" '
             f'aria-label="{label}">{inner}</svg>')
@@ -124,17 +130,17 @@ class Plane:
         else:
             o += f'<rect x="{x0}" y="{yt}" width="{self.w}" height="{self.h}" class="s-m f-none" stroke-width="1.6"/>'
         for v in self.xt:
-            o += T(self.px(v), yb + 36, str(v), 23, "m", anchor="middle")
+            o += T(self.px(v), yb + 40, str(v), 28, "m", anchor="middle")
         for v in self.yt:
-            o += T(x0 - 14, self.py(v) + 8, str(v), 23, "m", anchor="end")
-        o += T(x1, yb + 76, self.xlab, 25, "g", anchor="end")
-        o += T(x0 - 44, yt - 26, self.ylab, 25, "g")
+            o += T(x0 - 14, self.py(v) + 10, str(v), 28, "m", anchor="end")
+        o += T(x1, yb + 84, self.xlab, 30, "g", anchor="end")
+        o += T(x0 - 50, yt - 30, self.ylab, 30, "g")
         if goal and self.full:
             o += f'<circle cx="{x1}" cy="{yt}" r="17" class="goal"/><circle cx="{x1}" cy="{yt}" r="5" class="f-g"/>'
-            o += T(x1, yt - 30, "goal", 24, "g", anchor="middle")
+            o += T(x1, yt - 32, "goal", 30, "g", anchor="middle")
         elif goal:
             o += arrow(x1 - 58, yt + 64, x1 - 16, yt + 22, cls="s-m", w=2.2, mk="ah-m")
-            o += T(x1 - 66, yt + 76, "better", 23, "m", anchor="end")
+            o += T(x1 - 66, yt + 78, "better", 28, "m", anchor="end")
         return o + '</g>'
 
     def window(self, other, step=None, until=None, label=None):
@@ -146,16 +152,16 @@ class Plane:
             o += T(x, y + h + 30, label, 23, "m", step=step, until=until)
         return o
 
-    def corner(self, pos, lines, step=None, until=None, size=24):
+    def corner(self, pos, lines, step=None, until=None, size=30):
         """Plain words in a corner of the map, so the corners can be read without the axis titles. pos: tr or br."""
         x1, yt = self.x0 + self.w, self.yb - self.h
         o = ""
         for i, ln in enumerate(lines):
-            y = (yt + 52 + i * 30) if pos == "tr" else (self.yb - 22 - (len(lines) - 1 - i) * 30)
+            y = (yt + 60 + i * 36) if pos == "tr" else (self.yb - 22 - (len(lines) - 1 - i) * 36)
             o += T(x1 - 16, y, ln, size, "g", anchor="end", step=step, until=until)
         return o
 
-    def diamond(self, xv, yv, step=None, until=None, r=13, cls="f-ink"):
+    def diamond(self, xv, yv, step=None, until=None, r=17, cls="f-ink"):
         """A reference that is not a memory being fixed (a model that memorized nothing, a system without a memory)."""
         cx, cy = self.px(xv), self.py(yv)
         pts = f"{cx:.1f},{cy - r:.1f} {cx + r:.1f},{cy:.1f} {cx:.1f},{cy + r:.1f} {cx - r:.1f},{cy:.1f}"
@@ -171,7 +177,7 @@ class Plane:
             o += T(x - 14, y + s - 30 + i * 26, c, 20, "m", anchor="end")
         return o + '</g>'
 
-    def point(self, xv, yv, label=None, val=True, cls="f-ink", step=None, until=None, dx=18, dy=9, anchor=None, r=11, lcls="", size=26, sub=None):
+    def point(self, xv, yv, label=None, val=False, cls="f-ink", step=None, until=None, dx=22, dy=12, anchor=None, r=15, lcls="", size=34, sub=None):
         """A point with a direct label. val=True adds the two values in small gray type under the label."""
         cx, cy = self.px(xv), self.py(yv)
         o = f'<g{st(step, until)}><circle cx="{cx:.1f}" cy="{cy:.1f}" r="{r}" class="pt {cls}"/>'
@@ -180,7 +186,7 @@ class Plane:
             o += f'<text x="{cx + dx:.1f}" y="{cy + dy:.1f}" font-size="{size}" class="{lcls}"{a}>{label}</text>'
             t = sub if sub else (f"changed {xv:.1f} · rest {yv:.1f}" if val else None)
             if t:
-                o += f'<text x="{cx + dx:.1f}" y="{cy + dy + size * 1.12:.1f}" font-size="22" class="m num"{a}>{t}</text>'
+                o += f'<text x="{cx + dx:.1f}" y="{cy + dy + size * 1.05:.1f}" font-size="28" class="g num"{a}>{t}</text>'
         return o + '</g>'
 
     def path(self, pts, cls="s-ink", w=3.5, step=None, until=None, draw=True, extra=""):
@@ -189,7 +195,7 @@ class Plane:
         pl = ' pathLength="1"' if draw else ""
         return f'<path d="{d}" class="{c} f-none" stroke-width="{w}" stroke-linejoin="round" stroke-linecap="round"{pl}{st(step, until)}{extra}/>'
 
-    def move(self, a, b, cls="s-acc", w=3.5, step=None, until=None, gap=15, head="ah-acc", dash=False):
+    def move(self, a, b, cls="s-acc", w=5, step=None, until=None, gap=20, head="ah-acc", dash=False):
         """A line from point a to point b that stops short of both dots, with a head that fades in after it."""
         import math
         ax, ay, bx, by = self.px(a[0]), self.py(a[1]), self.px(b[0]), self.py(b[1])
@@ -220,9 +226,9 @@ class Line:
             o += f'<path d="M{self.px(v):.1f},{self.y - 7} V{self.y + 7}" class="s-line f-none" stroke-width="2"/>'
         for v in ticks:
             o += f'<path d="M{self.px(v):.1f},{self.y - 11} V{self.y + 11}" class="s-g f-none" stroke-width="2.2"/>'
-            o += T(self.px(v), self.y + 44, f"{v}{suffix}", 23, "m", anchor="middle")
+            o += T(self.px(v), self.y + 48, f"{v}{suffix}", 28, "m", anchor="middle")
         if label:
-            o += T(self.x1 if label_at == "end" else self.x0, self.y + 84, label, 25, "g", anchor=label_at)
+            o += T(self.x1 if label_at == "end" else self.x0, self.y + 92, label, 28, "g", anchor=label_at)
         return o + '</g>'
 
     def mark(self, v, label=None, value=None, up=True, cls="f-ink", lcls="b", step=None, until=None, stem=64, r=12, size=28,
