@@ -67,6 +67,7 @@
 PY=/data/minjun_dev/sites/deckenv/bin/python
 $PY build.py                                   # index.html, script.md
 PLAYWRIGHT_BROWSERS_PATH=/data/minjun_dev/sites/pw $PY check.py          # 모든 단계 렌더, 글자 겹침 검사, shots/
+$PY check_margin.py                           # 어느 화면에서든 내용이 좌우 여백을 넘지 않는지 (check.py가 만든 화면을 읽는다)
 PLAYWRIGHT_BROWSERS_PATH=/data/minjun_dev/sites/pw $PY check_motion.py   # 애니메이션이 제자리에서 끝나는지
 PLAYWRIGHT_BROWSERS_PATH=/data/minjun_dev/sites/pw $PY export_pdf.py     # slides.pdf
 $PY check_numbers.py

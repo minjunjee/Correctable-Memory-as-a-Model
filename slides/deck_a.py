@@ -158,10 +158,10 @@ def _did():
     o = ""
     for i, (y, h) in enumerate(zip(Y, heads)):
         o += T(0, y, str(i + 1), 88, "m", step=(i or None)) + T(104, y, h, 88, "b", step=(i or None))
-    px = 1000
+    px = 950
     o += f'<rect x="{px}" y="{Y[0] - 96}" width="440" height="136" rx="18" class="box"/>' + T(px + 220, Y[0] - 6, "memory", 68, "b", anchor="middle")
-    a, aw = fact(px, Y[1] - 88, "Rudeš", cls="old", size=50, h=120, pad=28, step=1)
-    b, bw = fact(px + aw + 84, Y[1] - 88, "NK Nafta Lendava", cls="acc", size=50, h=120, pad=28, step=1)
+    a, aw = fact(px, Y[1] - 88, "Rudeš", cls="old", size=48, h=120, pad=28, step=1)
+    b, bw = fact(px + aw + 84, Y[1] - 88, "NK Nafta Lendava", cls="acc", size=48, h=120, pad=26, step=1)
     o += a + arrow(px + aw + 14, Y[1] - 28, px + aw + 70, Y[1] - 28, w=4, step=1) + b
     o += f'<g data-step="2"><rect x="{px}" y="{Y[2] - 96}" width="440" height="136" rx="18" class="box upd"/>' + T(px + 220, Y[2] - 6, "memory", 68, "b", anchor="middle") + '</g>'
     o += T(px, Y[3] - 46, "New value?", 84, "a b", step=3) + T(px, Y[3] + 52, "The rest right?", 84, "a b", step=3)
@@ -187,7 +187,7 @@ def _tbs():
         x, w = pos[i]
         o += qchip(x + w / 2 - 40, 530, s=80, step=1)
     x5, w5 = pos[4]
-    o += T(x5 + w5 / 2, 606, "no question", 92, "a b", anchor="middle", step=1)
+    o += T(1700, 606, "no question", 92, "a b", anchor="end", step=1)
     o += big(0, 724, ["Testbed 2 varies one thing:", "is the tested fact asked about?"], 72, step=2)
     return svg(o, 830, "Testbed 1 has one fact per sentence and a training question for each; in testbed 2 a sentence states several facts and the tested one may have no training question")
 
