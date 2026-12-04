@@ -30,13 +30,13 @@ def _multi():
     o += big(0, 440, ["Untargeted"], 116, step=3) + T(0, 516, "written from the sentence alone", 46, "g", step=3)
     for j in range(4):
         o += qchip(j * 88, 540, s=76, step=3)
-    o += T(0, 684, "tested fact: once or never", 60, "b", step=3)
-    o += T(0, 742, "never: 3 in 10 sentences", 44, "", step=3) + T(0, 794, "once: 4 in 10", 44, "", step=3)
+    o += T(0, 668, "the tested fact is asked", 44, "", step=3) + T(0, 738, "once or never", 68, "b", step=3)
+    o += T(0, 794, "never: 3 in 10 sentences, once: 4 in 10", 40, "", step=3)
     o += big(900, 440, ["Targeted"], 116, "b a", step=4) + T(900, 516, "written from the test\'s answer", 46, "a", step=4)
     for j in range(5):
         o += qchip(900 + j * 88, 540, s=76, cls="acc", step=4)
-    o += T(900, 684, "all about the tested fact", 60, "a b", step=4)
-    o += big(900, 744, ["Impossible in practice:", "the best case only."], 50, "b", step=4, lh=54)
+    o += T(900, 668, "the tested fact is asked", 44, "a", step=4) + T(900, 738, "every time", 68, "a b", step=4)
+    o += T(900, 794, "Impossible in practice: the best case only.", 40, "b", step=4)
     return svg(o, 840, "The sentence about Luka Dumančić states five facts; the generated questions ask about four of them and the test asks about the fifth")
 
 
