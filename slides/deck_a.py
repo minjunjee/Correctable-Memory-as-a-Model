@@ -147,6 +147,7 @@ def _fact():
     a, aw = fact(0, 244, "plays for Rudeš", cls="old", size=64, h=128, pad=28, step=1)
     b, bw = fact(aw + 96, 244, NEWF, cls="acc", size=64, h=128, pad=28, step=1)
     o += a + arrow(aw + 14, 308, aw + 82, 308, w=5, step=1) + b
+    o += big(0, 560, ["One fact changes.", "The rest stays."], 108, step=1, until=2, lh=124)
     o += T(0, 492, TESTQ, 56, "b", step=2, until=3)
     o += T(0, 654, "The memory still says", 54, "g", step=2, until=3)
     w, _w = fact(610, 560, "Rudeš", cls="old wrong", size=116, h=160, pad=44, step=2, until=3)
@@ -201,6 +202,7 @@ def _tbs():
     for j in range(6):
         o += qchip(j * 92, 190, s=80)
     o += T(580, 248, "about six training questions per fact", 48, "")
+    o += big(0, 560, ["One fact per sentence,", "about six questions for it."], 100, step=0, until=1, lh=116)
     o += T(0, 372, "Testbed 2", 64, "b", step=1) + T(352, 372, "several facts per sentence", 64, "", step=1)
     c, pos = sentence(0, 400, FACTS, h=88, size=36, gap=12, pad=22, classes={4: "tested"}, step=1)
     o += c
@@ -210,6 +212,7 @@ def _tbs():
     x5, w5 = pos[4]
     o += T(x5 + w5 / 2, 372, "the test asks this", 42, "b", anchor="middle", step=1)
     o += T(1700, 562, "mostly 0 or 1", 64, "a b", anchor="end", step=1)
+    o += T(0, 760, "Several facts: the tested one, rarely asked.", 84, "b", step=1, until=2)
     o += T(0, 690, "Testbed 2 varies how the training questions are written.", 56, "", step=2)
     o += T(0, 790, "Rarely asked, rarely fixed.", 88, "a b", step=2)
     return svg(o, 830, "Testbed 1 has one fact per sentence and six training questions for each; in testbed 2 a sentence states several facts and the tested one gets one question or none")
@@ -315,7 +318,7 @@ S("read", "Fix 2: let it read the new fact", _read(), steps=3, css='''
 
 # ---------------------------------------------------------------- 11 fix 3: replay
 def _replay():
-    o = big(0, 58, ["Replay:", "one unchanged question", "for each changed one"], 62, lh=70)
+    o = T(0, 74, "Replay", 92, "b") + big(0, 144, ["one unchanged question", "for each changed one"], 54, "", lh=62)
     for j in range(6):
         o += qchip(j * 116, 250, s=100, cls="acc" if j % 2 == 0 else "", step=0, until=1)
     o += T(0, 410, "blue: changed", 44, "a b", step=0, until=1) + T(380, 410, "white: unchanged", 44, "b", step=0, until=1)
