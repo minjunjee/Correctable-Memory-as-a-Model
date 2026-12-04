@@ -166,7 +166,9 @@ def _res():
     o += p.axes(step=1, goal=False)
     # the number of each step, as large as the column allows, and what it means in a few words
     o += T(0, 56, "changed facts answered with the new value", 34, "g")
-    hero = [(0, 2, None, "reader alone", "b", 47.1, []),
+    o += T(0, 118, "reader alone 47.1%", 44, "g", step=1, until=2)
+    o += big(0, 250, ["Zoomed in.", "Axes start", "at 40 and 60."], 100, step=1, until=2, lh=112)
+    hero = [(0, 1, None, "reader alone", "b", 47.1, []),
             (2, 3, None, "+ memory, targeted", "b a", 72.7, ["but it needs", "the test's answer"]),
             (3, 4, "reader alone 47.1%", "+ memory, untargeted", "b", 44.7, ["no gain", "the rest: −8 points"]),
             (4, 5, None, "four more attempts", "b", 57.7, ["at best,", "without the test's answer"]),
@@ -232,7 +234,8 @@ S("back", "Back to question 1", '''
 <p class="q3 rise" data-step="3">A memory model knows<br>only what it was asked.</p></div>''', steps=3, h1=False, css='''
 .q.wide{width:1700px;top:90px}
 .sl-back .qn{margin-bottom:22px}
-.sl-back .qt{font-size:38px;color:var(--mute);font-weight:500}
+.sl-back .qt{font-size:92px;line-height:1.1;transition:font-size .5s ease,color .5s ease}
+.sl-back.ge1 .qt{font-size:38px;color:var(--mute);font-weight:500}
 .sl-back .q2{margin-top:34px;font-size:70px;line-height:1.14;font-weight:600;color:var(--ink);text-wrap:initial;white-space:nowrap}
 .sl-back .q2 .lb{display:block;font-size:42px;font-weight:400;color:var(--ink2);margin-bottom:2px}
 .sl-back .q3{margin:54px 0 0;font-size:146px;line-height:1.04;font-weight:600;letter-spacing:-.025em;color:var(--acc-ink)}

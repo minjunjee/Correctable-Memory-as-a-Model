@@ -66,7 +66,7 @@ def _card(x, y, hit=False, w=390):
 
 
 def _ways():
-    o = T(0, 56, TESTQ, 60, "b")
+    o = T(0, 56, TESTQ, 60, "b tq")
     # look it up
     o += '<g class="row">' + big(0, 236, ["Look it up"], 100, step=1) + T(0, 300, "read the documents every time", 42, "g", step=1)
     o += f'<g data-step="1">' + _card(640, 150, hit=True) + '</g>'
@@ -84,6 +84,7 @@ def _ways():
     o += arrow(1448, 505, 1494, 505, w=4, step=3)
     c, cw = fact(1508, 445, "Rudeš", size=54, h=120, pad=22, step=3)
     o += c + '</g>'
+    o += big(0, 730, ["No documents at answer time."], 104, step=3, until=4)
     o += big(0, 730, ['That model is a <tspan class="a">memory</tspan>.'], 124, step=4)
     o += T(0, 812, "What it knows is in its weights.", 56, "b", step=4)
     return svg(o, 830, "Two ways to answer a question from documents: search and read them every time, or train a model on them once and answer from memory")
@@ -95,6 +96,8 @@ S("ways", "Looking up and memorizing", _ways(), steps=4, css='''
 .sl-ways.ge3 .covt{opacity:1}
 .sl-ways .row{transition:opacity .5s ease}
 .sl-ways.ge4 .row{opacity:.35}
+.sl-ways .tq{font-size:76px;transition:font-size .5s ease}
+.sl-ways.ge1 .tq{font-size:60px}
 ''')
 
 # ---------------------------------------------------------------- 4 memory as a model
@@ -112,11 +115,13 @@ def _mam():
     o += T(890, 168, MAMQ[1][0], 46, "", step=1) + T(890, 240, "Croatian", 60, "b", step=1)
     o += poly([(1340, 266), (1340, 336)], w=4, step=2) + T(1364, 316, "fine-tune", 44, "g", step=2)
     o += poly([(395, 270), (395, 304), (1160, 304), (1160, 336)], w=4, step=2) + T(777, 294, "and the sentences themselves", 38, "g", anchor="middle", step=2)
-    o += f'<g data-step="2"><rect x="980" y="350" width="720" height="214" rx="18" class="box"/>' + T(1340, 470, "memory", 124, "b", anchor="middle") + T(1340, 532, "a small language model", 40, "g", anchor="middle") + '</g>'
+    o += f'<g data-step="2"><rect x="980" y="350" width="720" height="214" rx="18" class="box"/>' + T(1340, 458, "memory", 92, "b", anchor="middle") + T(1340, 532, "a small language model", 40, "g", anchor="middle") + '</g>'
     o += box(0, 386, 400, 140, "large LLM", size=58, step=3)
     o += arrow(414, 424, 966, 424, w=4, step=3) + T(690, 404, MAMQ[1][0], 32, "", anchor="middle", step=3)
     o += arrow(966, 494, 414, 494, w=4, step=3) + T(690, 560, "Croatian", 64, "b", anchor="middle", step=3)
-    o += '</g>' + big(0, 700, ["It studied the sentences", "and the training questions."], 88, step=4)
+    o += '</g>' + big(0, 480, ["Thousands of sentences.", "This is one."], 100, step=0, until=1)
+    o += big(0, 700, ["The large LLM asks.", "The memory answers."], 92, step=3, until=4, lh=104)
+    o += big(0, 700, ["It studied the sentences", "and the training questions."], 92, step=4, lh=104)
     return svg(o, 830, "A sentence becomes generated questions and answers, a small language model is fine-tuned on them and on the sentences, and a large model queries it")
 
 
@@ -179,16 +184,16 @@ def _tbs():
     o += T(1700, 66, "three ways to fix", 44, "g", anchor="end")
     c, cw = fact(0, 96, "The author of The French Lieutenant's Woman is John Fowles", size=38, h=88, pad=24)
     o += c + qchip(cw / 2 - 40, 198, s=80) + T(cw / 2 + 60, 254, "every fact has a training question", 44, "g")
-    o += T(0, 398, "Testbed 2", 72, "b", step=1) + T(372, 398, "several facts per sentence", 72, "", step=1)
-    o += T(1700, 398, "real sentences", 44, "g", anchor="end", step=1)
-    c, pos = sentence(0, 428, FACTS, h=88, size=36, gap=12, pad=22, classes={4: "acc"}, step=1)
+    o += T(0, 376, "Testbed 2", 72, "b", step=1) + T(372, 376, "several facts per sentence", 72, "", step=1)
+    o += T(1700, 376, "real sentences", 44, "g", anchor="end", step=1)
+    c, pos = sentence(0, 404, FACTS, h=88, size=36, gap=12, pad=22, classes={4: "acc"}, step=1)
     o += c
     for i in range(4):
         x, w = pos[i]
-        o += qchip(x + w / 2 - 40, 530, s=80, step=1)
+        o += qchip(x + w / 2 - 40, 504, s=80, step=1)
     x5, w5 = pos[4]
-    o += T(1700, 606, "no question", 92, "a b", anchor="end", step=1)
-    o += big(0, 724, ["Testbed 2 varies one thing:", "is the tested fact asked about?"], 72, step=2)
+    o += T(1700, 578, "no question", 88, "a b", anchor="end", step=1)
+    o += big(0, 706, ["Testbed 2 varies one thing:", "is the tested fact asked about?"], 88, step=2, lh=98)
     return svg(o, 830, "Testbed 1 has one fact per sentence and a training question for each; in testbed 2 a sentence states several facts and the tested one may have no training question")
 
 
@@ -263,6 +268,7 @@ def _read():
     o += T(0, 210, "the note says", 44, "g")
     c, cw = fact(300, 140, "Rolls-Royce", cls="acc", size=60, h=116, pad=30)
     o += c
+    o += big(0, 440, ["Give the memory a note", "with the new fact."], 76, step=0, until=1)
     o += T(0, 350, "the memory answers", 44, "g", step=3)
     w, _w = fact(440, 280, "Lockheed Martin", cls="old wrong", size=54, h=116, pad=24, step=3)
     o += w

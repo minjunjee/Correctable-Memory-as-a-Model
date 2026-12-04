@@ -81,3 +81,10 @@
   - 마무리 슬라이드: 두 답을 70px 두 줄로, 마지막 문장을 146px로. 한계 슬라이드 70px.
   - 고친 결함: "train" 글자가 양옆 상자에 물리던 것, Fix 2의 예시 질문이 34px로 작던 것, Lockheed Martin 칩이 그림의 눈금 숫자에 닿던 것.
   - 겹침 0건, 숫자 검사 통과. 본 발표 추정 19분 38초.
+- 12월 05일 06:15 KST: 검사 두 개를 새로 만들고 걸린 곳을 고쳤다.
+  - `check_margin.py`: 어느 클릭 화면에서든 내용이 좌우 여백(110px, 1810px)을 넘는지 본다. "What we did"의 칩과 "Two testbeds"의 "no question"이 넘고 있었다. 지금 0건.
+  - `check_emphasis.py`: 사용자의 기준("강조할 것은 대문짝만하게")을 기계로 확인한다. 클릭 화면마다 본문에서 가장 큰 글과 그 클릭이 새로 보여 준 글의 크기를 견줘서, 새로 나온 글이 가장 크지 않은 화면을 알려 준다. 처음에 4건(문서를 치우는 클릭, 큰 LLM이 memory에게 묻는 클릭, 두 testbed의 마지막 문장, 주 결과의 확대 클릭)이 걸렸고 각각 그 순간의 문장을 크게 넣어 0건으로 만들었다.
+  - 같은 기준으로 클릭마다 숫자를 바꿔 끼웠다. k 실험은 9%, 59.5%, 65%, 96%+가 차례로 210px로 나오고, replay는 97.4% 둘 다음에 28.5%가 190px로 나온다. merging의 마지막 클릭은 "Three other methods: no better."(92px)로 바뀐다. testbed 2는 memory가 들어올 때 reader의 47%가 작아지고 "Add a memory, updated every month."가 나온다.
+  - 첫 화면의 글이 작던 슬라이드에 그 순간 말하는 문장을 넣었다(memory as a model: "Thousands of sentences. This is one.", Fix 2: "Give the memory a note with the new fact."). 마무리 슬라이드의 질문은 답이 나오기 전까지 92px이다.
+  - 확인한 사실: 예시 문장의 untargeted question 넷은 이름, 생년월일, 국적, 직업을 묻고 targeted question 다섯은 모두 소속 팀을 묻는다(실험 repo의 `runs/exp17u/qa.jsonl`, `runs/exp17/qa.jsonl`).
+  - 겹침 0건, 여백 0건, 강조 0건, 숫자 검사 통과. 본 발표 19장, 추정 19분 40초.
