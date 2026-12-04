@@ -90,6 +90,8 @@
 
 ## 다시 만들기
 
+한 번에: `./check_all.sh` (두 판을 빌드하고 겹침, 여백, 강조, 숫자 검사를 차례로 돌린다. `--motion`을 붙이면 클릭을 실제 속도로 재생해 보는 검사까지 한다). 하나씩 돌리려면 아래 명령을 쓴다.
+
 ```
 PY=/data/minjun_dev/sites/deckenv/bin/python
 $PY build.py                                   # index.html, script.md
