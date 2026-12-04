@@ -8,7 +8,8 @@ from exp15_mquake import hit, jl
 RUN = os.path.join(ROOT, "runs", "exp15")
 E = {e["cloze"].strip(): e for e in jl(os.path.join(RUN, "edits.jsonl"))}
 ROWS = {"Replay": ["ours", "ours_s1", "ours_s2"], "Linear 0.5": ["merge_a0.5", "merge_a0.5_s1", "merge_a0.5_s2"],
-        "TIES": ["merge_ties", "merge_ties_s1", "merge_ties_s2"]}
+        "TIES": ["merge_ties", "merge_ties_s1", "merge_ties_s2"],
+        "Task arithmetic": ["merge_ta", "merge_ta_s1", "merge_ta_s2"], "DARE": ["merge_dare", "merge_dare_s1", "merge_dare_s2"]}
 
 
 def changed(name):
@@ -41,10 +42,13 @@ for row, names in ROWS.items():
                 "mean": {k: round(statistics.mean(x[k] for x in per), 1) for k in keys},
                 "min": {k: round(min(x[k] for x in per), 1) for k in keys}, "max": {k: round(max(x[k] for x in per), 1) for k in keys}}
     print(row, out[row]["seeds"], {k: (out[row]["mean"][k], out[row]["min"][k], out[row]["max"][k]) for k in keys}, flush=True)
-if all(r in out and out[r]["seeds"] == 3 for r in ROWS):
+if all(r in out and out[r]["seeds"] == 3 for r in ("Replay", "Linear 0.5", "TIES")):
     rep, merges = out["Replay"], [out["Linear 0.5"], out["TIES"]]
     c1 = rep["min"]["hop_edited"] > max(m["max"]["hop_edited"] for m in merges)
     c2 = min(m["min"]["changed_old"] for m in merges) > rep["max"]["changed_old"]
     out["verdict"] = {"replay_hop_edited_above_merges": c1, "merges_old_above_replay": c2, "holds": c1 and c2}
     print("판정", out["verdict"])
+if all(r in out and out[r]["seeds"] == 3 for r in ("Task arithmetic", "DARE")):
+    out["verdict_b"] = {"ta_dare_edited_multihop_all_le_10": all(x["multihop_edited"] <= 10 for r in ("Task arithmetic", "DARE") for x in out[r]["per_seed"])}
+    print("보강 판정", out["verdict_b"])
 json.dump(out, open(os.path.join(ROOT, "results", "exp32_mquake_seeds.json"), "w"), indent=1, ensure_ascii=False)

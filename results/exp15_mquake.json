@@ -1044,6 +1044,18 @@
    "sec": 847,
    "src": "editonly"
   },
+  "merge_dare_s1": {
+   "mode": "merge_dare_s1",
+   "examples": 98376,
+   "sec": 681,
+   "src": "editonly_s1"
+  },
+  "merge_dare_s2": {
+   "mode": "merge_dare_s2",
+   "examples": 98376,
+   "sec": 685,
+   "src": "editonly_s2"
+  },
   "merge_ta": {
    "mode": "merge_ta",
    "examples": 98376,
@@ -1097,6 +1109,18 @@
    "examples": 98376,
    "sec": 847,
    "src": "editonly"
+  },
+  "merge_ta_s1": {
+   "mode": "merge_ta_s1",
+   "examples": 98376,
+   "sec": 681,
+   "src": "editonly_s1"
+  },
+  "merge_ta_s2": {
+   "mode": "merge_ta_s2",
+   "examples": 98376,
+   "sec": 685,
+   "src": "editonly_s2"
   },
   "merge_ties": {
    "mode": "merge_ties",
