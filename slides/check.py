@@ -44,7 +44,9 @@ JS = r"""
 
 issues = 0
 with sync_playwright() as p:
-    b = p.chromium.launch(args=["--no-sandbox", "--force-device-scale-factor=1"])
+    # DECK_BROWSER=firefox renders with another engine (its screenshots go wherever DECK_SHOTS points)
+    eng = os.environ.get("DECK_BROWSER", "chromium")
+    b = getattr(p, eng).launch(args=["--no-sandbox", "--force-device-scale-factor=1"] if eng == "chromium" else [])
     pg = b.new_page(viewport={"width": 1920, "height": 1080})
     errs = []
     pg.on("pageerror", lambda e: errs.append(str(e)))

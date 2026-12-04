@@ -42,14 +42,18 @@ def _q1fig():
 
 S("q1", "Question 1", '''
 <div class="q"><p class="qn">Question 1</p>
-<p class="qt">You changed your password last&nbsp;week.<br>Which one do your fingers type&nbsp;today?</p>
+<p class="qt"><span class="ln">You changed your </span><span class="ln">password last week.</span><br class="mid"><span class="ln">Which one do your </span><span class="ln">fingers type today?</span></p>
 <p class="q2 rise" data-step="1">How do you change <b>one fact</b> a language model has memorized, <b>and nothing else</b>?</p></div>''' + _q1fig(), steps=1, h1=False, css='''
 .sl-q1 .q{top:190px;width:1120px}
 .sl-q1 .qn{font-size:36px}
 .sl-q1 .q1a{opacity:1}
 .sl-q1 .q1b{opacity:0;transition:opacity .5s ease}
 .sl-q1.ge1 .q1b{opacity:1}
-.sl-q1 .qt{font-size:96px;line-height:1.1;transition:font-size .5s ease,color .5s ease}
+.sl-q1 .qt{font-size:96px;line-height:1.1;text-wrap:initial;transition:font-size .5s ease,color .5s ease}
+.sl-q1 .qt .ln{display:block}
+.sl-q1 .qt br.mid{display:none}
+.sl-q1.ge1 .qt .ln{display:inline}
+.sl-q1.ge1 .qt br.mid{display:inline}
 .sl-q1.ge1 .qt{font-size:40px;color:var(--mute)}
 .sl-q1 .q2{font-size:98px;line-height:1.1;font-weight:600;letter-spacing:-.02em;color:var(--ink);margin-top:52px}
 .sl-q1 .q2 b{color:var(--acc-ink);white-space:nowrap}

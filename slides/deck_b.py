@@ -254,7 +254,7 @@ S("back", "Back to question 1", '''
 <div class="q wide"><p class="qn">Question 1, again</p>
 <p class="qt">How do you change <b>one fact</b> a language model has memorized, <b>and nothing else</b>?</p>
 <p class="q2 a1 rise" data-step="1"><span class="lb">One fact per sentence</span>Retrain, with replay.</p>
-<p class="q2 a2 rise" data-step="2"><span class="lb">Several facts per sentence</span>Only what was asked can be fixed, or found.</p>
+<p class="q2 a2 rise" data-step="2"><span class="lb">Several facts per sentence</span>Only what was asked <br class="two">can be fixed, or found.</p>
 <p class="q3 rise" data-step="3">A memory model knows<br>only what it was asked.</p>
 <p class="q4 rise" data-step="3">First check: did the question writer know the test?</p></div>''', steps=3, h1=False, css='''
 .q.wide{width:1700px;top:70px}
@@ -266,7 +266,8 @@ S("back", "Back to question 1", '''
 .sl-back .q2{margin-top:34px;font-size:70px;line-height:1.14;font-weight:600;color:var(--ink);text-wrap:initial;white-space:nowrap;transition:font-size .5s ease,opacity .5s ease}
 .sl-back .a1{font-size:130px;letter-spacing:-.02em}
 .sl-back.ge2 .a1{font-size:70px;letter-spacing:0}
-.sl-back .a2{font-size:108px;letter-spacing:-.02em;white-space:normal;text-wrap:balance}
+.sl-back .a2{font-size:108px;letter-spacing:-.02em;white-space:nowrap}
+.sl-back.ge3 .a2 br.two{display:none}
 .sl-back.ge3 .a2{font-size:70px;letter-spacing:0;white-space:nowrap}
 .sl-back .q2 .lb{display:block;font-size:42px;font-weight:400;letter-spacing:0;color:var(--ink2);margin-bottom:2px}
 .sl-back .q3{margin:40px 0 0;font-size:146px;line-height:1.04;font-weight:600;letter-spacing:-.025em;color:var(--acc-ink)}

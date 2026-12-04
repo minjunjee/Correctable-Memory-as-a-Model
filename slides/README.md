@@ -20,6 +20,8 @@
 
 주소 끝의 `#s13-3`은 13번 슬라이드의 3번째 단계라는 뜻이다. 그대로 열면 그 화면에서 시작한다.
 
+Chrome 계열과 Firefox에서 모든 클릭 화면을 렌더해 같은 화면이 나오는 것을 확인했다. Safari는 이 서버에서 엔진을 띄울 수 없어 확인하지 못했다(쓰는 기능은 모두 표준이지만, Safari로 발표한다면 한 번 넘겨 보기를 권한다).
+
 슬라이드의 글은 모두 영어이고 글꼴이 파일 안에 들어 있다. 대본 보기(N)의 한글은 발표하는 컴퓨터의 한글 글꼴로 나온다(macOS, Windows는 그대로 되고, 한글 글꼴이 없는 Linux에서는 대본만 빈칸으로 보인다. 그때는 `script.md`를 따로 연다).
 
 ## 구성
@@ -101,6 +103,7 @@ PY=/data/minjun_dev/sites/deckenv/bin/python
 $PY build.py                                   # index.html, script.md
 DECK_VARIANT=short $PY build.py                # index_short.html, script_short.md (약 15분 판, 대본은 notes.py의 NOTES_SHORT)
 PLAYWRIGHT_BROWSERS_PATH=/data/minjun_dev/sites/pw $PY check.py          # 모든 단계 렌더, 글자 겹침 검사, shots/
+DECK_BROWSER=firefox DECK_SHOTS=/tmp/shots_ff PLAYWRIGHT_BROWSERS_PATH=/data/minjun_dev/sites/pw $PY check.py   # 같은 검사를 Firefox 엔진으로
 $PY check_margin.py                           # 어느 화면에서든 내용이 좌우 여백을 넘거나 바닥 줄에 닿지 않는지 (check.py가 만든 화면을 읽는다)
 PLAYWRIGHT_BROWSERS_PATH=/data/minjun_dev/sites/pw $PY check_emphasis.py # 클릭마다 새로 나온 글이 본문에서 가장 큰지 (화면별로 가장 큰 글과 새로 나온 글의 크기를 적어 준다)
 PLAYWRIGHT_BROWSERS_PATH=/data/minjun_dev/sites/pw $PY check_motion.py   # 애니메이션이 제자리에서 끝나는지
