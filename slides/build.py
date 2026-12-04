@@ -21,6 +21,28 @@ OUT_MD = os.path.join(HERE, "script.md")
 TITLE = "A Memory Model Knows Only What It Was Asked"
 PAUSE_SEC = 15
 
+# DECK_VARIANT=short builds a second deck of about 15 minutes from the same slides: four slides move behind the closing
+# slide as backups, and the notes in NOTES_SHORT replace the long ones. Written to index_short.html and script_short.md.
+VARIANT = os.environ.get("DECK_VARIANT", "")
+MOVED = []
+if VARIANT == "short":
+    from notes import NOTES_SHORT
+    MOVED = ["merge", "read", "cav"]
+    talk = [s for s in SLIDES if not s["id"].startswith("b_") and s["id"] not in MOVED]
+    SLIDES[:] = talk + [s for s in SLIDES if s["id"] in MOVED] + [s for s in SLIDES if s["id"].startswith("b_")]
+    NOTES = {**NOTES, **NOTES_SHORT}
+    for s in SLIDES:
+        if s["id"] == "replay":
+            s["title"] = "Fixing the memory: train again, with replay"
+    OUT_HTML = os.path.join(HERE, "index_short.html")
+    OUT_MD = os.path.join(HERE, "script_short.md")
+elif VARIANT:
+    sys.exit(f"unknown DECK_VARIANT {VARIANT!r}")
+
+
+def is_backup(s):
+    return s["id"].startswith("b_") or s["id"] in MOVED
+
 
 def estimate(text, steps):
     t = re.sub(r"\[클릭\]|\[멈춤\]", "", text)
@@ -124,9 +146,9 @@ page = f'''<!DOCTYPE html>
 open(OUT_HTML, "w", encoding="utf-8").write(page)
 
 # ---- script document
-md = [f"# {TITLE}: 발표 스크립트", "",
-      f"슬라이드 {len(SLIDES)}장(예비 {sum(1 for s in SLIDES if s['id'].startswith('b_'))}장 포함), 클릭 {sum(s['steps'] for s in SLIDES)}번. "
-      f"본 발표 말하는 시간 추정 {fmt(sum(s['sec'] for s in SLIDES if not s['id'].startswith('b_')))} "
+md = [f"# {TITLE}: 발표 스크립트" + (" (짧은 판)" if VARIANT == "short" else ""), "",
+      f"슬라이드 {len(SLIDES)}장(예비 {sum(1 for s in SLIDES if is_backup(s))}장 포함), 클릭 {sum(s['steps'] for s in SLIDES)}번. "
+      f"본 발표 말하는 시간 추정 {fmt(sum(s['sec'] for s in SLIDES if not is_backup(s)))} "
       f"(한국어 분당 270음절, 클릭 한 번에 2.5초, 청중에게 묻는 멈춤 한 번에 {PAUSE_SEC}초로 계산). "
       "[클릭]은 화면을 한 단계 넘기는 자리, [멈춤]은 청중의 답을 기다리는 자리입니다.", ""]
 for i, s in enumerate(SLIDES, 1):
@@ -137,7 +159,7 @@ for i, s in enumerate(SLIDES, 1):
     md += [f"## {i}. {s['title']}", "", f"이 슬라이드 {fmt(s['sec'])}, 시작 시점 {fmt(s['cum'])}", "", "\n\n".join(lines), ""]
 open(OUT_MD, "w", encoding="utf-8").write("\n".join(md))
 
-main = sum(s["sec"] for s in SLIDES if not s["id"].startswith("b_"))
+main = sum(s["sec"] for s in SLIDES if not is_backup(s))
 print(f"slides {len(SLIDES)}  clicks {sum(s['steps'] for s in SLIDES)}  syllables {total_syl:.0f}  talk {fmt(main)} (with backup {fmt(cum)})")
 for i, s in enumerate(SLIDES, 1):
     print(f"{i:2d} {s['id']:7s} steps {s['steps']}  {fmt(s['sec'])}  start {fmt(s['cum'])}")

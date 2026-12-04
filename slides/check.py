@@ -49,7 +49,7 @@ with sync_playwright() as p:
     errs = []
     pg.on("pageerror", lambda e: errs.append(str(e)))
     pg.on("console", lambda m: errs.append(m.text) if m.type == "error" else None)
-    pg.goto("file://" + os.path.join(HERE, "index.html"))
+    pg.goto("file://" + os.path.join(HERE, os.environ.get("DECK_HTML", "index.html")))
     pg.wait_for_timeout(600)
     pg.evaluate("window.__instant = true")
     pg.add_style_tag(content="*,*::before,*::after{transition:none!important;animation-duration:0s!important;animation-delay:0s!important}#ctl{display:none!important}")
