@@ -1120,6 +1120,20 @@
    "budget_from": null,
    "match": null
   },
+  "ours_s2": {
+   "mode": "ours",
+   "name": "ours_s2",
+   "examples": 131168,
+   "tokens": 5778123,
+   "flops": 2.671756705482509e+16,
+   "padded_tokens": 5929864,
+   "sec": 868,
+   "epochs": 4,
+   "seed": 2,
+   "replay": 2.0,
+   "budget_from": null,
+   "match": null
+  },
   "retrain": {
    "mode": "retrain",
    "examples": 374922,
