@@ -183,19 +183,19 @@ def _did():
     o += f'<g data-step="2"><rect x="880" y="84" width="380" height="124" rx="16" class="box upd"/>' + T(1070, 166, "memory", 56, "b", anchor="middle") + '</g>'
     o += T(1320, 138, "New value?", 52, "b", step=3) + T(1320, 204, "The rest right?", 52, "b", step=3)
     # the two testbeds, drawn with the deck's own chips: a question box under every fact that has a training question
-    o += T(0, 318, "Testbed 1", 44, "b", step=4) + T(232, 318, "one fact per sentence", 40, "g", step=4)
-    c, cw = fact(0, 342, "The author of The French Lieutenant's Woman is John Fowles", size=30, h=64, pad=20, step=4)
-    o += c + qchip(cw / 2 - 24, 414, s=48, step=4) + T(cw / 2 + 44, 448, "a training question about it", 32, "g", step=4)
-    o += T(0, 540, "Testbed 2", 44, "b", step=5) + T(232, 540, "real sentences, several facts", 40, "g", step=5)
-    c, pos = sentence(0, 564, FACTS, h=64, size=30, gap=10, pad=18, classes={4: "acc"}, step=5)
+    o += T(0, 296, "Testbed 1", 44, "b", step=4) + T(232, 296, "one fact per sentence", 40, "g", step=4)
+    c, cw = fact(0, 316, "The author of The French Lieutenant's Woman is John Fowles", size=30, h=64, pad=20, step=4)
+    o += c + qchip(cw / 2 - 24, 388, s=48, step=4) + T(cw / 2 + 44, 422, "a training question about it", 32, "g", step=4)
+    o += T(0, 500, "Testbed 2", 44, "b", step=5) + T(232, 500, "real sentences, several facts", 40, "g", step=5)
+    c, pos = sentence(0, 520, FACTS, h=64, size=30, gap=10, pad=18, classes={4: "acc"}, step=5)
     o += c
     for i in range(4):
         x, w = pos[i]
-        o += qchip(x + w / 2 - 24, 636, s=48, step=5)
+        o += qchip(x + w / 2 - 24, 592, s=48, step=5)
     x5, w5 = pos[4]
-    o += T(x5 + w5 / 2, 672, "no question", 40, "a b", anchor="middle", step=6)
-    o += big(0, 770, ["In testbed 2 we vary one thing: is the tested fact asked about?"], 46, step=6)
-    return svg(o, 790, "The experiment in four stages: build a memory, change some facts, fix the memory, ask it again; done in two testbeds")
+    o += T(x5 + w5 / 2, 630, "no question", 44, "a b", anchor="middle", step=6)
+    o += big(0, 728, ["Testbed 2 varies one thing:", "is the tested fact asked about?"], 60, step=6)
+    return svg(o, 810, "The experiment in four stages: build a memory, change some facts, fix the memory, ask it again; done in two testbeds")
 
 
 S("did", "What we did", _did(), steps=6, css='''

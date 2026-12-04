@@ -120,18 +120,18 @@ def _sys():
     o += box(760, 86, 300, 128, "reader", size=58)
     o += arrow(1074, 150, 1126, 150, w=3)
     # one bar, the whole of the changed facts: new value, old value, neither
-    bx, bw, by, bh = 1140, 560, 126, 64
+    bx, bw, by, bh = 1140, 560, 148, 60
     segs = [(47.1, "new value", "seg-new"), (31.1, "old value", "seg-old"), (21.8, "neither", "seg-rest")]
-    o += '<g data-step="1">' + T(bx, 26, "reader alone, on changed facts", 30, "g")
+    o += '<g data-step="1">' + T(bx, 22, "reader alone, on changed facts", 30, "g")
     acc = 0.0
     for v, name, cls in segs:
         sx, sw = bx + bw * acc / 100, bw * v / 100
         o += f'<rect x="{sx + 2:.1f}" y="{by}" width="{sw - 4:.1f}" height="{bh}" class="{cls}"/>'
-        o += T(sx + sw / 2, by - 16, f"{v:.0f}%", 72 if cls == "seg-new" else 52, "b num" if cls == "seg-new" else "num g", anchor="middle")
+        o += T(sx + sw / 2, by - 18, f"{v:.0f}%", 100 if cls == "seg-new" else 56, "b num" if cls == "seg-new" else "num g", anchor="middle")
         o += T(sx + sw / 2, by + bh + 40, name, 30, "b" if cls == "seg-new" else "g", anchor="middle")
         acc += v
     o += '</g>'
-    o += box(700, 400, 400, 140, "memory", "updated every month", size=58, step=2)
+    o += box(700, 400, 400, 140, "memory", "updated monthly", size=58, step=2)
     o += arrow(1114, 470, 1176, 470, w=3, step=2)
     a, aw = fact(1190, 420, "NK Nafta Lendava", cls="acc ans", step=2, size=40, h=100, pad=24)
     o += a
