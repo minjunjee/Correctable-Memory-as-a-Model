@@ -50,7 +50,7 @@
 Memory-as-a-model systems such as MeMo fine-tune a small language model on generated questions, and a larger LLM queries it instead of retrieving text.
 We ask whether such a memory stays correct as facts change.
 On MQuAKE-Remastered, default MeMo-style merges leave edited facts at their old values (under 9\% of edited cases correct across three seeds), reading new facts only partly overrides what the memory memorized, and continued training that includes unchanged facts restores it (97.4\%).
-On monthly Wikipedia changes (HoH-QA), an updated 0.8B memory brings a 9B reader of an outdated store near a clean store only when its training questions were written from the test answer (72.7\% new-value accuracy vs.\ 47.1\% alone, 75.3\% clean); without the test answer it stays below date filtering (76.6\%) under every combination rule we tested, including an oracle router.
+On monthly Wikipedia changes (HoH-QA), an updated memory brings a 9B reader of an outdated store near a clean store only when its training questions were written from the test answer (72.7\% new-value accuracy vs.\ 47.1\% alone, 75.3\% clean); without the test answer it stays below date filtering (76.6\%) under every combination rule we tested, including an oracle router.
 A controlled experiment explains the gap: a memory answers a held-out question about an attribute reliably only after training on several distinct paraphrases asking for it (44.3\% with one, 78.2\% with six), from 0.8B to 7B parameters.
 Question-trained memories therefore pay off mainly in undated stores where each document's queried attributes are known in advance.
 \end{abstract}
@@ -333,7 +333,7 @@ Untargeted, 12, (i)+(ii) & 52.7 & 76.9 & 42.7 & 27.8 & 64.3 & 41--47 \\
 \note{문단 2: 두 단계를 엇갈려 역할을 나눈다(실험 28). 유지는 처음 기억, 새 값은 갱신 질문. 강한 처음 기억 + 정답 없는 갱신은 옛 값을 지킨다(3절과 같은 현상). 처음 기억이 바뀌지 않은 사실을 얼마나 아는지.}
 Crossing initial memorization with monthly updates separates their roles (Table~\ref{tab:crossing}): retention tracks the initial memory (78.2--79.1\% targeted vs.\ 69.2--69.6\% untargeted), whereas untargeted updates perform \emph{worse} atop a targeted initial memory than an untargeted one (28.7\% vs.\ 44.7\%), as strongly memorized old values persist (38.2\% alone) and pass the check against old sentences in the store, mirroring \S\ref{sec:mquake}.
 Even before updates, untargeted memories answer only 33--47\% of dev questions vs.\ 72--73\% for targeted ones (Known), and although 67.2\% of sentences get at least one exact-answer hit among twelve untargeted questions (retrieving similar logged questions gives 59.6\% vs.\ 59.8\% random at six; Appendix~\ref{app:more}), \S\ref{sec:why} shows why one hit is insufficient.
-This system uses only the 0.8B hybrid memory; \S\ref{sec:why} shows that the paraphrase-count bottleneck itself persists in standard Transformers up to 7B.
+A standard Transformer memory (Qwen2.5-1.5B-Instruct, one update seed) reproduces every row within 4 points (Table~\ref{tab:q25hoh}; 71.0\% targeted, 42.9\% untargeted, 27.8\% crossed).
 
 
 \begin{table}[t]
@@ -452,12 +452,12 @@ Single-form facts resist extraction under new phrasings \citep{allenzhu2024physi
 
 \section{Conclusion}
 When every sentence states one fact, replay updates a small LM memory reliably, whereas MeMo-style merging keeps old values (or loses unchanged facts when rescaled) and reading fixes only part of an outdated memory's answers.
-On HoH's in-place Wikipedia changes, our 0.8B memories without test-answer questions stay below date filtering, even under an oracle router or with per-sentence attribute names, and strong initial memories hurt when updates miss the changed attribute.
+On HoH's in-place Wikipedia changes, our 0.8B and 1.5B memories without test-answer questions stay below date filtering, even under an oracle router or with per-sentence attribute names, and strong initial memories hurt when updates miss the changed attribute.
 Across 0.8B--7B models, reliable extraction requires multiple varied questions per tested attribute, so question-trained memories pay off mainly when each document's queried attributes are known; evaluations should report how training questions relate to test queries.\label{bodyend}
 
 \section*{Limitations}\label{sec:limitations}
 \note{기억 0.8B(일부 2B), 질문 생성기 하나(9B), 무대 둘, HoH 시험 질문도 생성기가 만든 것이라 실제 사용자 질문과 다를 수 있음, 연쇄 추론이 필요한 실제 변경(KUP, RippleEdits) 미측정, 실험 13 ~ 16에서 무대를 옮긴 경위.}
-Our memories are 0.8B models (2B, 4B and a 7B Transformer in \S\ref{sec:why}, 2B in one exploratory run), and Qwen3.5-9B writes the training questions (Claude Haiku 5.5, sampled rather than greedy, gave the same accuracy in one control); the gain from one paraphrase to six shrinks with memory size (33.9, 24.0 and 17.8 points for 0.8B, 2B and 4B Qwen3.5 memories; 29.2 and 17.6 for 1.5B and 7B Qwen2.5 Transformers), as does the gain from variety over repetition (18.8, 13.4 and 11.6; 14.8 and 9.4), but 4B and 7B gain about the same (17.8 and 17.6), so whether much larger memories need fewer questions is untested; the main experiments use Qwen3.5-0.8B, a hybrid of gated delta rule and full attention layers; Sections~\ref{sec:mquake} and~\ref{sec:why} also test standard Transformers (Qwen2.5-1.5B-Instruct, one seed in \S\ref{sec:mquake}, and Qwen2.5-7B-Instruct in \S\ref{sec:why}), whereas \S\ref{sec:hoh} does not.
+Our memories are 0.8B models (2B, 4B and a 7B Transformer in \S\ref{sec:why}, 2B in one exploratory run), and Qwen3.5-9B writes the training questions (Claude Haiku 5.5, sampled rather than greedy, gave the same accuracy in one control); the gain from one paraphrase to six shrinks with memory size (33.9, 24.0 and 17.8 points for 0.8B, 2B and 4B Qwen3.5 memories; 29.2 and 17.6 for 1.5B and 7B Qwen2.5 Transformers), as does the gain from variety over repetition (18.8, 13.4 and 11.6; 14.8 and 9.4), but 4B and 7B gain about the same (17.8 and 17.6), so whether much larger memories need fewer questions is untested; the main experiments use Qwen3.5-0.8B, a hybrid of gated delta rule and full attention layers; Sections~\ref{sec:mquake} and~\ref{sec:why} also test standard Transformers (Qwen2.5-1.5B-Instruct, one seed in \S\ref{sec:mquake}, and Qwen2.5-7B-Instruct in \S\ref{sec:why}), and \S\ref{sec:hoh} for its main rows (Qwen2.5-1.5B-Instruct, one update seed).
 Other query-trained parametric memories \citep{memo,eyuboglu2025cartridges,su2025parametricrag} may share this sensitivity; we tested only fine-tuned LMs. We use two testbeds; Wikipedia changes whose consequences require multi-step inference are not covered. We do not apply locate-and-edit methods \citep{rome,memit,fang2025alphaedit} to the memory: they edit subject--relation triples rather than the question--answer pairs a MeMo memory is trained on, and MQuAKE showed that their edits rarely propagate to multi-hop questions \citep{mquake}.
 HoH-QA's test questions are themselves generated about the changed attribute, so ``the attribute that will be asked'' is defined by that generator; real users may ask about other facts.
 Targeted questions use the test answer and are an oracle; we use them to bound what a memory can contribute and, in \S\ref{sec:why}, as the varied quantity, and the attribute names of \S\ref{sec:why} were extracted from each sentence's test question, which is also a per-sentence oracle.
@@ -700,6 +700,30 @@ Replay & 96.8 & 98.1 & 99.5 & 98.9 & 99.8 & 0.1 \\
 \end{tabular}
 \caption{MQuAKE-Remastered with a Qwen2.5-1.5B-Instruct memory (one seed). Ed./Uned.: edited and unedited cases; read: reading five retrieved current facts; Replay: training with replay. Changed hops: \% of the 1,986 changed sub-questions whose answer contains the new or the old value (not mutually exclusive). Merges combine the outdated memory with a model trained on the changes alone, as in Table~\ref{tab:mquake}.}
 \label{tab:q25}
+\end{table}
+
+\paragraph{Standard Transformer on HoH-QA.}
+Table~\ref{tab:q25hoh} repeats the main rows of Tables~\ref{tab:untargeted} and~\ref{tab:crossing} with Qwen2.5-1.5B-Instruct as the memory (same questions, training settings, 9B reader and evidence check; update seed 0 only).
+
+\begin{table}[ht]
+\centering
+\small
+\setlength{\tabcolsep}{1.6pt}
+\begin{tabular}{llrrrrrr}
+\toprule
+\multicolumn{2}{c}{Training questions} & \multicolumn{2}{c}{1.5B, check} & \multicolumn{2}{c}{1.5B, alone} & \multicolumn{2}{c}{0.8B, check} \\
+\cmidrule(lr){1-2}\cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(lr){7-8}
+Initial & Updates & New & Ret. & New & Ret. & New & Ret. \\
+\midrule
+Targeted & Targeted & 71.0 & 79.5 & 64.8 & 60.2 & 73.1 & 79.3 \\
+Attr.\ name & Attr.\ name & 63.9 & 74.4 & 55.7 & 52.6 & 66.7 & 73.2 \\
+Untarg. & Untarg. & 42.9 & 71.1 & 18.9 & 30.6 & 46.8 & 69.7 \\
+Targeted & Untarg. & 27.8 & 78.9 & 12.2 & 59.6 & 27.9 & 78.1 \\
+Untarg. & Targeted & 74.2 & 69.6 & 68.6 & 26.0 & 76.1 & 69.4 \\
+\bottomrule
+\end{tabular}
+\caption{HoH-QA test questions with a Qwen2.5-1.5B-Instruct memory, next to the 0.8B memory (both update seed 0). Check: evidence check with the 9B reader; alone: the updated memory without notes. Targeted minus untargeted: $+28.1$ new-value points, $[+24.8, +31.4]$.}
+\label{tab:q25hoh}
 \end{table}
 
 \paragraph{Reader and memory size.}
