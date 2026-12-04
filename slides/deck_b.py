@@ -233,23 +233,24 @@ S("back", "Back to question 1", '''
 # ---------------------------------------------------------------- backup: initial memory and updates
 def _strong():
     x0, x1 = 540, 1660
-    la, lb = Line(x0, x1, 215), Line(x0, x1, 480)
+    la, lb = Line(x0, x1, 230), Line(x0, x1, 500)
     xr = la.px(47.1)
-    o = f'<path d="M{xr:.1f},70 V560" class="s-m f-none dash" stroke-width="2"/>'
-    o += T(xr + 12, 62, "reader alone 47.1", 28, "g num")
+    o = f'<path d="M{xr:.1f},34 V580" class="s-m f-none dash" stroke-width="2"/>'
+    o += T(xr + 12, 26, "reader alone 47.1", 32, "g num")
     o += lb.axis([0, 25, 50, 75, 100], label="changed facts answered with the new value, %")
     o += f'<g data-step="2">' + la.axis([0, 25, 50, 75, 100]) + '</g>'
     for ln, name, stp in ((la, "targeted questions", 2), (lb, "untargeted questions", None)):
-        o += T(0, ln.y - 30, "memory first built with", 28, "g", step=stp) + T(0, ln.y + 16, name, 40, "b", step=stp)
-    o += lb.mark(44.7, "untargeted updates", cls="hollow acc", lcls="g", size=28, stem=46, vsize=56, anchor="end", dxl=12)
-    o += lb.mark(76.0, "targeted updates", cls="f-acc", vcls="a", lcls="g", size=28, stem=46, vsize=56, step=1)
-    o += arrow(lb.px(44.7) + 18, lb.y, lb.px(76.0) - 22, lb.y, cls="s-acc", w=4, mk="ah-acc", step=1)
-    o += la.mark(72.7, "targeted updates", cls="f-acc", vcls="a", lcls="g", size=28, stem=46, vsize=56, step=2)
-    o += la.mark(28.7, "untargeted updates", cls="hollow acc", lcls="g", size=28, stem=46, vsize=56, step=3)
-    o += arrow(la.px(72.7) - 18, la.y, la.px(28.7) + 22, la.y, cls="s-g", w=4, mk="ah", step=3)
-    o += T(0, la.y + 64, "old value instead: 46.5%", 30, "b", step=3)
-    o += big(0, 660, ["A well-built memory, updated off target:", "worse than no memory."], 52, step=4)
-    return svg(o, 740, "Two number lines of new-value accuracy, one per initial memory: with targeted updates both are above 72 percent, with untargeted updates the memory first built with targeted questions falls to 28.7, below the reader alone")
+        o += T(0, ln.y - 30, "memory first built with", 32, "g", step=stp) + T(0, ln.y + 20, name, 46, "b", step=stp)
+    kw = dict(lcls="g", size=34, stem=46, vsize=84, r=16)
+    o += lb.mark(44.7, "untargeted updates", cls="hollow acc", anchor="end", dxl=12, **kw)
+    o += lb.mark(76.0, "targeted updates", cls="f-acc", vcls="a", step=1, **kw)
+    o += arrow(lb.px(44.7) + 22, lb.y, lb.px(76.0) - 26, lb.y, cls="s-acc", w=5, mk="ah-acc", step=1)
+    o += la.mark(72.7, "targeted updates", cls="f-acc", vcls="a", step=2, **kw)
+    o += la.mark(28.7, "untargeted updates", cls="hollow acc", step=3, **kw)
+    o += arrow(la.px(72.7) - 22, la.y, la.px(28.7) + 26, la.y, cls="s-g", w=5, mk="ah", step=3)
+    o += T(0, la.y + 74, "old value instead: 46.5%", 38, "b", step=3)
+    o += big(0, 672, ["A well-built memory, updated off target:", "worse than no memory."], 64, step=4)
+    return svg(o, 770, "Two number lines of new-value accuracy, one per initial memory: with targeted updates both are above 72 percent, with untargeted updates the memory first built with targeted questions falls to 28.7, below the reader alone")
 
 
 S("b_strong", "Backup: initial memory and updates", _strong(), steps=4, fn="Table 5 of the paper. Filled: updates on targeted questions. Hollow: on untargeted questions.", css='''
@@ -267,9 +268,9 @@ def _ceil():
     o += ln.mark(47.1, "reader alone", anchor="end", dxl=10, vsize=56, size=30)
     o += ln.mark(56.1, "perfect chooser", cls="f-acc", vcls="a", lcls="b a", anchor="start", dxl=-10, step=1, vsize=56, size=30)
     o += ln.mark(76.6, "date filtering, no memory", cls="f-ink", shape="diamond", anchor="start", dxl=-10, step=2, vsize=56, size=30)
-    o += big(0, 620, ["A perfect chooser of the two answers: 56.1."], 52, step=1, until=2)
-    o += big(0, 620, ["Date filtering is 20.5 points beyond any chooser."], 52, step=2, until=3)
-    o += big(0, 620, ["The limit is what the memory knows."], 52, step=3)
+    o += big(0, 620, ["A perfect chooser of the two answers: 56.1."], 60, step=1, until=2)
+    o += big(0, 620, ["Date filtering is 20.5 points beyond any chooser."], 60, step=2, until=3)
+    o += big(0, 620, ["The limit is what the memory knows."], 60, step=3)
     o += T(0, 680, "With each remedy, a perfect chooser reaches 64.3 to 69.6.", 34, "g", step=3)
     return svg(o, 700, "On a number line of new-value accuracy the reader alone is at 47.1, a perfect chooser at 56.1, and date filtering without a memory at 76.6")
 

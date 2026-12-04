@@ -205,7 +205,8 @@ def _tb1():
     c2, w2 = fact(w1 + 100, 600, "United States", size=56, h=116, pad=30, step=2, until=3)
     o += c1 + arrow(w1 + 16, 658, w1 + 84, 658, w=5, step=2, until=3) + c2
     # click 3: the left gives way to how the picture is read
-    o += big(0, 300, ["right = new values in", "up = the rest kept"], 76, step=3)
+    o += big(0, 280, ["right = new values in", "up = the rest kept"], 78, step=3)
+    o += T(0, 520, "goal = top right", 78, "a b", step=3)
     p = plane1()
     o += p.axes(step=3)
     o += p.corner("br", ["new values in,", "the rest lost"], step=3)
