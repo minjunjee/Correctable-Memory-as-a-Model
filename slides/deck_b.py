@@ -83,7 +83,7 @@ def _k():
     o += T(tx, 572, "The test uses a new wording.", 44, "g", step=0, until=1)
     heroes = [(1, 2, ["no question", "about the fact"], "b a", 9.0, 0, "%", ["one: 44%", "six: 78%"]),
               (2, 3, ["the same question,", "six times"], "b", 59.5, 1, "%", ["six different: 78%"]),
-              (3, None, ["asked in the wording", "of a training question"], "b", 96.0, 0, "%+", [])]
+              (3, None, ["asked in the wording", "of a training question"], "b", 95.0, 0, "%+", [])]
     for stp, unt, lab, cls, v, dec, suf, subs in heroes:
         o += big(tx, 128, lab, 50, "b", step=stp, until=unt, lh=58)
         o += N(tx, 396, v, 210, cls, at=stp, dec=dec, suffix=suf, step=stp, until=unt)
@@ -170,8 +170,8 @@ def _res():
     o += big(0, 250, ["Zoomed in.", "Axes start", "at 40 and 60."], 100, step=1, until=2, lh=112)
     hero = [(0, 1, "reader alone", "b", 47.1, []),
             (2, 3, "+ memory, targeted", "b a", 72.7, ["but it needs", "the test\'s answer"]),
-            (4, 5, "four more attempts", "b", 57.7, ["at best, without", "the test\'s answer"]),
-            (5, None, "no memory, filter by date", "b", 76.6, ["needs dated", "documents"])]
+            (5, 6, "four more attempts", "b", 57.7, ["at best, without", "the test\'s answer"]),
+            (6, None, "no memory, filter by date", "b", 76.6, ["needs dated", "documents"])]
     for stp, unt, lab, cls, v, subs in hero:
         o += T(0, 186, lab, 50, cls, step=stp, until=unt)
         o += N(0, 400, v, 208, cls, at=stp, step=stp, until=unt)
@@ -181,26 +181,31 @@ def _res():
     o += T(0, 372, "+ memory, untargeted", 44, "b", step=3, until=4) + N(0, 516, 44.7, 156, "b", at=3, step=3, until=4)
     o += T(0, 600, "reader alone: 47.1%", 56, "", step=3, until=4)
     o += T(0, 680, "no gain, the rest −8", 60, "b", step=3, until=4)
+    # click 4: why. On its own, the untargeted memory does not know the new values
+    o += T(0, 152, "the memory alone", 50, "b", step=4, until=5)
+    o += N(0, 316, 65.8, 156, "b a", at=4, step=4, until=5) + T(0, 372, "trained on targeted questions", 44, "a b", step=4, until=5)
+    o += N(0, 546, 20.0, 156, "b", at=4, step=4, until=5) + T(0, 602, "on untargeted questions", 44, "b", step=4, until=5)
+    o += big(0, 672, ["It does not know", "the new values."], 50, "b", step=4, until=5, lh=58)
     o += p.move(RD, TG, step=2)
     ax, ay = (p.px(RD[0]) + p.px(TG[0])) / 2, (p.py(RD[1]) + p.py(TG[1])) / 2
-    o += T(ax, ay + 70, "+26", 60, "a b hl", anchor="middle", step=2, until=4)
+    o += T(ax, ay + 70, "+26", 60, "a b hl", anchor="middle", step=2, until=5)
     o += p.move(RD, UN, cls="s-g", head="ahb", step=3)
     mx, my = (p.px(RD[0]) + p.px(UN[0])) / 2, (p.py(RD[1]) + p.py(UN[1])) / 2
     o += T(mx + 40, my + 24, "−8", 60, "b hl", step=3)
     for xv, yv in REMEDIES:
-        o += p.point(xv, yv, cls="gray", step=4, r=16)
-    o += T(p.px(57.7) + 30, p.py(75.2) + 56, "57.7", 48, "b hl", step=4)
+        o += p.point(xv, yv, cls="gray", step=5, r=16)
+    o += T(p.px(57.7) + 30, p.py(75.2) + 56, "57.7", 48, "b hl", step=5)
     rx, ry = p.px(RD[0]), p.py(RD[1])
     o += f'<circle cx="{rx:.1f}" cy="{ry:.1f}" r="24" class="pt f-ink" data-step="1"/>' + T(rx - 26, ry - 70, "reader alone", 48, "b hl", step=1)
     o += p.point(*TG, "targeted", cls="f-acc", step=2, dx=0, dy=-42, anchor="middle", lcls="a b", size=54)
     o += p.point(*UN, cls="hollow acc", step=3)
     o += T(p.x0 + 20, p.py(UN[1]) + 88, "untargeted", 54, "b hl", step=3)
-    o += p.diamond(*DF, step=5)
-    o += T(p.x0 + p.w - 12, p.py(DF[1]) + 92, "date filtering", 54, "b hl", anchor="end", step=5)
+    o += p.diamond(*DF, step=6)
+    o += T(p.x0 + p.w - 12, p.py(DF[1]) + 92, "date filtering", 54, "b hl", anchor="end", step=6)
     return svg(o, 800, "On the map, a memory trained on targeted questions moves the system far to the right, an untargeted one moves it down, and date filtering without a memory is furthest right")
 
 
-S("res", "Main result", _res(), steps=5)
+S("res", "Main result", _res(), steps=6)
 
 # ---------------------------------------------------------------- 17 when to use such a memory
 def _when():

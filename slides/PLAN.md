@@ -104,3 +104,4 @@
   - 크기: 5번 첫 화면 "One sentence, five facts." 120px, 6번 마지막 "New value in? The rest kept?" 104px(앞의 세 줄은 흐려짐), 13번 "Impossible in practice: the best case only." 52px 굵게, 14번 "though the sentence itself was in training" 50px 굵게, 19번의 두 답은 나올 때 130px과 108px이었다가 다음 클릭에 70px로 줄어든다.
   - 받아들이지 않은 것: 10번의 예시를 8번의 책 예시로 바꾸라는 제안(그 문항에서 memory가 실제로 그렇게 답했는지 확인하지 못했다. C-130J는 실제 결과다). 8번 그림만 780px로 키우라는 제안(8번부터 11번까지 같은 자리, 같은 크기라는 일관성을 택했다).
   - 겹침 0건, 여백 0건, 강조 0건, 숫자 검사 통과. 본 발표 19장, 클릭 59번, 추정 20분 9초.
+- 12월 05일 06:39 KST: 주 결과 슬라이드에 "왜"를 보여 주는 클릭을 넣었다. untargeted 클릭 다음에 memory 혼자의 성적을 크게 보여 준다. targeted question으로 배운 memory는 혼자서 바뀐 사실의 65.8%에 새 값을 답하고 untargeted는 20.0%다(논문 표 4의 같은 표, 같은 열). 논문 4.3절이 든 원인("the memory alone knows only 20.0% of new values")을 그대로 화면에 올린 것이다. 16번은 클릭 6번이 됐다. k 슬라이드의 "96%+"는 "95%+"로 고쳤다(학습 질문과 같은 표현으로 물었을 때의 범위가 95.7에서 99.7이라 96을 넘는다고 하면 틀린다). 본 발표 추정 20분 23초.
