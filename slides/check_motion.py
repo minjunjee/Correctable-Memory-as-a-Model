@@ -8,7 +8,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SHOTS = os.environ.get("DECK_SHOTS") or os.path.join(HERE, "shots")
 bad = 0
 with sync_playwright() as p:
-    b = p.chromium.launch(args=["--no-sandbox", "--force-device-scale-factor=1"])
+    eng = os.environ.get("DECK_BROWSER", "chromium")   # compare against instant renders made with the same engine
+    b = getattr(p, eng).launch(args=["--no-sandbox", "--force-device-scale-factor=1"] if eng == "chromium" else [])
     pg = b.new_page(viewport={"width": 1920, "height": 1080})
     pg.goto("file://" + os.path.join(HERE, os.environ.get("DECK_HTML", "index.html")))
     pg.wait_for_timeout(500)
