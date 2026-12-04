@@ -302,7 +302,7 @@ With six untargeted questions per sentence, the evidence check falls to 44.7\% (
 We tested four test-answer-free remedies: (i) \emph{change-span updates} targeting words where the new sentence differs from its old version (72.3\% contain HoH's answer, though knowing the old sentence is an alignment the outdated store lacks and would already yield the 75.3\% clean store by deletion); (ii) a dev-tuned confidence \emph{threshold}; (iii) twice the update budget; and (iv) twelve questions per sentence ($1.8\times$ memorization FLOPs).
 None met our pre-set criterion (beating reader alone and ClashEval's rule on New while losing $\le$1 retention point): ``Untargeted, 12'' reaches 52.7\% ($+5.6$ over reader, $[+3.6, +7.6]$; $+2.3$ over ClashEval's 50.3\%, $[0.0, +4.7]$, and $+11.2$ on retention), while doubling the budget hits 57.7\% at $-2.2$ retention; on the date-filtered store, untargeted memory hurts (68.3\% vs.\ 77.9\%).
 Crucially, even an oracle router \citep{hu2024routerbench} picking whichever of reader or memory is right per question caps at 56.1\% for six untargeted questions and 64.3--69.6\% across all remedies (Table~\ref{tab:untargeted}, Ceil.), all below memory-free date filtering (76.6\%; targeted ceiling: 76.9\%). A combiner that writes its own answer does no better: shown the memory's answer below the notes (Appendix~\ref{app:prompts}), the 9B reader reaches 45.7--59.4\% with these untargeted memories and 62.6\% with the targeted one, 10.1 points below the evidence check (three seeds).
-Knowing only each sentence's tested attribute name (the generator of \S\ref{sec:why}, given the name but not the answer) recovers much of the new-value gap in the full system, 66.1\% ($+19.0$ over the reader, $[+16.0, +22.2]$), but loses 3.7 retention points ($[-4.8, -2.6]$), and its router bound (72.0\%) also stays below date filtering. The retention losses come from the check accepting wrong memory answers that happen to appear in the notes: where it replaced the reader's answer on a retention question, the memory was wrong 23\% of the time with targeted, 43\% with attribute-name and 58\% with untargeted questions.
+Knowing only each sentence's tested attribute name (the generator of \S\ref{sec:why}, given the name but not the answer) recovers much of the new-value gap in the full system, 66.1\% ($+19.0$ over the reader, $[+16.0, +22.2]$), but loses 3.7 retention points ($[-4.8, -2.6]$), and its router bound (72.0\%) also stays below date filtering. A list of the 50 attributes most often asked about other sentences (\S\ref{sec:why}) gives only 46.4\% ($+1.7$ over six untargeted questions, $[-0.8, +4.3]$). The retention losses come from the check accepting wrong memory answers that happen to appear in the notes: where it replaced the reader's answer on a retention question, the memory was wrong 23\% of the time with targeted, 43\% with attribute-name and 58\% with untargeted questions.
 
 \begin{table}[t]
 \centering
@@ -317,6 +317,7 @@ Training questions & New & Ret. & New & Ret. & Ceil. & Known \\
 None (reader only) & 47.1 & 77.4 & -- & -- & -- & -- \\
 Targeted, 6 (oracle) & 72.7 & 79.1 & 65.8 & 56.4 & 76.9 & 72--73 \\
 Attribute name, 6$^\ddagger$ & 66.1 & 73.7 & 58.3 & 48.3 & 72.0 & 60--64 \\
+Attribute list, 6 & 46.4 & 70.4 & 27.7 & 33.3 & 59.4 & 42--45 \\
 Untargeted, 6 & 44.7 & 69.2 & 20.0 & 25.2 & 56.1 & 33--36 \\
 \quad + change-span & 55.4 & 67.5 & 46.3 & 18.6 & 66.1 & 33--36 \\
 \quad + threshold & 55.0 & 76.1 & 46.3 & 18.6 & 66.1 & 33--36 \\
@@ -325,7 +326,7 @@ Untargeted, 12, (i)+(ii) & 52.7 & 76.9 & 42.7 & 27.8 & 64.3 & 41--47 \\
 \quad ClashEval rule & 50.3 & 65.7 & -- & -- & 64.3 & 41--47 \\
 \bottomrule
 \end{tabular}
-\caption{HoH-QA test accuracy by training-question source (three update seeds). Indented rows add (i)--(iii) cumulatively; ``Untargeted, 12'' uses (i), (ii), (iv), followed by ClashEval's rule on that memory. Ceil.: oracle-router upper bound picking the right answer of reader or memory. Known: \% of dev questions answered before updates. $^\ddagger$Questions written from each sentence's tested attribute name, a weaker per-sentence oracle (\S\ref{sec:why}).}
+\caption{HoH-QA test accuracy by training-question source (three update seeds). Indented rows add (i)--(iii) cumulatively; ``Untargeted, 12'' uses (i), (ii), (iv), followed by ClashEval's rule on that memory. Ceil.: oracle-router upper bound picking the right answer of reader or memory. Known: \% of dev questions answered before updates. $^\ddagger$Questions written from each sentence's tested attribute name, a weaker per-sentence oracle (\S\ref{sec:why}); Attribute list: from a list of the 50 attributes most often asked about other sentences, no oracle.}
 \label{tab:untargeted}
 \end{table}
 
@@ -429,7 +430,7 @@ Targeted, 6 (oracle) & 6.0 & 100 & 6.0 & 78.2 & 1.00 \\
 \section{Discussion}
 \paragraph{Knowing the question.}
 Even with oracle questions, a 0.8B memory query (2\% of reader FLOPs) lifted new-value accuracy to 72.7\%, still below date filtering (76.6\%).
-On Table~\ref{tab:sources}, per-sentence attribute names closed two thirds of the untargeted-to-oracle gap (in the full system, three quarters of it in new values but under half in retention), but 50 common attributes closed under a fifth.
+On Table~\ref{tab:sources}, per-sentence attribute names closed two thirds of the untargeted-to-oracle gap (in the full system, three quarters of it in new values but under half in retention), but 50 common attributes closed under a fifth (under a tenth in the full system).
 
 \paragraph{When to use such a memory.}
 If documents are edited in place and dated, filter the store by date: it beat every memory we trained, and on the filtered store only the oracle-targeted memory still added new values (80.7\% vs.\ 77.9\% with dated notes), while an attribute-name memory lowered them (74.9\%). If the fields users ask about are fixed and known, a timestamped structured store holds them directly. A question-trained memory fits undated free-text stores with known attribute types: train it on several distinct paraphrases per expected attribute (\S\ref{sec:why}), update it on each new document, and use its answer only when the retrieved notes contain it (\S\ref{sec:hoh}); with attribute names known, this raised new-value accuracy by 19.0 points at a cost of 3.7 retention points. For open-ended questions about multi-fact documents, our memories were unreliable.
@@ -462,7 +463,7 @@ Other query-trained parametric memories \citep{memo,eyuboglu2025cartridges,su202
 HoH-QA's test questions are themselves generated about the changed attribute, so ``the attribute that will be asked'' is defined by that generator; real users may ask about other facts.
 Targeted questions use the test answer and are an oracle; we use them to bound what a memory can contribute and, in \S\ref{sec:why}, as the varied quantity, and the attribute names of \S\ref{sec:why} were extracted from each sentence's test question, which is also a per-sentence oracle.
 Several numbers come from one seed (Tables~\ref{tab:mquake} except its three-seed rows, \ref{tab:merge_scale}, \ref{tab:mquake_more} and~\ref{tab:q25}) or two (Figure~\ref{fig:targets}, Tables~\ref{tab:sizes} and~\ref{tab:sources}); HoH-QA results use three seeds of the update and, for the replications, a second initial memory and a disjoint sample of changes; the questioner in MQuAKE sometimes uses its own knowledge (\S\ref{sec:mquake}).
-Before HoH-QA we tried three testbeds and dropped them for data problems (Appendix~\ref{app:dropped}). The question sets of Table~\ref{tab:sources} were compared with the memory alone on 2,000 sentences; of them, only attribute-name questions were also run in the full HoH-QA system (Table~\ref{tab:untargeted}).
+Before HoH-QA we tried three testbeds and dropped them for data problems (Appendix~\ref{app:dropped}). The question sets of Table~\ref{tab:sources} were compared with the memory alone on 2,000 sentences; of them, attribute-name and attribute-list questions were also run in the full HoH-QA system (Table~\ref{tab:untargeted}).
 
 
 \section*{Ethics Statement}
