@@ -901,6 +901,20 @@
    "budget_from": null,
    "match": null
   },
+  "editonly_s2": {
+   "mode": "editonly",
+   "name": "editonly_s2",
+   "examples": 98376,
+   "tokens": 5327290,
+   "flops": 2.4654078401366784e+16,
+   "padded_tokens": 5448684,
+   "sec": 685,
+   "epochs": 6,
+   "seed": 2,
+   "replay": 2.0,
+   "budget_from": null,
+   "match": null
+  },
   "ft": {
    "mode": "ft",
    "examples": 65584,
@@ -939,6 +953,12 @@
    "examples": 98376,
    "sec": 681,
    "src": "editonly_s1"
+  },
+  "merge_a0.5_s2": {
+   "mode": "merge_a0.5_s2",
+   "examples": 98376,
+   "sec": 685,
+   "src": "editonly_s2"
   },
   "merge_a0.7": {
    "mode": "merge_a0.7",
@@ -1032,6 +1052,12 @@
    "examples": 98376,
    "sec": 681,
    "src": "editonly_s1"
+  },
+  "merge_ties_s2": {
+   "mode": "merge_ties_s2",
+   "examples": 98376,
+   "sec": 685,
+   "src": "editonly_s2"
   },
   "mergeft_a0.25": {
    "mode": "mergeft_a0.25",
