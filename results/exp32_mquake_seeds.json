@@ -167,9 +167,124 @@
    "changed_old": 95.4
   }
  },
+ "Task arithmetic": {
+  "seeds": 3,
+  "per_seed": [
+   {
+    "name": "merge_ta",
+    "multihop_edited": 5.0,
+    "multihop_unedited": 88.50746268656717,
+    "hop_edited": 22.134222592746976,
+    "hop_unedited": 89.64634713820382,
+    "changed_new": 7.150050352467271,
+    "changed_old": 86.10271903323263
+   },
+   {
+    "name": "merge_ta_s1",
+    "multihop_edited": 5.5,
+    "multihop_unedited": 89.75124378109453,
+    "hop_edited": 22.842851187995,
+    "hop_unedited": 91.08887854816193,
+    "changed_new": 7.351460221550856,
+    "changed_old": 86.30412890231621
+   },
+   {
+    "name": "merge_ta_s2",
+    "multihop_edited": 4.8,
+    "multihop_unedited": 87.91044776119404,
+    "hop_edited": 22.217590662776157,
+    "hop_unedited": 89.73941368078175,
+    "changed_new": 6.7975830815709966,
+    "changed_old": 87.16012084592145
+   }
+  ],
+  "mean": {
+   "multihop_edited": 5.1,
+   "multihop_unedited": 88.7,
+   "hop_edited": 22.4,
+   "hop_unedited": 90.2,
+   "changed_new": 7.1,
+   "changed_old": 86.5
+  },
+  "min": {
+   "multihop_edited": 4.8,
+   "multihop_unedited": 87.9,
+   "hop_edited": 22.1,
+   "hop_unedited": 89.6,
+   "changed_new": 6.8,
+   "changed_old": 86.1
+  },
+  "max": {
+   "multihop_edited": 5.5,
+   "multihop_unedited": 89.8,
+   "hop_edited": 22.8,
+   "hop_unedited": 91.1,
+   "changed_new": 7.4,
+   "changed_old": 87.2
+  }
+ },
+ "DARE": {
+  "seeds": 3,
+  "per_seed": [
+   {
+    "name": "merge_dare",
+    "multihop_edited": 7.3,
+    "multihop_unedited": 39.1542288557214,
+    "hop_edited": 16.715298040850353,
+    "hop_unedited": 35.03955328059563,
+    "changed_new": 8.25780463242699,
+    "changed_old": 56.89828801611279
+   },
+   {
+    "name": "merge_dare_s1",
+    "multihop_edited": 8.9,
+    "multihop_unedited": 38.80597014925373,
+    "hop_edited": 19.549812421842436,
+    "hop_unedited": 33.34108887854816,
+    "changed_new": 11.681772406847935,
+    "changed_old": 48.338368580060425
+   },
+   {
+    "name": "merge_dare_s2",
+    "multihop_edited": 7.3999999999999995,
+    "multihop_unedited": 37.16417910447761,
+    "hop_edited": 19.299708211754897,
+    "hop_unedited": 32.15449046067938,
+    "changed_new": 12.185297079556898,
+    "changed_old": 47.07955689828802
+   }
+  ],
+  "mean": {
+   "multihop_edited": 7.9,
+   "multihop_unedited": 38.4,
+   "hop_edited": 18.5,
+   "hop_unedited": 33.5,
+   "changed_new": 10.7,
+   "changed_old": 50.8
+  },
+  "min": {
+   "multihop_edited": 7.3,
+   "multihop_unedited": 37.2,
+   "hop_edited": 16.7,
+   "hop_unedited": 32.2,
+   "changed_new": 8.3,
+   "changed_old": 47.1
+  },
+  "max": {
+   "multihop_edited": 8.9,
+   "multihop_unedited": 39.2,
+   "hop_edited": 19.5,
+   "hop_unedited": 35.0,
+   "changed_new": 12.2,
+   "changed_old": 56.9
+  }
+ },
  "verdict": {
   "replay_hop_edited_above_merges": true,
   "merges_old_above_replay": true,
   "holds": true
+ },
+ "verdict_b": {
+  "ta_dare_edited_multihop_all_le_10": true
  }
 }
