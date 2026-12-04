@@ -96,6 +96,7 @@ def _ways():
     o += f'<path d="M614,554 H778" class="s-acc f-none draw" stroke-width="3.5" pathLength="1" data-step="2" data-until="3"/>'
     o += f'<path d="M778,554 H780" class="s-acc f-none late" stroke-width="3.5" marker-end="url(#ah-acc)" data-step="2" data-until="3"/>'
     o += T(700, 506, "training changes", 24, "a", anchor="middle", step=2, until=3) + T(700, 534, "its weights", 24, "a", anchor="middle", step=2, until=3)
+    o += arrow(614, 554, 786, 554, cls="s-m", mk="ah-m", step=3) + T(700, 534, "trained earlier", 24, "m", anchor="middle", step=3)
     o += box(800, 490, 360, 128, "language model", "has memorized them", size=34, step=2)
     o += arrow(1174, 554, 1250, 554, step=3)
     c, cw = fact(1264, 512, "Rudeš", size=32, step=3)
@@ -187,17 +188,17 @@ def _did():
     o += T(0, 468, "First: one fact per sentence", 28, "", step=4) + T(0, 502, "every fact has a training question", 24, "g", step=4)
     c, cw = fact(460, 436, "The author of The French Lieutenant's Woman is John Fowles", size=24, h=56, pad=18, step=4)
     o += c + qchip(460 + cw / 2 - 18, 500, s=36, label="1", step=4)
-    o += T(0, 598, "Then: real Wikipedia sentences", 28, "", step=4) + T(0, 632, "some facts have no training question", 24, "g", step=4)
-    c, pos = sentence(460, 566, FACTS, h=56, size=24, gap=10, pad=16, classes={4: "acc"}, step=4)
+    o += T(0, 598, "Then: real Wikipedia sentences", 28, "", step=5) + T(0, 632, "some facts have no training question", 24, "g", step=5)
+    c, pos = sentence(460, 566, FACTS, h=56, size=24, gap=10, pad=16, classes={4: "acc"}, step=5)
     o += c
     for i in range(4):
         x, w = pos[i]
-        o += qchip(x + w / 2 - 18, 630, s=36, label=str(i + 1), step=4)
-    o += T(0, 730, "The second time, one thing varies: which facts the training questions ask about.", 30, "b", step=4)
+        o += qchip(x + w / 2 - 18, 630, s=36, label=str(i + 1), step=5)
+    o += T(0, 730, "The second time, one thing varies: which facts the training questions ask about.", 30, "b", step=5)
     return svg(o, 750, "The experiment in four stages: build a memory, change some facts, update the memory, ask it again; done once with single-fact sentences and once with real sentences")
 
 
-S("did", "What we did", _did(), steps=4, cite=CP, css='''
+S("did", "What we did", _did(), steps=5, cite=CP, css='''
 .box.upd{stroke:var(--acc);fill:var(--acc-soft)}
 ''')
 

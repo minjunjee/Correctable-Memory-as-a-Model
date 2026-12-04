@@ -136,7 +136,7 @@ def _sys():
     cx = 1314 + aw / 2
     o += f'<path d="M{cx:.0f},424 C{cx:.0f},318 800,330 680,214" class="s-acc f-none draw" stroke-width="3.5" pathLength="1" data-step="3"/>'
     o += f'<path d="M680,214 L676,210" class="s-acc f-none late" stroke-width="3.5" marker-end="url(#ah-acc)" data-step="3"/>'
-    o += T(1020, 300, "found in the notes: use it", 24, "a b", anchor="middle", step=3)
+    o += T(1010, 264, "found in the notes: use it", 24, "a b", anchor="middle", step=3)
     o += f'<rect x="18" y="146" width="644" height="74" rx="14" class="ring-ok ping" data-step="3"/>'
     o += T(0, 652, "Evidence check: if the five notes contain the memory's answer, use it.", 40, "b", step=3)
     o += T(0, 708, "Otherwise use the reader's.", 40, "b", step=3)
