@@ -115,4 +115,4 @@ $PY check_numbers.py
 
 - `deck_a.py`, `deck_b.py`, `deck_c.py`: 슬라이드(각 슬라이드의 CSS가 바로 옆에 있다). `parts.py`: 공용 도형. `notes.py`: 대본.
 - 발표자 이름은 `deck_a.py`의 `PRESENTER`.
-- 엔진(`engine.css`, `engine.js`)은 "Do World Models Understand?" 발표자료의 것을 그대로 썼다.
+- 엔진(`engine.css`, `engine.js`)은 "Do World Models Understand?" 발표자료의 것에서 출발했고, 발표자 보기(P), 두 창 동기화, 대본에서 지금 말할 문단을 표시하고 따라가는 기능을 더했다.
