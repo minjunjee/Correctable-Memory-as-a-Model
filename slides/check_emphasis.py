@@ -20,7 +20,7 @@ JS = r"""
   const push = el => { const t = el.textContent.trim().replace(/\s+/g, ' '); if (!t) return;
     if (el.closest('h1') || el.closest('.foot') || el.closest('.fn') || el.closest('aside') || el.closest('.qn')) return;
     const o = opacity(el); if (o < 0.6) return;
-    out.push({t: t.slice(0, 46), size: parseFloat(getComputedStyle(el).fontSize), isNew: now === 0 ? true : isNew(el)}); };
+    out.push({t: t.slice(0, 46), full: t.slice(0, 140), size: parseFloat(getComputedStyle(el).fontSize), isNew: now === 0 ? true : isNew(el)}); };
   for (const el of s.querySelectorAll('svg text')) push(el);
   const w = document.createTreeWalker(s, NodeFilter.SHOW_TEXT); const seen = new Set();
   while (w.nextNode()) { const el = w.currentNode.parentElement; if (el.closest('svg') || seen.has(el)) continue; seen.add(el); push(el); }
@@ -29,6 +29,8 @@ JS = r"""
 """
 
 flags = 0
+outline = ["# 클릭마다 화면에서 가장 크게 나오는 문구", "",
+           "`check_emphasis.py`가 만든 목록이다. 줄 하나가 클릭 하나이고, 그 클릭이 새로 보여 주는 글 가운데 가장 큰 것을 적었다. 연습할 때 대본 옆에 두고 본다.", ""]
 with sync_playwright() as p:
     b = p.chromium.launch(args=["--no-sandbox", "--force-device-scale-factor=1"])
     pg = b.new_page(viewport={"width": 1920, "height": 1080})
@@ -42,6 +44,7 @@ with sync_playwright() as p:
         if "sl-b_" in sid or "sl-title" in sid:
             continue
         steps = pg.evaluate(f"window.__deck.steps({i})")
+        outline += ["", f"## {i + 1}. " + pg.evaluate(f"document.querySelectorAll('.slide')[{i}].dataset.title"), ""]
         for k in range(steps + 1):
             pg.evaluate(f"window.__deck.go({i},{k})")
             pg.wait_for_timeout(60)
@@ -54,8 +57,14 @@ with sync_playwright() as p:
             ok = nt is not None and nt["size"] >= top["size"] - 0.5
             if not ok:
                 flags += 1
+            if nt is not None:
+                same = list(dict.fromkeys(d["full"] for d in new if abs(d["size"] - nt["size"]) < 0.5))
+                same = [t for t in same if not any(t != u and t in u for u in same)]   # a <b> inside a paragraph is listed once
+                outline.append(f"- 클릭 {k}: " + " / ".join(same) + f"  ({nt['size']:.0f}px)")
             mark = "  " if ok else "!!"
             ns = f'{nt["size"]:.0f}px "{nt["t"]}"' if nt else "(nothing revealed by a data-step)"
             print(f'{mark} {i + 1:02d}-{k}  largest {top["size"]:.0f}px "{top["t"]}"   |   new at this click: {ns}')
     b.close()
+outline.append("")
+open(os.path.join(HERE, "outline.md"), "w", encoding="utf-8").write("\n".join(outline))
 print("states where the click's own text is not the largest:", flags)
