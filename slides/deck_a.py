@@ -103,7 +103,7 @@ MAMQ = [("On what date was Luka Dumančić born?", "27 October 1998"), ("What na
 
 
 def _mam():
-    o = T(0, 34, "MeMo, 2026", 36, "g")
+    o = '<g class="dg">' + T(0, 34, "MeMo, 2026", 36, "g")
     o += f'<rect x="0" y="52" width="790" height="204" rx="16" class="box"/>'
     for i, ln in enumerate(("Luka Dumančić (born 27 October 1998)", "is a Croatian football player", "who plays for Rudeš.")):
         o += T(30, 112 + i * 54, ln, 40, "")
@@ -116,11 +116,14 @@ def _mam():
     o += box(0, 386, 400, 140, "large LLM", size=58, step=3)
     o += arrow(414, 424, 966, 424, w=4, step=3) + T(690, 404, MAMQ[1][0], 32, "", anchor="middle", step=3)
     o += arrow(966, 494, 414, 494, w=4, step=3) + T(690, 560, "Croatian", 64, "b", anchor="middle", step=3)
-    o += big(0, 700, ["It studied the sentences", "and the training questions."], 84, step=4)
+    o += '</g>' + big(0, 700, ["It studied the sentences", "and the training questions."], 88, step=4)
     return svg(o, 830, "A sentence becomes generated questions and answers, a small language model is fine-tuned on them and on the sentences, and a large model queries it")
 
 
-S("mam", "Memory as a model", _mam(), steps=4)
+S("mam", "Memory as a model", _mam(), steps=4, css='''
+.sl-mam .dg{transition:opacity .5s ease}
+.sl-mam.ge4 .dg{opacity:.4}
+''')
 
 # ---------------------------------------------------------------- 5 a fact changes
 def _fact():
@@ -230,8 +233,9 @@ def _merge():
     o += big(0, 506, ["Mix the weights", "of two models."], 92, step=0, until=1)
     o += T(0, 690, "MeMo adds documents this way.", 44, "g", step=0, until=1)
     o += big(0, 506, ["Half and half:", "nothing moves."], 92, step=1, until=2)
-    o += big(0, 506, ["New values in,", "the rest lost."], 92, step=2)
-    o += T(0, 690, "Three other methods: no better.", 48, "g", step=3)
+    o += big(0, 506, ["New values in,", "the rest lost."], 92, step=2, until=3)
+    o += big(0, 506, ["Three other methods:", "no better."], 92, step=3)
+    o += T(0, 690, "α = 0.7: new values in, the rest lost", 44, "g", step=3)
     p = plane1()
     o += p.axes()
     o += p.path([(2.4, 98.1), (5.3, 95.7)], cls="trail", w=8, draw=False, step=1)
@@ -293,9 +297,11 @@ def _replay():
         o += qchip(j * 116, 250, s=100, cls="acc" if j % 2 == 0 else "", step=0, until=1)
     o += T(50, 404, "new", 44, "a b", anchor="middle", step=0, until=1) + T(166, 404, "old", 44, "b", anchor="middle", step=0, until=1)
     o += big(0, 540, ["No replay:", "the rest is forgotten."], 64, "g", step=0, until=1)
-    o += T(0, 262, "what changed", 40, "g", step=1, until=3) + N(0, 416, 97.4, 148, "b", at=1, step=1, until=3)
-    o += T(480, 262, "the rest", 40, "g", step=1, until=3) + N(480, 416, 97.4, 148, "b", at=1, step=1, until=3)
-    o += big(0, 540, ["at 28.5% of the cost", "of retraining"], 60, step=2, until=3)
+    o += T(0, 262, "what changed", 40, "g", step=1, until=2) + N(0, 416, 97.4, 148, "b", at=1, step=1, until=2)
+    o += T(480, 262, "the rest", 40, "g", step=1, until=2) + N(480, 416, 97.4, 148, "b", at=1, step=1, until=2)
+    o += T(0, 262, "97.4% and 97.4%", 44, "g", step=2, until=3)
+    o += N(0, 470, 28.5, 190, "b", at=2, step=2, until=3)
+    o += big(0, 580, ["of the cost of", "retraining from scratch"], 64, step=2, until=3)
     o += T(0, 262, "97.4% and 97.4%, at 28.5% of the cost", 40, "g", step=3)
     o += big(0, 410, ["The catch: one fact", "per sentence."], 92, "b a", step=3)
     o += big(0, 640, ["Every training question", "asks about the tested fact."], 56, step=3)

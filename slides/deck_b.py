@@ -85,10 +85,15 @@ def _k():
         o += qchip(tx + j * 92, 252, s=80, cls="acc" if j < 2 else "", step=0, until=1)
     o += big(tx, 428, ["How many ask about", "the tested fact?"], 68, "a b", step=0, until=1)
     o += T(tx, 572, "The test uses a new wording.", 44, "g", step=0, until=1)
-    o += T(tx, 140, "no question about the fact", 50, "b", step=1)
-    o += N(tx, 344, 9.0, 220, "b a", at=1, dec=0, step=1)
-    o += T(tx + 390, 262, "one: 44%", 64, "b", step=1) + T(tx + 390, 344, "six: 78%", 64, "b", step=1)
-    o += T(tx, 430, "though the sentence itself", 40, "g", step=1) + T(tx, 478, "was in training", 40, "g", step=1)
+    heroes = [(1, 2, ["no question", "about the fact"], "b a", 9.0, 0, "%", ["one: 44%", "six: 78%"]),
+              (2, 3, ["the same question,", "six times"], "b", 59.5, 1, "%", ["six different: 78%"]),
+              (3, 4, ["a 9× larger model,", "one question"], "b", 65.0, 0, "%", ["the small one: 44%"]),
+              (4, None, ["asked in the wording", "of a training question"], "b", 96.0, 0, "%+", [])]
+    for stp, unt, lab, cls, v, dec, suf, subs in heroes:
+        o += big(tx, 128, lab, 50, "b", step=stp, until=unt, lh=58)
+        o += N(tx, 396, v, 210, cls, at=stp, dec=dec, suffix=suf, step=stp, until=unt)
+        o += big(tx, 480, subs, 60, "b", step=stp, until=unt, lh=70)
+    o += T(tx, 632, "though the sentence itself was in training", 36, "g", step=1, until=2)
     o += big(0, 700, ["The fact is in the weights.", "A new wording misses it."], 76, step=4)
     return svg(o, 800, "Accuracy on a new question rises from 9 to 78 percent as the number of distinct training questions about the tested fact goes from zero to six")
 
@@ -102,7 +107,8 @@ def _sys():
     o = f'<rect x="0" y="0" width="640" height="236" rx="18" class="box"/>' + T(30, 60, "store", 46, "b")
     o += f'<rect x="24" y="80" width="592" height="62" rx="10" class="note old"/>' + T(44, 122, "… plays for Rudeš.", 32, "g")
     o += f'<rect x="24" y="154" width="592" height="62" rx="10" class="note new"/>' + T(44, 196, "… plays for NK Nafta Lendava.", 32, "a md")
-    o += big(0, 320, ["Old sentences stay.", "No dates."], 68)
+    o += big(0, 330, ["Old sentences stay.", "No dates."], 76, step=0, until=2)
+    o += big(0, 330, ["Add a memory,", "updated every month."], 76, step=2, until=3)
     o += arrow(654, 150, 746, 150, w=4) + T(700, 124, "5 notes", 30, "g", anchor="middle")
     o += box(760, 86, 300, 128, "reader", size=58)
     o += arrow(1074, 150, 1126, 150, w=4)
@@ -114,7 +120,7 @@ def _sys():
     for v, name, cls in segs:
         sx, sw = bx + bw * acc / 100, bw * v / 100
         o += f'<rect x="{sx + 2:.1f}" y="{by}" width="{sw - 4:.1f}" height="{bh}" class="{cls}"/>'
-        o += T(sx + sw / 2, by - 18, f"{v:.0f}%", 104 if cls == "seg-new" else 56, "b num" if cls == "seg-new" else "num g", anchor="middle")
+        o += T(sx + sw / 2, by - 18, f"{v:.0f}%", 104 if cls == "seg-new" else 56, "b num n47" if cls == "seg-new" else "num g", anchor="middle")
         o += T(sx + sw / 2, by + bh + 42, name, 32, "b" if cls == "seg-new" else "g", anchor="middle")
         acc += v
     o += '</g>'
@@ -131,6 +137,8 @@ def _sys():
 
 S("sys", "Testbed 2: a reader, a store, a memory", _sys(), steps=3, cite="HoH: Ouyang et al., ACL 2025", css='''
 .note.new{stroke:var(--acc);fill:var(--acc-soft)}
+.sl-sys .n47{transition:font-size .5s ease}
+.sl-sys.ge2 .n47{font-size:60px}
 .seg-new{fill:var(--ink)}
 .seg-old{fill:#b9bfc7;stroke:var(--mute);stroke-width:3;stroke-dasharray:8 6}
 .seg-rest{fill:none;stroke:var(--mute);stroke-width:2.5}
@@ -191,11 +199,11 @@ S("res", "Main result", _res(), steps=5)
 def _when():
     o = box(0, 10, 560, 140, "Dated documents?", size=52)
     o += arrow(574, 80, 690, 80, w=4) + T(632, 58, "yes", 44, "b", anchor="middle")
-    o += big(720, 90, ["Filter by date."], 84) + T(720, 150, "76.6%, with no memory", 44, "g")
+    o += big(720, 90, ["Filter by date."], 80) + T(720, 150, "76.6%, with no memory", 44, "g")
     o += arrow(280, 162, 280, 262, w=4, step=1) + T(304, 230, "no", 44, "b", step=1)
     o += box(0, 274, 560, 140, "Know the questions?", size=50, step=1)
     o += arrow(574, 344, 690, 344, w=4, step=1) + T(632, 322, "yes", 44, "b", anchor="middle", step=1)
-    o += big(720, 330, ["A memory, several", "questions per fact."], 76, step=1)
+    o += big(720, 326, ["A memory, several", "questions per fact."], 80, step=1)
     o += arrow(280, 426, 280, 526, w=4, step=2) + T(304, 494, "no", 44, "b", step=2)
     o += big(0, 650, ["Otherwise: not reliable yet."], 100, step=2)
     o += T(0, 716, "44.7%, against 47.1% for the reader alone", 44, "g", step=2)
