@@ -387,10 +387,10 @@ Memory & $k$=0 & 1 & 2 & 4 & 6 & Rep. & $\Delta_1$ & $\Delta_{\mathrm{R}}$ \\
 2B & 15.8 & 56.8 & 71.4 & 79.0 & 80.8 & 67.5 & 24.0 & 13.4 \\
 4B & 23.5 & 64.6 & 74.9 & 80.3 & 82.3 & 70.7 & 17.8 & 11.6 \\
 1.5B$^\ast$ & 8.7 & 48.1 & 65.4 & 76.8 & 77.3 & 62.5 & 29.2 & 14.8 \\
-7B$^\dagger$ & 20.0 & 65.1 & -- & -- & 82.8 & 73.4 & 17.6 & 9.4 \\
+7B$^\dagger$ & 20.0 & 65.1 & 74.9 & 80.3 & 82.8 & 73.4 & 17.6 & 9.4 \\
 \bottomrule
 \end{tabular}
-\caption{Held-out accuracy by distinct targeted paraphrases $k$ of six questions (2,000 sentences, two seeds). Qwen3.5 except standard Transformers $^\ast$Qwen2.5-1.5B- and $^\dagger$7B-Instruct (Adafactor; --: not run). Rep.: one question repeated $6\times$; $\Delta_1$: $k=6$ minus $1$; $\Delta_{\mathrm{R}}$: $k=6$ minus Rep.}
+\caption{Held-out accuracy by distinct targeted paraphrases $k$ of six questions (2,000 sentences, two seeds). Qwen3.5 except standard Transformers $^\ast$Qwen2.5-1.5B- and $^\dagger$7B-Instruct (trained with Adafactor). Rep.: one question repeated $6\times$; $\Delta_1$: $k=6$ minus $1$; $\Delta_{\mathrm{R}}$: $k=6$ minus Rep.}
 \label{tab:sizes}
 \end{table}
 
@@ -477,7 +477,7 @@ A memory that keeps outdated facts can give wrong answers with confidence; our r
 \raggedbottom
 \section{Training Details}
 \label{app:training}
-All memories are trained with full fine-tuning in bf16 autocast with fp32 weights, AdamW (learning rate $2\times10^{-5}$, no weight decay; the 7B memory in \S\ref{sec:why} instead uses Adafactor without first moments and with activation checkpointing to fit on one GPU), batch size 16, a cosine schedule with 30 warm-up steps, and batches of examples of similar length (on HoH-QA and in \S\ref{sec:why}, at most 6,144 padded tokens per batch; 2,048 for the 4B and 7B memories, which otherwise run out of GPU memory, so their batches split slightly more often).
+All memories are trained with full fine-tuning in bf16 autocast with fp32 weights, AdamW (learning rate $2\times10^{-5}$, no weight decay; the 7B memory in \S\ref{sec:why} instead uses Adafactor without first moments to fit on one GPU, with activation checkpointing for $k=0$, 1, 6 and Rep.\ and without it, which gives the same gradients, for $k=2$ and 4), batch size 16, a cosine schedule with 30 warm-up steps, and batches of examples of similar length (on HoH-QA and in \S\ref{sec:why}, at most 6,144 padded tokens per batch; 2,048 for the 4B and 7B memories, which otherwise run out of GPU memory, so their batches split slightly more often).
 Memorizing a collection, including the memory trained on the changes for merging, takes six epochs; the other MQuAKE updates take four; HoH-QA monthly updates use a budget of half of what training with replay (one replayed question per new one) would spend on the month's changes.
 The training FLOPs of an example of $T$ tokens are $6NT$ for the matrix multiplications ($N = 7.52\times10^8$ multiply-accumulate parameters of Qwen3.5-0.8B), plus the causal attention of the six full-attention layers and the state updates of the 18 gated delta rule layers, which add 2--3\%.
 We count every example the method trains on, including replay.
