@@ -1,8 +1,8 @@
 """SVG building blocks shared by the slides. All coordinates are stage pixels inside a 1700-wide figure.
 
 The deck draws everything from a small family: fact chips (a sentence cut into facts), question chips
-(one training question each), 100-square blocks (per cent of cases), a 900-square field (the 900 changed
-test facts), and plain boxes for models and stores.
+(one training question each), a two-axis map (new values right, unchanged facts up, goal in the top right
+corner), number lines, and plain boxes for models and stores.
 """
 
 SLIDES = []
@@ -73,12 +73,12 @@ def fact(x, y, label, w=None, h=84, size=30, cls="", step=None, until=None, pad=
     return o, w
 
 
-def sentence(x, y, facts, gap=14, h=84, size=30, classes=None, step=None, until=None):
+def sentence(x, y, facts, gap=14, h=84, size=30, classes=None, step=None, until=None, pad=26):
     """A sentence as a row of fact chips. Returns (svg, [(x, w), ...])."""
     o, pos, cx = [], [], x
     for i, f in enumerate(facts):
         c = (classes or {}).get(i, "")
-        s, w = fact(cx, y, f, h=h, size=size, cls=f"f{i} {c}", step=step, until=until)
+        s, w = fact(cx, y, f, h=h, size=size, cls=f"f{i} {c}", step=step, until=until, pad=pad)
         o.append(s)
         pos.append((cx, w))
         cx += w + gap
@@ -91,27 +91,144 @@ def qchip(x, y, s=46, cls="", label="?", step=None, until=None, extra=""):
             f'<text x="{x + s / 2:.1f}" y="{y + s / 2 + s * 0.17:.1f}" font-size="{round(s * 0.5)}" text-anchor="middle" class="mono md">{label}</text></g>')
 
 
-def squares(x, y, cols, rows, cell, gap, marks, cls="", rx=4):
-    """A block of squares filled column by column. marks: [(class, start, end)] index ranges in fill order.
-    Returns (svg, width, height)."""
-    o = [f'<g class="sq {cls}" transform="translate({x} {y})">']
-    for c in range(cols):
-        for r in range(rows):
-            i = c * rows + r
-            k = " ".join(m for m, a, b in marks if a <= i < b)
-            o.append(f'<rect class="{k}" x="{c * (cell + gap)}" y="{r * (cell + gap)}" width="{cell}" height="{cell}" rx="{rx}" style="--c:{c}"/>')
-    o.append('</g>')
-    return "".join(o), cols * (cell + gap) - gap, rows * (cell + gap) - gap
+class Plane:
+    """A two-axis map. x: how often the changed things are answered with the new value.
+    y: how often the unchanged things are still right. Better is up and to the right.
+    With the default 0..100 ranges the goal ring sits in the top right corner; a zoomed window gets a
+    small "better" arrow instead and should be drawn with inset()."""
+
+    def __init__(self, x0, y_bottom, w, h, xlab, ylab, xr=(0, 100), yr=(0, 100), xt=None, yt=None):
+        self.x0, self.yb, self.w, self.h, self.xlab, self.ylab = x0, y_bottom, w, h, xlab, ylab
+        self.xr, self.yr = xr, yr
+        self.full = xr == (0, 100) and yr == (0, 100)
+        self.xt = xt or (0, 50, 100)
+        self.yt = yt or (50, 100)
+
+    def px(self, v):
+        return self.x0 + self.w * (v - self.xr[0]) / (self.xr[1] - self.xr[0])
+
+    def py(self, v):
+        return self.yb - self.h * (v - self.yr[0]) / (self.yr[1] - self.yr[0])
+
+    def axes(self, step=None, goal=True):
+        x0, x1, yb, yt = self.x0, self.x0 + self.w, self.yb, self.yb - self.h
+        o = f'<g class="plane"{st(step)}>'
+        gx = (25, 50, 75, 100) if self.full else [v for v in self.xt if v != self.xr[0]]
+        gy = (25, 50, 75, 100) if self.full else [v for v in self.yt if v != self.yr[0]]
+        for v in gx:
+            o += f'<path d="M{self.px(v):.1f},{yt} V{yb}" class="s-line f-none" stroke-width="1.3"/>'
+        for v in gy:
+            o += f'<path d="M{x0},{self.py(v):.1f} H{x1}" class="s-line f-none" stroke-width="1.3"/>'
+        o += f'<path d="M{x0},{yt} V{yb} H{x1}" class="s-g f-none" stroke-width="2.2"/>'
+        for v in self.xt:
+            o += T(self.px(v), yb + 34, str(v), 22, "m", anchor="middle")
+        for v in self.yt:
+            o += T(x0 - 14, self.py(v) + 8, str(v), 22, "m", anchor="end")
+        o += T(x1, yb + 74, self.xlab, 25, "g", anchor="end")
+        o += T(x0 - 44, yt - 26, self.ylab, 25, "g")
+        if goal and self.full:
+            o += f'<circle cx="{x1}" cy="{yt}" r="17" class="goal"/><circle cx="{x1}" cy="{yt}" r="5" class="f-g"/>'
+            o += T(x1, yt - 30, "goal", 24, "g", anchor="middle")
+        elif goal:
+            o += arrow(x1 - 58, yt + 64, x1 - 16, yt + 22, cls="s-m", w=2.2, mk="ah-m")
+            o += T(x1 - 66, yt + 76, "better", 22, "m", anchor="end")
+        return o + '</g>'
+
+    def inset(self, x, y, s=96, caption=("this window inside", "the full 0 to 100 square"), step=None):
+        """A small 0..100 square with the plotted window marked, so a zoomed plot is read as zoomed."""
+        k = s / 100
+        o = f'<g{st(step)}><rect x="{x}" y="{y}" width="{s}" height="{s}" class="inset"/>'
+        o += (f'<rect x="{x + self.xr[0] * k:.1f}" y="{y + (100 - self.yr[1]) * k:.1f}" width="{(self.xr[1] - self.xr[0]) * k:.1f}" '
+              f'height="{(self.yr[1] - self.yr[0]) * k:.1f}" class="inset-w"/>')
+        for i, c in enumerate(caption):
+            o += T(x - 14, y + s - 30 + i * 26, c, 20, "m", anchor="end")
+        return o + '</g>'
+
+    def point(self, xv, yv, label=None, val=True, cls="f-ink", step=None, until=None, dx=18, dy=9, anchor=None, r=11, lcls="", size=26, sub=None):
+        """A point with a direct label. val=True adds the two values in small gray type under the label."""
+        cx, cy = self.px(xv), self.py(yv)
+        o = f'<g{st(step, until)}><circle cx="{cx:.1f}" cy="{cy:.1f}" r="{r}" class="pt {cls}"/>'
+        if label:
+            a = f' text-anchor="{anchor}"' if anchor else ""
+            o += f'<text x="{cx + dx:.1f}" y="{cy + dy:.1f}" font-size="{size}" class="{lcls}"{a}>{label}</text>'
+            t = sub if sub else (f"{xv:.1f}, {yv:.1f}" if val else None)
+            if t:
+                o += f'<text x="{cx + dx:.1f}" y="{cy + dy + size * 1.1:.1f}" font-size="21" class="m num"{a}>{t}</text>'
+        return o + '</g>'
+
+    def path(self, pts, cls="s-ink", w=3.5, step=None, until=None, draw=True, extra=""):
+        d = "M" + " L".join(f"{self.px(x):.1f},{self.py(y):.1f}" for x, y in pts)
+        c = cls + (" draw" if draw else "")
+        pl = ' pathLength="1"' if draw else ""
+        return f'<path d="{d}" class="{c} f-none" stroke-width="{w}" stroke-linejoin="round" stroke-linecap="round"{pl}{st(step, until)}{extra}/>'
+
+    def move(self, a, b, cls="s-acc", w=3.5, step=None, until=None, gap=15, head="ah-acc", dash=False):
+        """A line from point a to point b that stops short of both dots, with a head that fades in after it."""
+        import math
+        ax, ay, bx, by = self.px(a[0]), self.py(a[1]), self.px(b[0]), self.py(b[1])
+        L = math.hypot(bx - ax, by - ay)
+        ux, uy = (bx - ax) / L, (by - ay) / L
+        sx, sy, ex, ey = ax + ux * gap, ay + uy * gap, bx - ux * (gap + 8), by - uy * (gap + 8)
+        if dash:
+            o = f'<path d="M{sx:.1f},{sy:.1f} L{ex:.1f},{ey:.1f}" class="{cls} f-none dash" stroke-width="{w}"{st(step, until)}/>'
+        else:
+            o = f'<path d="M{sx:.1f},{sy:.1f} L{ex:.1f},{ey:.1f}" class="{cls} f-none draw" stroke-width="{w}" stroke-linecap="round" pathLength="1"{st(step, until)}/>'
+        o += (f'<path d="M{ex:.1f},{ey:.1f} L{ex + ux * 2:.1f},{ey + uy * 2:.1f}" class="{cls} f-none late" stroke-width="{w}" '
+              f'marker-end="url(#{head})"{st(step, until)}/>')
+        return o
 
 
-def pct_marks(values):
-    """For a 100-square block that shows a different percentage in each state."""
-    return [(f"s{k}", 0, round(v)) for k, v in enumerate(values)]
+class Line:
+    """A number line from lo to hi with labeled markers."""
 
+    def __init__(self, x0, x1, y, lo=0, hi=100):
+        self.x0, self.x1, self.y, self.lo, self.hi = x0, x1, y, lo, hi
 
-def state_css(slide, sel, n_states, rule):
-    """CSS that applies `rule` to `.sK` squares of `sel` while the slide is in state K."""
-    return ",".join(f'.sl-{slide}[data-now="{k}"] {sel} .s{k}' for k in range(n_states)) + "{" + rule + "}"
+    def px(self, v):
+        return self.x0 + (self.x1 - self.x0) * (v - self.lo) / (self.hi - self.lo)
+
+    def axis(self, ticks, minor=None, suffix="", label=None, step=None, label_at="end"):
+        o = f'<g{st(step)}><path d="M{self.x0},{self.y} H{self.x1}" class="s-g f-none" stroke-width="2.5"/>'
+        for v in (minor or []):
+            o += f'<path d="M{self.px(v):.1f},{self.y - 7} V{self.y + 7}" class="s-line f-none" stroke-width="2"/>'
+        for v in ticks:
+            o += f'<path d="M{self.px(v):.1f},{self.y - 11} V{self.y + 11}" class="s-g f-none" stroke-width="2.2"/>'
+            o += T(self.px(v), self.y + 42, f"{v}{suffix}", 22, "m", anchor="middle")
+        if label:
+            o += T(self.x1 if label_at == "end" else self.x0, self.y + 84, label, 25, "g", anchor=label_at)
+        return o + '</g>'
+
+    def mark(self, v, label=None, value=None, up=True, cls="f-ink", lcls="b", step=None, until=None, stem=64, r=12, size=28,
+             anchor="middle", detail=None, dxl=0, vsize=36, vcls=""):
+        """A dot on the line with a stem. Read from the top: label, gray detail, value (up) or value, label, detail (down)."""
+        x = self.px(v)
+        vt = f"{v:.1f}" if value is None else value
+        a = f'text-anchor="{anchor}"'
+        tx = x + dxl
+        o = f'<g{st(step, until)}>'
+        if up:
+            ys = self.y - stem
+            yv = ys - 12
+            yd = yv - vsize - 4
+            yl = (yd - 32) if detail else (yv - vsize - 6)
+        else:
+            ys = self.y + stem
+            yv = ys + vsize
+            yl = yv + size + 14
+            yd = yl + 32
+        o += f'<path d="M{x:.1f},{self.y} V{ys}" class="s-m f-none" stroke-width="2"/>'
+        o += f'<circle cx="{x:.1f}" cy="{self.y}" r="{r}" class="pt {cls}"/>'
+        o += f'<text x="{tx:.1f}" y="{yv:.1f}" font-size="{vsize}" class="b num {vcls}" {a}>{vt}</text>'
+        if label:
+            o += f'<text x="{tx:.1f}" y="{yl:.1f}" font-size="{size}" class="{lcls}" {a}>{label}</text>'
+        if detail:
+            o += f'<text x="{tx:.1f}" y="{yd:.1f}" font-size="24" class="g" {a}>{detail}</text>'
+        return o + '</g>'
+
+    def seg(self, a, b, cls="s-acc", w=12, step=None, until=None, draw=True, dy=0, dash=False):
+        c = cls + (" draw" if draw and not dash else "") + (" dash" if dash else "")
+        pl = ' pathLength="1"' if draw and not dash else ""
+        return f'<path d="M{self.px(a):.1f},{self.y + dy} H{self.px(b):.1f}" class="{c} f-none" stroke-width="{w}" stroke-linecap="butt"{pl}{st(step, until)}/>'
 
 
 def table_css(slide, n_rows_by_state):
@@ -138,7 +255,14 @@ CSS = '''
 .qc text{fill:var(--ink2);transition:fill .35s ease}
 .qc.acc rect{fill:var(--acc);stroke:var(--acc)} .qc.acc text{fill:#fff}
 .qc.dim rect{stroke:var(--line)} .qc.dim text{fill:var(--mute)}
-.sq rect{fill:var(--cell);transition:fill .45s ease;transition-delay:calc(var(--c)*14ms)}
+.pt{stroke:var(--paper);stroke-width:3}
+.pt.hollow{fill:var(--paper);stroke:var(--ink);stroke-width:4}
+.pt.hollow.acc{stroke:var(--acc)}
+.pt.gray{fill:#a3a9b2}
+.goal{fill:none;stroke:var(--ink2);stroke-width:2.2}
+.inset{fill:var(--paper);stroke:var(--mute);stroke-width:1.5}
+.inset-w{fill:var(--cell);stroke:var(--ink2);stroke-width:1.5}
+.late[data-step]{transition:opacity .25s ease .6s}
 .num{font-variant-numeric:tabular-nums;letter-spacing:-.02em}
 .doc{fill:var(--cell)}
 .note{fill:var(--paper);stroke:var(--line);stroke-width:2}

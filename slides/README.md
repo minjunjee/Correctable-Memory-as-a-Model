@@ -16,40 +16,46 @@
 
 ## 구성
 
-본 발표 19장(대본 추정 약 16분 30초)과 질의응답용 예비 4장이다.
+청중은 학부 2학년으로 잡았다. 본 발표 19장(대본 추정 약 18분)과 질의응답용 예비 8장이다.
 
 1. Title
-2. Memory as a model
-3. Question 1 (친구의 바뀐 전화번호)
-4. A fact changes (발표 내내 쓰는 예시: Luka Dumančić의 소속 팀)
-5. Fix 1: merge in the changes
-6. Fix 2: let it read the new fact
-7. Fix 3: train again, with replay
-8. Question 2 (연습 문제가 다루지 않은 내용)
-9. Several facts in one sentence
-10. Testbed 2: a reader, a store, a memory
-11. Main result
-12. Combining the two answers
+2. Question 1 (지난주에 바꾼 비밀번호)
+3. Looking up and memorizing (문서의 지식을 쓰는 두 방법)
+4. Memory as a model (학습 질문으로 외우게 하는 방법)
+5. A fact changes (발표 내내 쓰는 예시: Luka Dumančić의 소속 팀)
+6. What we did (실험 전체를 한 장으로)
+7. Testbed 1: one fact per sentence (두 축 지도가 처음 나온다)
+8. Fix 1: merge in the changes
+9. Fix 2: let it read the new fact
+10. Fix 3: train again, with replay
+11. Question 2 (연습 문제가 다루지 않은 내용)
+12. Several facts in one sentence
 13. Questions per tested attribute
-14. Initial memory and updates
-15. Without the oracle
-16. When to use such a memory
-17. Limits
-18. Back to question 1
-19. References
-20. 예비: why merging fails
-21. 예비: a standard Transformer
-22. 예비: systems on HoH-QA
-23. 예비: checks
+14. Testbed 2: a reader, a store, a memory
+15. Main result
+16. Initial memory and updates
+17. When to use such a memory
+18. Limitations
+19. Back to question 1
+20. 예비: combining the two answers
+21. 예비: what the question generator knows
+22. 예비: why merging fails
+23. 예비: a standard Transformer
+24. 예비: systems on HoH-QA
+25. 예비: is it word overlap?
+26. 예비: checks
+27. References
+
+결과 그림은 두 가지다. 두 축 지도는 가로가 "바뀐 것에 새 값을 답한 비율", 세로가 "바뀌지 않은 것을 맞힌 비율"이고 오른쪽 위가 목표다. 수직선은 한 가지 비율만 비교할 때 쓴다.
 
 ## 시간이 모자랄 때
 
-- 15분: 17번(Limits)을 한 문장으로 줄이고 14번(Initial memory and updates)의 마지막 클릭 설명을 짧게 한다.
-- 10분: 8번(Question 2), 14번, 17번을 건너뛰고, 5번은 첫 클릭과 두 번째 클릭만 설명한다. 위, 아래 화살표로 슬라이드 단위로 넘기면 된다.
+- 15분: 16번(Initial memory and updates)과 18번(Limitations)을 건너뛰고, 7번의 둘째 클릭(여러 사실을 잇는 시험 질문) 설명을 한 문장으로 줄인다.
+- 10분: 위에 더해 8번은 둘째 클릭까지만, 13번은 첫째 클릭과 넷째 클릭만 설명하고, 17번을 건너뛴다. 위, 아래 화살표로 슬라이드 단위로 넘기면 된다.
 
 ## 숫자의 출처
 
-모든 숫자는 `../paper/main.tex`의 표와 본문에서 왔다. 슬라이드 아래 각주에 표 번호를 적었다. `check_numbers.py`가 슬라이드의 숫자 가운데 논문 원고에 글자 그대로 없는 것을 찾아 준다(반올림했거나 계산한 값은 그 파일의 `KNOWN`에 이유를 적었다). 9번 슬라이드의 질문들은 `runs/exp17u/qa.jsonl`, `runs/exp17/qa.jsonl`에 있는 실제 생성 결과다.
+모든 숫자는 `../paper/main.tex`의 표와 본문에서 왔다. 슬라이드 아래 각주에 표 번호를 적었다. `check_numbers.py`가 슬라이드의 숫자 가운데 논문 원고에 글자 그대로 없는 것을 찾아 준다(반올림했거나 계산한 값은 그 파일의 `KNOWN`에 이유를 적었다). 12번 슬라이드의 질문들은 `runs/exp17u/qa.jsonl`, `runs/exp17/qa.jsonl`에 있는 실제 생성 결과다.
 
 ## 다시 만들기
 

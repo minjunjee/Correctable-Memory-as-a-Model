@@ -13,12 +13,16 @@ KNOWN = {  # derived or rounded on the slides, with the reason
     "64": "ceilings 64.3 to 69.6, rounded", "70": "ceilings 64.3 to 69.6, rounded; retention 69.2 to 69.6", "96": "trained questions 95.7 to 99.7, rounded",
     "78": "retention 78.2 to 79.1, rounded", "79": "retention 78.2 to 79.1, rounded", "69": "retention 69.2 to 69.6, rounded",
     "900": "150 test changes x 6 months", "23": "23% in the paper text", "43": "in the paper text", "58": "in the paper text",
+    "1998": "birth year in the example sentence (HoH data)", "27": "birth day in the example sentence (HoH data)", "2024,": "year in a footnote",
+    "25.6": "72.7 - 47.1, gain of the targeted memory over the reader alone", "40": "axis tick", "80": "axis tick", "6,": "list punctuation",
+    "44": "44.3 at k = 1, rounded", "3.1": "section number or paper title", "20.5": "76.6 - 56.1, date filtering minus the chooser ceiling",
+    "18": "47.1 - 28.7 = 18.4, rounded", "31": "78.2 - 46.8 = 31.4, rounded", "5.6": "52.4 - 46.8", "3.8": "80.4 - 76.6",
 }
 for s in SLIDES:
     text = html.unescape(re.sub(r"<[^>]+>", " ", s["body"] + " " + s["fn"]))
     text = re.sub(r'data-[a-z]+="[^"]*"', " ", text)
     nums = set(re.findall(r"(?<![\w.])\d[\d,]*\.?\d*(?![\w])", text))
-    miss = sorted(n for n in nums if n.rstrip(".") not in tex_nums and n.rstrip(".") not in KNOWN and not re.fullmatch(r"\d", n.rstrip(".")))
+    miss = sorted(n for n in nums if n.rstrip(".") not in tex_nums and n.rstrip(".") not in KNOWN and n not in KNOWN and not re.fullmatch(r"\d", n.rstrip(".")))
     if miss:
         print(f"{s['id']:9s} not verbatim in the paper: {miss}")
 for k, n in NOTES.items():
