@@ -6,55 +6,57 @@ UNQ = ["What is the full name of the Croatian football player mentioned in the t
        "On what date was Luka Dumančić born?",
        "What nationality is Luka Dumančić?",
        "What profession does Luka Dumančić have?"]
-TGQ = ["For which club does the Croatian footballer Luka Dumančić currently play?",
-       "What is the current club affiliation of Luka Dumančić?"]
+TGQ2 = ["What is the name of the team Luka Dumančić represents?",
+        "What is the current club affiliation of Luka Dumančić?",
+        "In which team does Luka Dumančić, born in 1998, play football?",
+        "Which squad does Luka Dumančić belong to as a football player?"]
 
 # ---------------------------------------------------------------- 9 several facts per sentence
 def _multi():
-    s, pos = sentence(0, 40, FACTS)
+    s, pos = sentence(0, 30, FACTS, h=92, size=33, gap=16)
     o = s
     for i in range(4):
         x, w = pos[i]
-        o += qchip(x + w / 2 - 23, 144, label=str(i + 1), step=1)
-    o += T(0, 258, "What the question generator wrote for this sentence:", 26, "g", step=1, until=3)
-    o += T(0, 258, "Untargeted questions: written from the sentence alone.", 26, "b", step=3)
-    for i, q in enumerate(UNQ):
-        o += T(0, 302 + i * 38, str(i + 1), 24, "m mono", step=1) + T(34, 302 + i * 38, q, 24, "g", step=1)
+        o += qchip(x + w / 2 - 26, 142, s=52, label=str(i + 1), step=1)
     x5, w5 = pos[4]
-    o += f'<rect x="{x5 - 9}" y="31" width="{w5 + 18}" height="102" rx="20" class="ring-ok ping" data-step="2"/>'
-    o += T(x5 + w5 / 2, 178, "no question", 26, "a b", anchor="middle", step=2, until=3)
-    o += T(0, 492, "The test asks:", 26, "g", step=2) + T(190, 492, TESTQ, 34, "b", step=2)
+    o += f'<rect x="{x5 - 10}" y="20" width="{w5 + 20}" height="112" rx="22" class="ring-ok ping" data-step="2"/>'
+    o += T(x5 + w5 / 2, 180, "no question", 28, "a b", anchor="middle", step=2, until=3)
     for j in range(5):
-        o += qchip(x5 + w5 / 2 - 131 + j * 54, 144, cls="acc", step=3)
-    o += T(0, 566, "Targeted questions: written from the answer the test will ask for. An oracle.", 26, "b a", step=3)
-    for i, q in enumerate(TGQ):
-        o += T(34, 610 + i * 38, q, 24, "a", step=3)
-    o += T(34, 610 + 2 * 38, "and three more, all about the club", 24, "m", step=3)
-    return svg(o, 700, "The sentence about Luka Dumančić states five facts; the generated questions ask about four of them and the test asks about the fifth")
+        o += qchip(x5 + w5 / 2 - 146 + j * 60, 142, s=52, cls="acc", step=3)
+    o += T(0, 290, "What the question generator wrote for this sentence", 28, "g", step=1, until=3)
+    o += T(0, 290, "Untargeted: written from the sentence alone", 28, "b", step=3)
+    for i, q in enumerate(UNQ):
+        o += T(0, 340 + i * 44, str(i + 1), 26, "m mono", step=1) + T(38, 340 + i * 44, q, 26, "g", step=1)
+    o += T(0, 560, "The test asks", 28, "g", step=2) + T(0, 618, TESTQ, 48, "b", step=2)
+    o += T(900, 290, "Targeted: written from the answer the test asks for", 28, "b a", step=3)
+    for i, q in enumerate(TGQ2):
+        o += T(900, 340 + i * 44, q, 26, "a", step=3)
+    o += T(900, 340 + 4 * 44 + 8, "Knowing the test answer in advance is an oracle.", 26, "g", step=3)
+    return svg(o, 660, "The sentence about Luka Dumančić states five facts; the generated questions ask about four of them and the test asks about the fifth")
 
 
-S("multi", "Real sentences state several facts", _multi(), steps=3, cite=CP,
+S("multi", "Several facts in one sentence", _multi(), steps=3, cite=CP,
   fn="The actual questions Qwen3.5-9B generated for this sentence, after the paper's filters.", css='''
 .sl-multi .ping.on{animation:ping .7s ease}
 ''')
 
 # ---------------------------------------------------------------- 10 reader, store and memory
 def _sys():
-    o = f'<rect x="0" y="20" width="600" height="270" rx="16" class="box"/>' + T(28, 70, "outdated store", 34, "b")
-    o += f'<rect x="24" y="96" width="552" height="50" rx="8" class="note"/>' + T(40, 130, "June   … who plays for Rudeš.", 24, "g")
-    o += f'<rect x="24" y="158" width="552" height="50" rx="8" class="note new"/>' + T(40, 192, "July   … who plays for NK Nafta Lendava.", 24, "a")
-    o += f'<rect x="24" y="224" width="420" height="16" rx="6" class="doc"/><rect x="24" y="250" width="500" height="16" rx="6" class="doc"/>'
-    o += T(0, 330, "New sentences are added. Old ones are never deleted.", 26, "g")
-    o += arrow(612, 155, 728, 155) + T(670, 135, "5 notes", 24, "g", anchor="middle")
-    o += box(740, 90, 320, 130, "reader", "a 9B LLM", size=36)
-    o += arrow(1072, 155, 1160, 155)
-    o += N(1176, 140, 47.1, 76, "b", at=1, step=1) + T(1430, 140, "new value", 30, "g", step=1)
-    o += N(1176, 232, 31.1, 76, "b m", at=1, step=1) + T(1430, 232, "old value", 30, "g", step=1)
-    o += box(740, 400, 320, 130, "memory", "0.8B, updated every month", size=36, step=2)
-    o += arrow(1072, 465, 1160, 465, step=2) + T(1176, 476, "its own answer, without notes", 30, "g", step=2)
-    o += T(0, 632, "Evidence check: if the five notes contain the memory's answer, use it.", 38, "b", step=3)
-    o += T(0, 686, "Otherwise use the reader's.", 38, "b", step=3)
-    return svg(o, 710, "A reader LLM answers from a store that keeps old and new sentences; a monthly updated memory answers on its own; an evidence check combines them")
+    o = f'<rect x="0" y="0" width="680" height="300" rx="18" class="box"/>' + T(30, 56, "outdated store", 36, "b")
+    o += f'<rect x="26" y="84" width="628" height="58" rx="10" class="note"/>' + T(46, 123, "June", 28, "m") + T(140, 123, "… who plays for Rudeš.", 28, "g")
+    o += f'<rect x="26" y="154" width="628" height="58" rx="10" class="note new"/>' + T(46, 193, "July", 28, "a") + T(140, 193, "… who plays for NK Nafta Lendava.", 28, "a")
+    o += f'<rect x="26" y="232" width="470" height="18" rx="7" class="doc"/><rect x="26" y="262" width="560" height="18" rx="7" class="doc"/>'
+    o += T(0, 352, "New sentences are added. Old ones are never deleted.", 28, "g")
+    o += arrow(694, 150, 806, 150) + T(750, 128, "5 notes", 26, "g", anchor="middle")
+    o += box(820, 76, 340, 148, "reader", "a 9B LLM", size=40)
+    o += arrow(1174, 150, 1262, 150)
+    o += N(1284, 110, 47.1, 72, "b", at=1, step=1) + T(1524, 106, "new value", 30, "g", step=1)
+    o += N(1284, 232, 31.1, 72, "b m", at=1, step=1) + T(1524, 228, "old value", 30, "g", step=1)
+    o += box(820, 400, 340, 148, "memory", "0.8B, updated monthly", size=40, step=2)
+    o += arrow(1174, 474, 1262, 474, step=2) + T(1284, 484, "its own answer, no notes", 30, "g", step=2)
+    o += T(0, 652, "Evidence check: if the five notes contain the memory's answer, use it.", 40, "b", step=3)
+    o += T(0, 708, "Otherwise use the reader's.", 40, "b", step=3)
+    return svg(o, 730, "A reader LLM answers from a store that keeps old and new sentences; a monthly updated memory answers on its own; an evidence check combines them")
 
 
 S("sys", "Testbed 2: a reader, a store, a memory", _sys(), steps=3, cite=CP,
@@ -69,12 +71,12 @@ def _row(k, name, sec, cells, step=None, cls=""):
     return f'<tr class="r{k} {cls}"{a}><td>{name}<span class="sec">{sec}</span></td>{tds}</tr>'
 
 
-S("res", "Does the memory help the reader?", '''
+S("res", "Main result", '''
 <table class="bt"><thead><tr><th>System</th><th class="hl">New value</th><th>Retention</th></tr></thead><tbody>''' +
   _row(1, "Reader alone", "9B LLM reading the outdated store", [("47.1", "hl"), ("77.4", "")]) +
-  _row(2, "+ memory, targeted questions", "written from the test answer: an oracle", [("<b>72.7</b>", "hl"), ("79.1", "")], 1) +
-  _row(3, "+ memory, untargeted questions", "written from the sentence alone", [("<b>44.7</b>", "hl"), ("69.2", "")], 2) +
-  _row(4, "+ the two best oracle-free remedies", "twelve questions with a confidence threshold / twice the update budget", [("52.7 / 57.7", "hl"), ("76.9 / 75.2", "")], 3) +
+  _row(2, "Reader and memory, targeted questions", "written from the test answer: an oracle", [("<b>72.7</b>", "hl"), ("79.1", "")], 1) +
+  _row(3, "Reader and memory, untargeted questions", "written from the sentence alone", [("<b>44.7</b>", "hl"), ("69.2", "")], 2) +
+  _row(4, "The two best remedies without the oracle", "twelve questions with a confidence threshold / twice the update budget", [("52.7 / 57.7", "hl"), ("76.9 / 75.2", "")], 3) +
   _row(5, "Date filtering, no memory", "drop older near-duplicate sentences from the store", [("<b>76.6</b>", "hl"), ("76.7", "")], 4, cls="last") +
   '''</tbody></table>''', steps=4, cite=CP,
   fn="Tables 3 and 4, HoH-QA test, three update seeds. New value: % of changed facts answered with the new value in the month of the change. Retention: % right on facts that have not changed.",
@@ -107,7 +109,7 @@ def _ceil():
     return svg(o, 710, "Of 900 changed facts the reader answers 47.1 percent, the memory adds 9.0 percent, and date filtering reaches 76.6 percent")
 
 
-S("ceil", "Is it how we combine the two?", _ceil(), steps=3, cite=CP,
+S("ceil", "Combining the two answers", _ceil(), steps=3, cite=CP,
   fn="Table 4, memory trained on six untargeted questions per sentence, means of three update seeds; the squares are arranged schematically. A chooser picks one of the two answers per question.", css='''
 .fd .rd{fill:var(--ink)}
 .sl-ceil.ge1 .fd .mem{fill:var(--acc)}
@@ -120,7 +122,7 @@ CURVES = {"0.8B": [9.0, 44.3, 63.3, 74.6, 78.2], "2B": [15.8, 56.8, 71.4, 79.0, 
 
 
 def _k():
-    x0, x1, y0, y1 = 120, 1010, 590, 50
+    x0, x1, y0, y1 = 120, 1060, 590, 50
     px = lambda k: x0 + (x1 - x0) * k / 6
     py = lambda v: y0 - (y0 - y1) * v / 100
     ks = [0, 1, 2, 4, 6]
@@ -149,23 +151,23 @@ def _k():
     o += f'<path d="{d}" class="s-acc f-none draw" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" pathLength="1" data-step="1"/>'
     for i, (k, v) in enumerate(zip(ks, vs)):
         o += f'<circle cx="{px(k):.1f}" cy="{py(v):.1f}" r="9" class="f-acc pt" style="transition-delay:{0.15 * i + 0.1:.2f}s" data-step="1"/>'
-        dx = 0 if i else 30
-        o += T(px(k) + dx, py(v) - 22, f"{v:.1f}", 28, "b", anchor="middle", step=1, until=3, extra=f' style="transition-delay:{0.15 * i + 0.1:.2f}s"')
+        dx, dy = (0, -22) if i else (50, 12)
+        o += T(px(k) + dx, py(v) + dy, f"{v:.1f}", 28, "b", anchor="middle", step=1, until=3, extra=f' style="transition-delay:{0.15 * i + 0.1:.2f}s"')
     o += f'<path d="M{x1 + 8},{py(vs[-1]):.1f} L{x1 + 44},{slots["0.8B"] - 8}" class="s-line f-none" stroke-width="1.5" data-step="3"/>'
     o += T(x1 + 52, slots["0.8B"], names["0.8B"], 24, "a b", step=3)
     o += f'<circle cx="{px(6):.1f}" cy="{py(59.5):.1f}" r="11" class="rep" data-step="2"/>'
     o += T(px(6) - 26, py(59.5) + 9, "one question, repeated six times: 59.5", 26, "b", anchor="end", step=2)
-    tx = 1130
-    for i, s in enumerate(("2,000 sentences", "six training questions per sentence", "k ask for the tested attribute", "the test is a new question about it")):
-        o += T(tx, 340 + i * 42, s, 28, "g" if i != 2 else "b")
-    o += T(tx, 560, "Its own training questions:", 28, "g", step=4)
-    o += T(tx, 602, "96 to 100% in every condition.", 28, "b", step=4)
-    o += T(tx, 668, "The fact is stored.", 36, "b", step=4)
-    o += T(tx, 716, "Asking for it is what fails.", 36, "b", step=4)
+    tx = 1190
+    for i, s in enumerate(("2,000 sentences", "six training questions each", "k ask for the tested attribute", "the test is a new question about it")):
+        o += T(tx, 330 + i * 46, s, 30, "g" if i != 2 else "b")
+    o += T(tx, 560, "Its own training questions:", 30, "g", step=4)
+    o += T(tx, 604, "96 to 100% in every condition.", 30, "b", step=4)
+    o += T(tx, 672, "The fact is stored.", 38, "b", step=4)
+    o += T(tx, 722, "Asking for it is what fails.", 38, "b", step=4)
     return svg(o, 740, "Held-out accuracy rises from 9.0 to 78.2 percent as the number of distinct training questions about the tested attribute goes from zero to six")
 
 
-S("k", "One variable: questions per tested attribute", _k(), steps=4, cite=CP,
+S("k", "Questions per tested attribute", _k(), steps=4, cite=CP,
   fn="Fig. 1 and Table 6, two seeds. 0.8B, 2B, 4B: Qwen3.5 (hybrid); 1.5B, 7B: Qwen2.5 (standard Transformer). The test question is HoH's own question about the sentence.", css='''
 .kq{fill:var(--cell)} .kq.on{fill:var(--acc)}
 .pt[data-step]{transition:opacity .3s ease}
@@ -184,13 +186,13 @@ def _strong():
     o += N(cx2, ry2, 44.7, 110, "b", anchor="middle", at=0, suffix="")
     o += N(cx1, ry2, 76.0, 110, "b", anchor="middle", at=1, suffix="", step=1)
     o += N(cx2, ry1, 28.7, 110, "b a", anchor="middle", at=2, suffix="", step=2)
-    o += T(cx2, ry1 + 54, "old value instead: 46.5", 28, "a", anchor="middle", step=2)
+    o += T(cx2, ry1 + 70, "old value instead: 46.5", 28, "a", anchor="middle", step=2)
     o += T(0, 672, "It knows the old value well, and no update question asks it to change.", 34, "b", step=3)
     o += T(0, 720, "The check then accepts the old value, because the store still holds the old sentence.", 30, "g", step=3)
     return svg(o, 740, "New-value accuracy when the initial memory and the monthly updates use targeted or untargeted questions")
 
 
-S("strong", "A better memory can hurt", _strong(), steps=3, cite=CP,
+S("strong", "Initial memory and updates", _strong(), steps=3, cite=CP,
   fn="Table 5: % of changed facts answered with the new value, evidence check, three update seeds. Retention follows the initial memory: 78 to 79% targeted, 69 to 70% untargeted.")
 
 # ---------------------------------------------------------------- 15 without the oracle
@@ -251,12 +253,14 @@ S("refs", "References", '''
 <li>Zhong et al. <b>MQuAKE-Remastered: Multi-Hop Knowledge Editing Can Only Be Advanced with Reliable Evaluations.</b> ICLR 2025.</li>
 <li>Ouyang et al. <b>HoH: A Dynamic Benchmark for Evaluating the Impact of Outdated Information on Retrieval-Augmented Generation.</b> ACL 2025.</li>
 <li>Wu et al. <b>ClashEval: Quantifying the Tug-of-War between an LLM's Internal Prior and External Evidence.</b> NeurIPS 2024.</li>
-<li>Ilharco et al. <b>Editing Models with Task Arithmetic.</b> ICLR 2023. Yadav et al. <b>TIES-Merging.</b> NeurIPS 2023. Yu et al. <b>Language Models are Super Mario</b> (DARE). ICML 2024.</li>
+<li>Ilharco et al. <b>Editing Models with Task Arithmetic.</b> ICLR 2023.</li>
+<li>Yadav et al. <b>TIES-Merging: Resolving Interference When Merging Models.</b> NeurIPS 2023.</li>
+<li>Yu et al. <b>Language Models are Super Mario: Absorbing Abilities from Homologous Models as a Free Lunch.</b> ICML 2024.</li>
 <li>Allen-Zhu and Li. <b>Physics of Language Models: Part 3.1, Knowledge Storage and Extraction.</b> ICML 2024.</li>
 <li>Mecklenburg et al. <b>Injecting New Knowledge into Large Language Models via Supervised Fine-Tuning.</b> 2024.</li>
 <li>Hu et al. <b>RouterBench: A Benchmark for Multi-LLM Routing System.</b> 2024.</li>
 </ul>''', css='''
 ul.rf{margin:0;padding:0;list-style:none}
-ul.rf li{font-size:28px;line-height:1.35;margin:0 0 24px;color:var(--ink2);max-width:1600px}
+ul.rf li{font-size:26px;line-height:1.3;margin:0 0 20px;color:var(--ink2);max-width:1600px}
 ul.rf li b{font-weight:500;color:var(--ink)}
 ''')

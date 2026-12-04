@@ -36,21 +36,21 @@ S("title", "Title", f'''
 # ---------------------------------------------------------------- 2 memory as a model
 def _mam():
     o = ""
-    for y, w in ((104, 300), (146, 250), (188, 280)):
-        o += f'<rect x="0" y="{y}" width="{w}" height="28" rx="8" class="doc"/>'
-    o += T(0, 262, "documents", 26, "g")
-    o += arrow(322, 160, 452, 160, step=1) + T(387, 140, "generate", 24, "g", anchor="middle", step=1)
+    for y, w in ((70, 330), (124, 270), (178, 310)):
+        o += f'<rect x="0" y="{y}" width="{w}" height="36" rx="10" class="doc"/>'
+    o += T(0, 268, "documents", 30, "g")
+    o += arrow(356, 142, 470, 142, step=1) + T(413, 120, "generate", 26, "g", anchor="middle", step=1)
     rows = [(TESTQ, "Rudeš"), ("When was Luka Dumančić born?", "27 October 1998"), ("What nationality is Luka Dumančić?", "Croatian")]
-    for (q, a), y in zip(rows, (126, 170, 214)):
-        o += T(474, y, q, 26, "g", step=1) + T(1050, y, a, 26, "b", step=1)
-    o += T(474, 262, "generated questions and answers", 26, "g", step=1)
-    o += arrow(1276, 160, 1368, 160, step=2) + T(1322, 140, "fine-tune", 24, "g", anchor="middle", step=2)
-    o += box(1380, 70, 320, 500, "memory", "a small LM, 0.8B", size=40, step=2)
-    o += box(0, 420, 360, 150, "querying LLM", "a large model", size=36, step=3)
-    o += arrow(372, 465, 1368, 465, step=3) + T(870, 446, TESTQ, 28, "", anchor="middle", step=3)
-    o += arrow(1368, 525, 372, 525, step=3) + T(870, 566, "Rudeš", 32, "b", anchor="middle", step=3)
-    o += T(0, 672, "The knowledge lives in the weights.", 44, "b", step=4)
-    o += T(0, 730, "No document is read at question time.", 44, "b", step=4)
+    for (q, a), y in zip(rows, (98, 152, 206)):
+        o += T(494, y, q, 30, "g", step=1) + T(1128, y, a, 30, "b", step=1)
+    o += T(494, 268, "generated questions and answers", 30, "g", step=1)
+    o += poly([(1250, 300), (1250, 372)], step=2) + T(1268, 346, "fine-tune", 26, "g", step=2)
+    o += box(1000, 384, 700, 190, "memory", "a small language model, 0.8B", size=44, step=2)
+    o += box(0, 404, 400, 150, "querying LLM", "a large model", size=38, step=3)
+    o += arrow(414, 446, 986, 446, step=3) + T(700, 428, TESTQ, 28, "", anchor="middle", step=3)
+    o += arrow(986, 512, 414, 512, step=3) + T(700, 552, "Rudeš", 34, "b", anchor="middle", step=3)
+    o += T(0, 676, "The knowledge lives in the weights.", 46, "b", step=4)
+    o += T(0, 736, "No document is read at question time.", 46, "b", step=4)
     return svg(o, 750, "Documents become generated questions and answers, a small language model is fine-tuned on them, and a large model queries it")
 
 
@@ -103,14 +103,15 @@ S("fact", "A fact changes", _fact(), steps=3, cite=CP,
 ''')
 
 # ---------------------------------------------------------------- shared: the two 100-square blocks
-BW, BH = 794, 122
+BW, BH = 794, 194
+BC, BR, BCELL, BGAP = 20, 5, 34, 6
 
 
 def _blocks(y, edited, unedited, captions, n_until=None):
     """Two 100-square blocks (edited cases, unedited cases) that are repainted at every click."""
     o = T(0, y - 30, "edited cases", 30, "g") + T(906, y - 30, "unedited cases", 30, "g")
-    a, _, _ = squares(0, y, 25, 4, 26, 6, pct_marks(edited), cls="be")
-    b, _, _ = squares(906, y, 25, 4, 26, 6, pct_marks(unedited), cls="bu")
+    a, _, _ = squares(0, y, BC, BR, BCELL, BGAP, pct_marks(edited), cls="be")
+    b, _, _ = squares(906, y, BC, BR, BCELL, BGAP, pct_marks(unedited), cls="bu")
     o += a + b
     n = len(edited)
     for k in range(n):
@@ -140,21 +141,21 @@ def _blocks_css(slide, n):
 
 # ---------------------------------------------------------------- 5 fix 1: merging
 def _merge():
-    o = box(0, 0, 420, 124, "outdated memory", "memorized all 5,186 facts", size=34)
-    o += T(450, 78, "+", 46, "g", anchor="middle")
-    o += box(480, 0, 420, 124, "change model", "trained on the 1,358 changes", size=34)
-    o += arrow(914, 62, 1002, 62)
-    o += box(1014, 0, 470, 124, "merged memory", "(1 − α) · outdated + α · change", size=34)
+    o = box(0, 0, 430, 140, "outdated memory", "memorized all 5,186 facts", size=38)
+    o += T(459, 86, "+", 48, "g", anchor="middle")
+    o += box(488, 0, 450, 140, "change model", "trained on the 1,358 changes", size=38)
+    o += arrow(952, 70, 1024, 70)
+    o += box(1036, 0, 480, 140, "merged memory", "(1 − α) · outdated + α · change", size=38)
     for k, a in enumerate(("α = 0", "α = 0.5", "α = 0.7", "α = 0.8")):
-        o += T(1700, 78, a, 46, "b" if k else "b m", anchor="end", step=k, until=(k + 1 if k < 3 else None))
+        o += T(1700, 88, a, 50, "b" if k else "b m", anchor="end", step=k, until=(k + 1 if k < 3 else None))
     ed, un = [2.4, 5.3, 72.5, 73.3, 73.3], [98.1, 95.7, 37.0, 18.6, 18.6]
     caps = [("Before merging: the old values, everywhere.", "g"),
             ("Equal weights: still the old value on 87% of changed sub-questions.", "b"),
             ("More weight on the changes: new values come in, unchanged facts fall out.", "b"),
             (None, ""), (None, "")]
-    o += _blocks(300, ed, un, caps)
-    o += T(0, 300 + BH + 136, "Task arithmetic, TIES and DARE at their default settings: at most 8.9% of edited cases, over three seeds.", 28, "g", step=4)
-    return svg(o, 640, "Merging the outdated memory with a model trained on the changes, at increasing weight on the changes")
+    o += _blocks(290, ed, un, caps)
+    o += T(0, 290 + BH + 136, "Task arithmetic, TIES and DARE at their default settings: at most 8.9% of edited cases, over three seeds.", 28, "g", step=4)
+    return svg(o, 690, "Merging the outdated memory with a model trained on the changes, at increasing weight on the changes")
 
 
 S("merge", "Fix 1: merge in the changes", _merge(), steps=4, cite=CP,
@@ -173,16 +174,16 @@ def _read():
     o += box(896, 10, 300, 130, "memory", "reads the notes", size=34)
     o += arrow(1208, 75, 1292, 75)
     o += T(1306, 87, "answer", 34, "g")
-    y = 330
+    y = 300
     o += f'<g data-step="1">' + T(0, y - 30, "a model that never memorized, reading", 30, "g")
-    a, _, _ = squares(0, y, 25, 4, 26, 6, [("on", 0, 93)], cls="br")
+    a, _, _ = squares(0, y, BC, BR, BCELL, BGAP, [("on", 0, 93)], cls="br")
     o += a + N(BW, y - 26, 93.4, 84, "b a", anchor="end", at=1) + '</g>'
     o += f'<g data-step="2">' + T(906, y - 30, "the outdated memory, reading", 30, "g")
-    b, _, _ = squares(906, y, 25, 4, 26, 6, [("on", 0, 58)], cls="br")
+    b, _, _ = squares(906, y, BC, BR, BCELL, BGAP, [("on", 0, 58)], cls="br")
     o += b + N(906 + BW, y - 26, 58.0, 84, "b a", anchor="end", at=2) + '</g>'
     o += T(0, y + BH + 76, "On 1 in 5 changed sub-questions it still answers with the value it memorized.", 36, "b", step=3)
     o += T(0, y + BH + 136, "A note says Rolls-Royce for the C-130J Super Hercules. The memory answers Lockheed Martin.", 28, "g", step=3)
-    return svg(o, 640, "The outdated memory reads retrieved notes that state the new fact")
+    return svg(o, 690, "The outdated memory reads retrieved notes that state the new fact")
 
 
 S("read", "Fix 2: let it read the new fact", _read(), steps=3, cite=CP,
@@ -199,12 +200,12 @@ def _replay():
     o += T(0, 92, "Continue training: one question about a changed fact, two replayed questions about unchanged facts.", 28, "g")
     ed, un = [2.4, 97.4, 97.4, 97.4], [98.1, 97.4, 97.4, 97.4]
     caps = [("Before: the outdated memory.", "g"), ("Both at once.", "b"), (None, ""), (None, "")]
-    o += _blocks(260, ed, un, caps)
-    o += N(1700, 260 + BH + 80, 28.5, 64, "b", anchor="end", at=2, step=2)
-    o += T(1700, 260 + BH + 122, "of the compute of retraining from scratch", 28, "g", anchor="end", step=2)
-    o += T(0, 610, "The catch: here every sentence states one fact,", 36, "b", step=3)
-    o += T(0, 660, "so every training question asks for the value the test asks for.", 36, "b", step=3)
-    return svg(o, 680, "Training on the changes together with replayed unchanged facts restores both edited and unedited cases")
+    o += _blocks(250, ed, un, caps)
+    o += N(906, 250 + BH + 86, 28.5, 64, "b", at=2, step=2)
+    o += T(1116, 250 + BH + 84, "of the compute of retraining from scratch", 30, "g", step=2)
+    o += T(0, 644, "The catch: here every sentence states one fact,", 36, "b", step=3)
+    o += T(0, 694, "so every training question asks for the value the test asks for.", 36, "b", step=3)
+    return svg(o, 710, "Training on the changes together with replayed unchanged facts restores both edited and unedited cases")
 
 
 S("replay", "Fix 3: train again, with replay", _replay(), steps=3, cite=CP,
