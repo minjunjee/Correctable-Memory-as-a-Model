@@ -17,7 +17,8 @@ S("b_merge", "Backup: why merging fails", '''
 <li><b>Neither does training it for as long.</b><span class="ev">24 epochs on the changes (norm 87.1): 59.8 to 64.5% new values, with 37.3 to 70.1% on unedited sub-questions across three merge methods.</span></li>
 <li><b>The two updates are nearly orthogonal, and still interfere.</b><span class="ev">Cosine similarity 0.05 to 0.16 inside the 24 layers; 0.81 only in the shared embedding matrix.</span></li>
 </ol>''', cite=CP, fn="Sec. 3.1 and Table 2 of the paper. Sub-question accuracy on MQuAKE-Remastered, one seed.", css='''
-.sl-b_merge ol.nl li{margin-bottom:34px;font-size:36px}
+.sl-b_merge ol.nl li{margin-bottom:36px;font-size:46px}
+.sl-b_merge ol.nl li .ev{font-size:31px;margin-top:10px;max-width:1560px}
 ''')
 
 # ---------------------------------------------------------------- standard Transformer
@@ -99,7 +100,8 @@ S("b_checks", "Backup: checks", '''
 <li><b>Seeds.</b><span class="ev">Over three update seeds: replay 96.7 to 97.4% on questions whose answer changed; the four default merges at most 8.9%.</span></li>
 <li><b>TIES at MeMo's density.</b><span class="ev">Keeping 30% of the entries, as MeMo's best merge does: 3.0% on questions whose answer changed, 97.2% on the others.</span></li>
 </ol>''', cite=CP, fn="Sec. 4.3, Table 1, Appendix A and Appendix C of the paper.", css='''
-.sl-b_checks ol.nl li{margin-bottom:34px;font-size:36px}
+.sl-b_checks ol.nl li{margin-bottom:30px;font-size:44px}
+.sl-b_checks ol.nl li .ev{font-size:30px;margin-top:8px;max-width:1580px}
 ''')
 
 # ---------------------------------------------------------------- how often the tested fact is asked
