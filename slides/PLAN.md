@@ -73,3 +73,11 @@
   - 지운 것: 제목과 마지막 슬라이드의 사실 칩 줄, k 슬라이드의 회색 곡선 넷 가운데 셋, 여러 사실 슬라이드의 질문 목록, replay 슬라이드의 질문 칩 줄, 확대 그림의 "better" 화살표.
   - 말하는데 화면에 없던 숫자를 넣었다(merging의 37%와 19%, 가장 큰 모델의 65%, 주 결과의 −8).
   - 겹침 0건, 애니메이션 불일치 0건. 본 발표 18장, 추정 19분 28초.
+- 12월 05일 06:04 KST: 여섯째 판. 모든 클릭 화면을 4분의 1 크기로 줄여 놓고(뒷줄에서 보이는 크기) 아직 작은 곳을 골라 키웠다.
+  - 질문 슬라이드 두 장: 청중에게 묻는 질문을 96px과 74px로, 클릭 뒤의 연구 질문을 98px로.
+  - "What we did"를 두 장으로 나눴다. 6번은 네 단계를 한 줄씩 88px로 세로로 쌓고, 마지막에 두 점수 "New value? / The rest right?"를 파란 84px로 둔다. 7번 "Two testbeds"는 testbed 두 줄을 72px 제목과 칩으로 보여 준다. 본 발표 19장.
+  - testbed 1 도입: 그림이 나오기 전까지 화면 전체 너비를 써서 예시 칩 68px, "5,186 facts memorized. / 1,358 of them change."를 100px로.
+  - 클릭마다 말하는 문장을 빈 자리에 크게 넣었다. 사실이 바뀌는 슬라이드의 첫 화면에 문장 전체(80px)와 "One sentence, five facts.", 사실이 여럿인 슬라이드에 "One sentence, five facts." "Its training questions ask about four."(120px)와 시험 질문(116px), replay 슬라이드 첫 화면에 새 질문과 옛 질문이 번갈아 놓인 상자 여섯 개, k 슬라이드 첫 화면에 "Six training questions per sentence. How many ask about the tested fact?".
+  - 마무리 슬라이드: 두 답을 70px 두 줄로, 마지막 문장을 146px로. 한계 슬라이드 70px.
+  - 고친 결함: "train" 글자가 양옆 상자에 물리던 것, Fix 2의 예시 질문이 34px로 작던 것, Lockheed Martin 칩이 그림의 눈금 숫자에 닿던 것.
+  - 겹침 0건, 숫자 검사 통과. 본 발표 추정 19분 38초.

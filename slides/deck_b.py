@@ -1,4 +1,4 @@
-"""Slides 12 to 18: several facts per sentence, the memorizing-only experiment, the reader and the memory, and what follows.
+"""Slides 13 to 19: several facts per sentence, the memorizing-only experiment, the reader and the memory, and what follows.
 Three analysis slides (initial memory and updates, the ceiling of any chooser, what the question generator knows)
 are registered at the end as backups.
 
@@ -12,7 +12,7 @@ from deck_a import CP, FACTS, NEWF, TESTQ, XL1, YL1, plane1
 XL2, YL2 = XL1, YL1   # the same two axes as in the first testbed
 
 
-# ---------------------------------------------------------------- 12 several facts per sentence
+# ---------------------------------------------------------------- 13 several facts per sentence
 def _multi():
     s, pos = sentence(0, 20, FACTS, h=92, size=34, gap=12, pad=22)
     o = s
@@ -21,14 +21,22 @@ def _multi():
         o += qchip(x + w / 2 - 36, 124, s=72, step=1)
     x5, w5 = pos[4]
     o += T(x5 + w5 / 2, 206, "no question", 96, "a b", anchor="middle", step=2)
-    o += T(0, 742, "The test asks: " + TESTQ, 52, "b", step=2)
-    o += big(0, 370, ["Untargeted"], 84, step=3) + T(0, 434, "written from the sentence alone", 44, "g", step=3)
-    o += T(0, 512, "four questions, none about the club", 44, "b", step=3)
-    o += big(900, 370, ["Targeted"], 84, "b a", step=4) + T(900, 434, "written from the test's answer", 44, "a", step=4)
+    o += big(0, 470, ["One sentence,", "five facts."], 120, step=0, until=1)
+    o += big(0, 470, ["Its training questions", "ask about four."], 120, step=1, until=2)
+    o += T(0, 318, "The test asks: " + TESTQ, 54, "b", step=3)
+    o += T(0, 420, "The test asks", 56, "g", step=2, until=3)
+    o += big(0, 560, ["Which team does", "Luka Dumančić play for?"], 116, step=2, until=3)
+    # the two kinds of training question, side by side
+    o += big(0, 492, ["Untargeted"], 116, step=3) + T(0, 556, "written from the sentence alone", 46, "g", step=3)
+    for j in range(4):
+        o += qchip(j * 88, 584, s=76, step=3)
+    o += T(0, 730, "none about the club", 60, "b", step=3)
+    o += big(900, 492, ["Targeted"], 116, "b a", step=4) + T(900, 556, "written from the test's answer", 46, "a", step=4)
     for j in range(5):
-        o += qchip(900 + j * 84, 460, s=72, cls="acc", step=4)
-    o += big(900, 612, ["Impossible in practice:", "the best case only."], 48, step=4)
-    return svg(o, 770, "The sentence about Luka Dumančić states five facts; the generated questions ask about four of them and the test asks about the fifth")
+        o += qchip(900 + j * 88, 584, s=76, cls="acc", step=4)
+    o += T(900, 730, "all about the club", 60, "a b", step=4)
+    o += T(900, 794, "impossible in practice: the best case only", 40, "g", step=4)
+    return svg(o, 810, "The sentence about Luka Dumančić states five facts; the generated questions ask about four of them and the test asks about the fifth")
 
 
 S("multi", "Several facts in one sentence", _multi(), steps=4, css='''
@@ -37,7 +45,7 @@ S("multi", "Several facts in one sentence", _multi(), steps=4, css='''
 .sl-multi.ge2 .fc.f4 text{fill:var(--acc-ink)}
 ''')
 
-# ---------------------------------------------------------------- 13 the memorizing-only experiment
+# ---------------------------------------------------------------- 14 the memorizing-only experiment
 CURVES = {"0.8B": [9.0, 44.3, 63.3, 74.6, 78.2], "7B": [20.0, 65.1, 74.9, 80.3, 82.8]}
 
 
@@ -71,7 +79,12 @@ def _k():
     o += f'<circle cx="{px(6):.1f}" cy="{py(59.5):.1f}" r="20" class="pt gray" data-step="2"/>'
     o += T(px(6) - 6, py(59.5) + 66, "same question ×6:", 40, "b", anchor="end", step=2) + T(px(6) - 6, py(59.5) + 116, "59.5%", 52, "b", anchor="end", step=2)
     # the number this slide is about
-    o += T(tx, 56, "Question 2", 36, "a b", step=1)
+    o += T(tx, 56, "Question 2", 36, "a b")
+    o += big(tx, 150, ["Six training questions", "per sentence."], 60, step=0, until=1)
+    for j in range(6):
+        o += qchip(tx + j * 92, 252, s=80, cls="acc" if j < 2 else "", step=0, until=1)
+    o += big(tx, 428, ["How many ask about", "the tested fact?"], 68, "a b", step=0, until=1)
+    o += T(tx, 572, "The test uses a new wording.", 44, "g", step=0, until=1)
     o += T(tx, 140, "no question about the fact", 50, "b", step=1)
     o += N(tx, 344, 9.0, 220, "b a", at=1, dec=0, step=1)
     o += T(tx + 390, 262, "one: 44%", 64, "b", step=1) + T(tx + 390, 344, "six: 78%", 64, "b", step=1)
@@ -84,7 +97,7 @@ S("k", "Questions per tested fact", _k(), steps=4, css='''
 .pt[data-step]{transition:opacity .3s ease}
 ''')
 
-# ---------------------------------------------------------------- 14 reader, store and memory
+# ---------------------------------------------------------------- 15 reader, store and memory
 def _sys():
     o = f'<rect x="0" y="0" width="640" height="236" rx="18" class="box"/>' + T(30, 60, "store", 46, "b")
     o += f'<rect x="24" y="80" width="592" height="62" rx="10" class="note old"/>' + T(44, 122, "… plays for Rudeš.", 32, "g")
@@ -96,7 +109,7 @@ def _sys():
     # one bar, the whole of the changed facts: new value, old value, neither
     bx, bw, by, bh = 1140, 560, 148, 60
     segs = [(47.1, "new value", "seg-new"), (31.1, "old value", "seg-old"), (21.8, "neither", "seg-rest")]
-    o += '<g data-step="1">' + T(bx, 22, "reader alone, on changed facts", 34, "g")
+    o += '<g data-step="1">' + T(bx, 22, "reader alone, on changed facts", 38, "g")
     acc = 0.0
     for v, name, cls in segs:
         sx, sw = bx + bw * acc / 100, bw * v / 100
@@ -123,7 +136,7 @@ S("sys", "Testbed 2: a reader, a store, a memory", _sys(), steps=3, cite="HoH: O
 .seg-rest{fill:none;stroke:var(--mute);stroke-width:2.5}
 ''')
 
-# ---------------------------------------------------------------- 15 main result
+# ---------------------------------------------------------------- 16 main result
 RD, TG, UN, DF = (47.1, 77.4), (72.7, 79.1), (44.7, 69.2), (76.6, 76.7)
 REMEDIES = [(52.7, 76.9), (55.0, 76.1), (57.7, 75.2), (55.4, 67.5)]
 
@@ -174,7 +187,7 @@ def _res():
 
 S("res", "Main result", _res(), steps=5)
 
-# ---------------------------------------------------------------- 16 when to use such a memory
+# ---------------------------------------------------------------- 17 when to use such a memory
 def _when():
     o = box(0, 10, 560, 140, "Dated documents?", size=52)
     o += arrow(574, 80, 690, 80, w=4) + T(632, 58, "yes", 44, "b", anchor="middle")
@@ -191,29 +204,30 @@ def _when():
 
 S("when", "When to use such a memory", _when(), steps=2)
 
-# ---------------------------------------------------------------- 17 limitations
+# ---------------------------------------------------------------- 18 limitations
 S("cav", "Limitations", '''
 <ol class="nl">
-<li><b>The test asks only about the fact that changed.</b><span class="ev">Real users may ask about anything in the sentence.</span></li>
-<li><b>Old and new sentences differ by a few words.</b><span class="ev">Date filtering relies on that.</span></li>
+<li><b>The test asks only about the changed fact.</b><span class="ev">Real users may ask about anything in the sentence.</span></li>
+<li><b>Old and new sentences differ only slightly.</b><span class="ev">Date filtering relies on that.</span></li>
 <li><b>One kind of memory.</b><span class="ev">A whole small model, trained again.</span></li>
 </ol>''', css='''
-.sl-cav ol.nl li{margin-bottom:60px;font-size:60px}
-.sl-cav ol.nl li .ev{font-size:44px;margin-top:14px}
+.sl-cav ol.nl li{margin-bottom:68px;font-size:70px}
+.sl-cav ol.nl li .ev{font-size:46px;margin-top:16px}
 ''')
 
-# ---------------------------------------------------------------- 18 back to question 1
+# ---------------------------------------------------------------- 19 back to question 1
 S("back", "Back to question 1", '''
 <div class="q wide"><p class="qn">Question 1, again</p>
 <p class="qt">How do you change one fact a language model has memorized, and nothing else?</p>
-<p class="q2 rise" data-step="1">One fact per sentence: <b>retrain, with replay.</b></p>
-<p class="q2 rise" data-step="2">Several facts: <b>only what was asked can be fixed, or found.</b></p>
+<p class="q2 rise" data-step="1"><span class="lb">One fact per sentence</span>Retrain, with replay.</p>
+<p class="q2 rise" data-step="2"><span class="lb">Several facts per sentence</span>Only what was asked can be fixed, or found.</p>
 <p class="q3 rise" data-step="3">A memory model knows<br>only what it was asked.</p></div>''', steps=3, h1=False, css='''
-.q.wide{width:1700px;top:110px}
+.q.wide{width:1700px;top:90px}
+.sl-back .qn{margin-bottom:22px}
 .sl-back .qt{font-size:38px;color:var(--mute);font-weight:500}
-.sl-back .q2{margin-top:44px;font-size:60px;line-height:1.18}
-.sl-back .q2 b{color:var(--ink);font-weight:600}
-.sl-back .q3{margin:64px 0 0;font-size:118px;line-height:1.06;font-weight:600;letter-spacing:-.02em;color:var(--acc-ink)}
+.sl-back .q2{margin-top:34px;font-size:70px;line-height:1.14;font-weight:600;color:var(--ink);text-wrap:initial;white-space:nowrap}
+.sl-back .q2 .lb{display:block;font-size:42px;font-weight:400;color:var(--ink2);margin-bottom:2px}
+.sl-back .q3{margin:54px 0 0;font-size:146px;line-height:1.04;font-weight:600;letter-spacing:-.025em;color:var(--acc-ink)}
 ''')
 
 # ---------------------------------------------------------------- backup: initial memory and updates

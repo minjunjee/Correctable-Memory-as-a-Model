@@ -12,51 +12,54 @@
 | N | 대본 보기 (아래에 그 슬라이드의 대본과 예정 시각이 뜬다) |
 | F | 전체 화면 |
 
-주소 끝의 `#s12-3`은 12번 슬라이드의 3번째 단계라는 뜻이다. 그대로 열면 그 화면에서 시작한다.
+주소 끝의 `#s13-3`은 13번 슬라이드의 3번째 단계라는 뜻이다. 그대로 열면 그 화면에서 시작한다.
 
 ## 구성
 
-청중은 학부 2학년으로 잡았다. 본 발표 18장(대본 추정 약 19분 30초, 청중에게 묻는 멈춤 두 번 30초와 클릭 대기 2분 15초 포함)과 질의응답용 예비 9장이다.
+청중은 학부 2학년으로 잡았다. 본 발표 19장(대본 추정 약 19분 30초, 청중에게 묻는 멈춤 두 번 30초와 클릭 대기 2분 30초 포함)과 질의응답용 예비 9장이다.
 
 1. Title
 2. Question 1 (지난주에 바꾼 비밀번호)
 3. Looking up and memorizing (문서의 지식을 쓰는 두 방법)
 4. Memory as a model (학습 질문으로 외우게 하는 방법)
 5. A fact changes (발표 내내 쓰는 예시: Luka Dumančić의 소속 팀)
-6. What we did (실험 전체를 한 장으로, 두 번의 실험이 무엇이 다른지)
-7. Testbed 1: one fact per sentence (두 축 그림이 처음 나온다)
-8. Fix 1: merge in the changes
-9. Fix 2: let it read the new fact
-10. Fix 3: train again, with replay
-11. Question 2 (연습 문제가 다루지 않은 내용)
-12. Several facts in one sentence
-13. Questions per tested fact
-14. Testbed 2: a reader, a store, a memory
-15. Main result
-16. When to use such a memory
-17. Limitations
-18. Back to question 1
-19. 예비: initial memory and updates (처음 만든 memory와 매달의 갱신을 엇갈린 실험)
-20. 예비: combining the two answers
-21. 예비: what the question generator knows
-22. 예비: why merging fails
-23. 예비: a standard Transformer
-24. 예비: systems on HoH-QA
-25. 예비: is it word overlap?
-26. 예비: checks
-27. References
+6. What we did (실험의 네 단계: 만들기, 바꾸기, 고치기, 다시 묻기)
+7. Two testbeds (두 실험 환경이 무엇이 다른지)
+8. Testbed 1: one fact per sentence (두 축 그림이 처음 나온다)
+9. Fix 1: merge in the changes
+10. Fix 2: let it read the new fact
+11. Fix 3: train again, with replay
+12. Question 2 (연습 문제가 다루지 않은 내용)
+13. Several facts in one sentence
+14. Questions per tested fact
+15. Testbed 2: a reader, a store, a memory
+16. Main result
+17. When to use such a memory
+18. Limitations
+19. Back to question 1
+20. 예비: initial memory and updates (처음 만든 memory와 매달의 갱신을 엇갈린 실험)
+21. 예비: combining the two answers
+22. 예비: what the question generator knows
+23. 예비: why merging fails
+24. 예비: a standard Transformer
+25. 예비: systems on HoH-QA
+26. 예비: is it word overlap?
+27. 예비: checks
+28. References
 
-슬라이드마다 청중이 가져가야 할 숫자나 문장 하나를 본문에서 가장 크게 두었다(제목은 그대로). 결과 그림은 가로가 "바뀐 것을 묻는 질문의 정답률", 세로가 "바뀌지 않은 것을 묻는 질문의 정답률"이고 오른쪽 위가 목표다. 검은 점은 고치기 전, 파란 점은 고친 뒤, 빈 파란 고리는 untargeted question으로 학습한 것, 마름모는 memory가 없거나 외운 것이 없는 기준, 회색 점은 그 밖의 방법이다.
+화면을 짠 원칙은 하나다. 클릭할 때마다 그 순간 말하는 것이 본문에서 가장 크게 보인다(제목은 키우지 않는다). 크기는 뒷줄 기준으로 잡았다. 핵심 숫자는 150px에서 220px, 핵심 문장은 60px에서 146px이다. 화면을 4분의 1로 줄여서 읽히는지로 확인했다.
+
+결과 그림은 가로가 "바뀐 것을 묻는 질문의 정답률", 세로가 "바뀌지 않은 것을 묻는 질문의 정답률"이고 오른쪽 위가 목표다. 검은 점은 고치기 전, 파란 점은 고친 뒤, 빈 파란 고리는 untargeted question으로 학습한 것, 마름모는 memory가 없거나 외운 것이 없는 기준, 회색 점은 그 밖의 방법이다.
 
 ## 시간이 모자랄 때
 
-- 15분: 9번(Fix 2)과 17번(Limitations)을 건너뛰고, 8번의 셋째 클릭(다른 merging 방법)과 13번의 셋째 클릭(더 큰 모델)과 15번의 넷째 클릭(네 가지 추가 시도)은 화면만 넘기고 설명하지 않는다. 7번의 둘째 클릭(여러 사실을 잇는 시험 질문)은 한 문장으로 줄인다.
-- 10분: 위에 더해 4번(Memory as a model)의 설명을 두 문장으로 줄이고 16번(When to use)을 건너뛴다. 위, 아래 화살표로 슬라이드 단위로 넘기면 된다.
-- 시간이 남으면 19번(initial memory and updates)을 15번 뒤에 보여 준다. 예상과 반대였던 결과이고 1분 20초쯤 걸린다.
+- 15분: 10번(Fix 2)과 18번(Limitations)을 건너뛰고, 9번의 셋째 클릭(다른 merging 방법)과 14번의 셋째 클릭(더 큰 모델)과 16번의 넷째 클릭(네 가지 추가 시도)은 화면만 넘기고 설명하지 않는다. 8번의 둘째 클릭(여러 사실을 잇는 시험 질문)은 한 문장으로 줄인다.
+- 10분: 위에 더해 4번(Memory as a model)의 설명을 두 문장으로 줄이고 17번(When to use)을 건너뛴다. 위, 아래 화살표로 슬라이드 단위로 넘기면 된다.
+- 시간이 남으면 20번(initial memory and updates)을 16번 뒤에 보여 준다. 예상과 반대였던 결과이고 1분 20초쯤 걸린다.
 
 ## 숫자의 출처
 
-모든 숫자는 `../paper/main.tex`의 표와 본문에서 왔다. 슬라이드 아래 각주에 표 번호를 적었다. `check_numbers.py`가 슬라이드의 숫자 가운데 논문 원고에 글자 그대로 없는 것을 찾아 준다(반올림했거나 계산한 값은 그 파일의 `KNOWN`에 이유를 적었다). 12번 슬라이드의 질문들은 `runs/exp17u/qa.jsonl`, `runs/exp17/qa.jsonl`에 있는 실제 생성 결과다.
+모든 숫자는 `../paper/main.tex`의 표와 본문에서 왔다. 본 발표 슬라이드에는 각주를 두지 않았고(뒷줄에서 읽히지 않는다), 예비 슬라이드의 각주에만 표 번호를 적었다. `check_numbers.py`가 슬라이드의 숫자 가운데 논문 원고에 글자 그대로 없는 것을 찾아 준다(반올림했거나 계산한 값은 그 파일의 `KNOWN`에 이유를 적었다). 13번 슬라이드의 질문들은 `runs/exp17u/qa.jsonl`, `runs/exp17/qa.jsonl`에 있는 실제 생성 결과다.
 
 ## 다시 만들기
 

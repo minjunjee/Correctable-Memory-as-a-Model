@@ -1,4 +1,4 @@
-"""Slides 1 to 11: the question, looking up and memorizing, one changing fact, what we did,
+"""Slides 1 to 12: the question, looking up and memorizing, one changing fact, what we did,
 and three ways to fix a memory on single-fact sentences.
 
 Rule of this version: at every click, the thing being said is the largest thing in the slide body, and it is sized for
@@ -42,50 +42,51 @@ def _q1fig():
 
 S("q1", "Question 1", '''
 <div class="q"><p class="qn">Question 1</p>
-<p class="qt">You changed your password last week.<br>Which one do your fingers type today?</p>
+<p class="qt">You changed your password last&nbsp;week.<br>Which one do your fingers type&nbsp;today?</p>
 <p class="q2 rise" data-step="1">How do you change <b>one fact</b> a language model has memorized, <b>and nothing else</b>?</p></div>''' + _q1fig(), steps=1, h1=False, css='''
-.sl-q1 .q{width:1130px}
+.sl-q1 .q{top:190px;width:1120px}
+.sl-q1 .qn{font-size:36px}
 .sl-q1 .q1a{opacity:1}
 .sl-q1 .q1b{opacity:0;transition:opacity .5s ease}
 .sl-q1.ge1 .q1b{opacity:1}
-.sl-q1 .qt{font-size:60px;text-wrap:initial;transition:font-size .5s ease,color .5s ease}
+.sl-q1 .qt{font-size:96px;line-height:1.1;transition:font-size .5s ease,color .5s ease}
 .sl-q1.ge1 .qt{font-size:40px;color:var(--mute)}
-.sl-q1 .q2{font-size:78px;line-height:1.14;font-weight:600;color:var(--ink);margin-top:56px}
+.sl-q1 .q2{font-size:98px;line-height:1.1;font-weight:600;letter-spacing:-.02em;color:var(--ink);margin-top:52px}
 .sl-q1 .q2 b{color:var(--acc-ink);white-space:nowrap}
 ''')
 
 # ---------------------------------------------------------------- 3 looking up and memorizing
-def _card(x, y, hit=False):
+def _card(x, y, hit=False, w=390):
     """The documents, reduced to the one sentence that matters."""
-    o = f'<rect x="{x}" y="{y}" width="430" height="150" rx="16" class="box"/>'
+    o = f'<rect x="{x}" y="{y}" width="{w}" height="150" rx="16" class="box"/>'
     if hit:
-        o += f'<rect x="{x + 12}" y="{y + 44}" width="406" height="62" rx="10" class="note hit"/>'
-    o += T(x + 30, y + 88, "… plays for Rudeš.", 36, "a md" if hit else "g")
+        o += f'<rect x="{x + 12}" y="{y + 44}" width="{w - 24}" height="62" rx="10" class="note hit"/>'
+    o += T(x + 28, y + 88, "… plays for Rudeš.", 36, "a md" if hit else "g")
     return o
 
 
 def _ways():
-    o = T(0, 50, TESTQ, 46, "b")
+    o = T(0, 56, TESTQ, 60, "b")
     # look it up
-    o += '<g class="row">' + big(0, 204, ["Look it up"], 96, step=1) + T(0, 266, "read the documents every time", 40, "g", step=1)
-    o += f'<g data-step="1">' + _card(640, 120, hit=True) + '</g>'
-    o += arrow(1082, 195, 1136, 195, w=4, step=1)
-    o += box(1148, 135, 250, 120, "model", size=52, step=1)
-    o += arrow(1410, 195, 1464, 195, w=4, step=1)
-    c, cw = fact(1476, 140, "Rudeš", size=48, h=110, pad=24, step=1)
+    o += '<g class="row">' + big(0, 236, ["Look it up"], 100, step=1) + T(0, 300, "read the documents every time", 42, "g", step=1)
+    o += f'<g data-step="1">' + _card(640, 150, hit=True) + '</g>'
+    o += arrow(1044, 225, 1172, 225, w=4, step=1)
+    o += box(1186, 160, 250, 130, "model", size=58, step=1)
+    o += arrow(1448, 225, 1494, 225, w=4, step=1)
+    c, cw = fact(1508, 165, "Rudeš", size=54, h=120, pad=22, step=1)
     o += c + '</g>'
     # memorize it
-    o += '<g class="row">' + big(0, 504, ["Memorize it"], 96, step=2) + T(0, 566, "training changes its weights", 40, "g", step=2)
-    o += f'<g data-step="2" data-until="3">' + _card(640, 420) + '</g>'
-    o += f'<rect x="640" y="420" width="430" height="150" rx="16" class="cov"/>' + T(855, 512, "put away", 48, "covt", anchor="middle")
-    o += arrow(1082, 495, 1136, 495, cls="s-acc", w=5, mk="ah-acc", step=2, until=3) + T(1109, 462, "train", 40, "a b", anchor="middle", step=2, until=3)
-    o += box(1148, 435, 250, 120, "model", size=52, step=2)
-    o += arrow(1410, 495, 1464, 495, w=4, step=3)
-    c, cw = fact(1476, 440, "Rudeš", size=48, h=110, pad=24, step=3)
+    o += '<g class="row">' + big(0, 516, ["Memorize it"], 100, step=2) + T(0, 580, "training changes its weights", 42, "g", step=2)
+    o += f'<g data-step="2" data-until="3">' + _card(640, 430) + '</g>'
+    o += f'<rect x="640" y="430" width="390" height="150" rx="16" class="cov"/>' + T(835, 522, "put away", 48, "covt", anchor="middle")
+    o += arrow(1044, 505, 1172, 505, cls="s-acc", w=5, mk="ah-acc", step=2, until=3) + T(1104, 478, "train", 40, "a b", anchor="middle", step=2, until=3)
+    o += box(1186, 440, 250, 130, "model", size=58, step=2)
+    o += arrow(1448, 505, 1494, 505, w=4, step=3)
+    c, cw = fact(1508, 445, "Rudeš", size=54, h=120, pad=22, step=3)
     o += c + '</g>'
-    o += big(0, 694, ['That model is a <tspan class="a">memory</tspan>.'], 92, step=4)
-    o += T(0, 772, "What it knows is in its weights.", 52, "b", step=4)
-    return svg(o, 790, "Two ways to answer a question from documents: search and read them every time, or train a model on them once and answer from memory")
+    o += big(0, 730, ['That model is a <tspan class="a">memory</tspan>.'], 124, step=4)
+    o += T(0, 812, "What it knows is in its weights.", 56, "b", step=4)
+    return svg(o, 830, "Two ways to answer a question from documents: search and read them every time, or train a model on them once and answer from memory")
 
 
 S("ways", "Looking up and memorizing", _ways(), steps=4, css='''
@@ -103,20 +104,20 @@ MAMQ = [("On what date was Luka Dumančić born?", "27 October 1998"), ("What na
 
 def _mam():
     o = T(0, 34, "MeMo, 2026", 36, "g")
-    o += f'<rect x="0" y="52" width="640" height="170" rx="16" class="box"/>'
+    o += f'<rect x="0" y="52" width="790" height="204" rx="16" class="box"/>'
     for i, ln in enumerate(("Luka Dumančić (born 27 October 1998)", "is a Croatian football player", "who plays for Rudeš.")):
-        o += T(26, 102 + i * 44, ln, 30, "g")
-    o += arrow(654, 137, 716, 137, w=4, step=1)
-    o += big(740, 86, ["training questions"], 68, step=1)
-    o += T(740, 152, MAMQ[1][0], 40, "", step=1) + T(740, 212, "Croatian", 52, "b", step=1)
-    o += poly([(1340, 238), (1340, 316)], w=4, step=2) + T(1364, 292, "fine-tune", 44, "g", step=2)
-    o += poly([(320, 236), (320, 282), (1160, 282), (1160, 316)], w=4, step=2) + T(740, 270, "and the sentences themselves", 40, "g", anchor="middle", step=2)
-    o += f'<g data-step="2"><rect x="980" y="330" width="720" height="210" rx="18" class="box"/>' + T(1340, 448, "memory", 116, "b", anchor="middle") + T(1340, 510, "a small language model", 38, "g", anchor="middle") + '</g>'
-    o += box(0, 366, 400, 140, "large LLM", size=56, step=3)
-    o += arrow(414, 406, 966, 406, w=4, step=3) + T(690, 386, MAMQ[1][0], 32, "", anchor="middle", step=3)
-    o += arrow(966, 476, 414, 476, w=4, step=3) + T(690, 538, "Croatian", 60, "b", anchor="middle", step=3)
-    o += big(0, 668, ["It studied the sentences", "and the training questions."], 72, step=4)
-    return svg(o, 780, "A sentence becomes generated questions and answers, a small language model is fine-tuned on them and on the sentences, and a large model queries it")
+        o += T(30, 112 + i * 54, ln, 40, "")
+    o += arrow(804, 154, 866, 154, w=4, step=1)
+    o += big(890, 96, ["training questions"], 72, step=1)
+    o += T(890, 168, MAMQ[1][0], 46, "", step=1) + T(890, 240, "Croatian", 60, "b", step=1)
+    o += poly([(1340, 266), (1340, 336)], w=4, step=2) + T(1364, 316, "fine-tune", 44, "g", step=2)
+    o += poly([(395, 270), (395, 304), (1160, 304), (1160, 336)], w=4, step=2) + T(777, 294, "and the sentences themselves", 38, "g", anchor="middle", step=2)
+    o += f'<g data-step="2"><rect x="980" y="350" width="720" height="214" rx="18" class="box"/>' + T(1340, 470, "memory", 124, "b", anchor="middle") + T(1340, 532, "a small language model", 40, "g", anchor="middle") + '</g>'
+    o += box(0, 386, 400, 140, "large LLM", size=58, step=3)
+    o += arrow(414, 424, 966, 424, w=4, step=3) + T(690, 404, MAMQ[1][0], 32, "", anchor="middle", step=3)
+    o += arrow(966, 494, 414, 494, w=4, step=3) + T(690, 560, "Croatian", 64, "b", anchor="middle", step=3)
+    o += big(0, 700, ["It studied the sentences", "and the training questions."], 84, step=4)
+    return svg(o, 830, "A sentence becomes generated questions and answers, a small language model is fine-tuned on them and on the sentences, and a large model queries it")
 
 
 S("mam", "Memory as a model", _mam(), steps=4)
@@ -124,17 +125,19 @@ S("mam", "Memory as a model", _mam(), steps=4)
 # ---------------------------------------------------------------- 5 a fact changes
 def _fact():
     o = T(0, 38, "Wikipedia, June 2024", 40, "g")
-    s, _ = sentence(0, 58, FACTS, h=88, size=32, gap=12, pad=22)
+    s, _ = sentence(0, 58, FACTS, h=92, size=36, gap=12, pad=20)
     o += s
-    o += T(0, 216, "July 2024: one fact changes", 40, "g", step=1)
-    a, aw = fact(0, 238, "plays for Rudeš", cls="old", size=56, h=116, pad=30, step=1)
-    b, bw = fact(aw + 96, 238, NEWF, cls="acc", size=56, h=116, pad=30, step=1)
-    o += a + arrow(aw + 14, 296, aw + 82, 296, w=4, step=1) + b
-    o += T(0, 470, TESTQ, 54, "b", step=2, until=3)
-    o += T(0, 626, "The memory still says", 52, "g", step=2, until=3)
-    w, _w = fact(590, 534, "Rudeš", cls="old wrong", size=110, h=156, pad=44, step=2, until=3)
+    o += big(0, 330, ["Luka Dumančić (born 27 October 1998)", "is a Croatian football player", "who plays for Rudeš."], 80, "", step=0, until=1)
+    o += T(0, 640, "One sentence, five facts.", 64, "b", step=0, until=1)
+    o += T(0, 222, "July 2024: one fact changes", 44, "g", step=1)
+    a, aw = fact(0, 244, "plays for Rudeš", cls="old", size=64, h=128, pad=28, step=1)
+    b, bw = fact(aw + 96, 244, NEWF, cls="acc", size=64, h=128, pad=28, step=1)
+    o += a + arrow(aw + 14, 308, aw + 82, 308, w=5, step=1) + b
+    o += T(0, 492, TESTQ, 56, "b", step=2, until=3)
+    o += T(0, 654, "The memory still says", 54, "g", step=2, until=3)
+    w, _w = fact(610, 560, "Rudeš", cls="old wrong", size=116, h=160, pad=44, step=2, until=3)
     o += w
-    o += big(0, 560, ["Goal: new value in,", "everything else kept."], 104, step=3)
+    o += big(0, 590, ["Goal: new value in,", "everything else kept."], 108, step=3)
     return svg(o, 760, "A Wikipedia sentence about Luka Dumančić changes its club between June and July 2024")
 
 
@@ -145,50 +148,62 @@ S("fact", "A fact changes", _fact(), steps=3, css='''
 
 # ---------------------------------------------------------------- 6 what we did
 def _did():
-    X = [0, 440, 880, 1320]
-    heads = ["Build a memory", "Change facts", "Fix the memory", "Ask it again"]
+    """Four stages, one per click, each a line the back row can read. The last one names the two scores that every later
+    figure plots."""
+    Y = [112, 300, 488, 676]
+    heads = ["Build a memory", "Change some facts", "Fix the memory", "Ask it again"]
     o = ""
-    for i, (x, h) in enumerate(zip(X, heads)):
-        o += T(x, 50, str(i + 1), 40, "m mono", step=(i or None)) + T(x + 44, 50, h, 44, "b", step=(i or None))
-    o += f'<rect x="0" y="84" width="380" height="124" rx="16" class="box"/>' + T(190, 166, "memory", 56, "b", anchor="middle")
-    a, aw = fact(440, 84, "plays for Rudeš", cls="old", size=26, h=56, pad=16, step=1)
-    b, bw = fact(440, 152, NEWF, cls="acc", size=26, h=56, pad=16, step=1)
-    o += a + b
-    o += f'<g data-step="2"><rect x="880" y="84" width="380" height="124" rx="16" class="box upd"/>' + T(1070, 166, "memory", 56, "b", anchor="middle") + '</g>'
-    o += T(1320, 138, "New value?", 52, "b", step=3) + T(1320, 204, "The rest right?", 52, "b", step=3)
-    # the two testbeds, drawn with the deck's own chips: a question box under every fact that has a training question
-    o += T(0, 296, "Testbed 1", 44, "b", step=4) + T(232, 296, "one fact per sentence · three ways to fix", 40, "g", step=4)
-    c, cw = fact(0, 316, "The author of The French Lieutenant's Woman is John Fowles", size=30, h=64, pad=20, step=4)
-    o += c + qchip(cw / 2 - 34, 388, s=68, step=4) + T(cw / 2 + 54, 434, "one training question", 40, "g", step=4)
-    o += T(0, 524, "Testbed 2", 44, "b", step=5) + T(232, 524, "real sentences, several facts", 40, "g", step=5)
-    c, pos = sentence(0, 544, FACTS, h=64, size=30, gap=10, pad=18, classes={4: "acc"}, step=5)
-    o += c
-    for i in range(4):
-        x, w = pos[i]
-        o += qchip(x + w / 2 - 34, 616, s=68, step=5)
-    x5, w5 = pos[4]
-    o += T(x5 + w5 / 2, 674, "no question", 68, "a b", anchor="middle", step=5)
-    o += big(0, 760, ["Testbed 2 varies one thing:", "is the tested fact asked about?"], 56, step=6)
-    return svg(o, 840, "The experiment in four stages: build a memory, change some facts, fix the memory, ask it again; done in two testbeds")
+    for i, (y, h) in enumerate(zip(Y, heads)):
+        o += T(0, y, str(i + 1), 88, "m", step=(i or None)) + T(104, y, h, 88, "b", step=(i or None))
+    px = 1000
+    o += f'<rect x="{px}" y="{Y[0] - 96}" width="440" height="136" rx="18" class="box"/>' + T(px + 220, Y[0] - 6, "memory", 68, "b", anchor="middle")
+    a, aw = fact(px, Y[1] - 88, "Rudeš", cls="old", size=50, h=120, pad=28, step=1)
+    b, bw = fact(px + aw + 84, Y[1] - 88, "NK Nafta Lendava", cls="acc", size=50, h=120, pad=28, step=1)
+    o += a + arrow(px + aw + 14, Y[1] - 28, px + aw + 70, Y[1] - 28, w=4, step=1) + b
+    o += f'<g data-step="2"><rect x="{px}" y="{Y[2] - 96}" width="440" height="136" rx="18" class="box upd"/>' + T(px + 220, Y[2] - 6, "memory", 68, "b", anchor="middle") + '</g>'
+    o += T(px, Y[3] - 46, "New value?", 84, "a b", step=3) + T(px, Y[3] + 52, "The rest right?", 84, "a b", step=3)
+    return svg(o, 760, "The experiment in four stages: build a memory, change some facts, fix the memory, ask it again for the new values and for the rest")
 
 
-S("did", "What we did", _did(), steps=6, css='''
+S("did", "What we did", _did(), steps=3, css='''
 .box.upd{stroke:var(--acc);fill:var(--acc-soft)}
 ''')
 
-# ---------------------------------------------------------------- 7 testbed 1 and the map
+# ---------------------------------------------------------------- 7 the two testbeds
+def _tbs():
+    """The two testbeds in the deck's own chips: a question box under every fact that has a training question."""
+    o = T(0, 66, "Testbed 1", 72, "b") + T(372, 66, "one fact per sentence", 72, "")
+    o += T(1700, 66, "three ways to fix", 44, "g", anchor="end")
+    c, cw = fact(0, 96, "The author of The French Lieutenant's Woman is John Fowles", size=38, h=88, pad=24)
+    o += c + qchip(cw / 2 - 40, 198, s=80) + T(cw / 2 + 60, 254, "every fact has a training question", 44, "g")
+    o += T(0, 398, "Testbed 2", 72, "b", step=1) + T(372, 398, "several facts per sentence", 72, "", step=1)
+    o += T(1700, 398, "real sentences", 44, "g", anchor="end", step=1)
+    c, pos = sentence(0, 428, FACTS, h=88, size=36, gap=12, pad=22, classes={4: "acc"}, step=1)
+    o += c
+    for i in range(4):
+        x, w = pos[i]
+        o += qchip(x + w / 2 - 40, 530, s=80, step=1)
+    x5, w5 = pos[4]
+    o += T(x5 + w5 / 2, 606, "no question", 92, "a b", anchor="middle", step=1)
+    o += big(0, 724, ["Testbed 2 varies one thing:", "is the tested fact asked about?"], 72, step=2)
+    return svg(o, 830, "Testbed 1 has one fact per sentence and a training question for each; in testbed 2 a sentence states several facts and the tested one may have no training question")
+
+
+S("tbs", "Two testbeds", _tbs(), steps=2)
+
+# ---------------------------------------------------------------- 8 testbed 1 and the map
 def _tb1():
-    o = T(0, 44, "The author of The French Lieutenant's Woman is", 36, "", step=0, until=3)
-    a, aw = fact(0, 70, "John Fowles", size=48, h=104, pad=28, step=0, until=1)
-    a2, _ = fact(0, 70, "John Fowles", size=48, h=104, pad=28, cls="old", step=1, until=3)
-    b, bw = fact(aw + 80, 70, "William Gibson", size=48, h=104, pad=28, cls="acc", step=1, until=3)
-    o += a + a2 + arrow(aw + 14, 122, aw + 66, 122, w=4, step=1, until=3) + b
-    o += T(0, 280, "5,186 facts memorized.", 64, "b", step=0, until=2) + T(0, 360, "1,358 of them change.", 64, "b", step=1, until=2)
-    o += T(0, 250, "5,186 facts memorized, 1,358 change.", 40, "g", step=2, until=3)
-    o += big(0, 370, ["The test chains facts:", "the citizenship of", "the author of this book?"], 64, step=2, until=3)
-    c1, w1 = fact(0, 620, "William Gibson", size=40, h=84, pad=24, cls="acc", step=2, until=3)
-    c2, w2 = fact(w1 + 86, 620, "United States", size=40, h=84, pad=24, step=2, until=3)
-    o += c1 + arrow(w1 + 14, 662, w1 + 72, 662, w=4, step=2, until=3) + c2
+    o = T(0, 56, "The author of The French Lieutenant's Woman is", 54, "", step=0, until=3)
+    a, aw = fact(0, 88, "John Fowles", size=68, h=136, pad=36, step=0, until=1)
+    a2, _ = fact(0, 88, "John Fowles", size=68, h=136, pad=36, cls="old", step=1, until=3)
+    b, bw = fact(aw + 100, 88, "William Gibson", size=68, h=136, pad=36, cls="acc", step=1, until=3)
+    o += a + a2 + arrow(aw + 16, 156, aw + 84, 156, w=5, step=1, until=3) + b
+    o += T(0, 400, "5,186 facts memorized.", 100, "b", step=0, until=2) + T(0, 524, "1,358 of them change.", 100, "b", step=1, until=2)
+    o += T(0, 306, "5,186 facts memorized, 1,358 change.", 44, "g", step=2, until=3)
+    o += big(0, 424, ["The test chains facts:", "the citizenship of the author?"], 92, step=2, until=3)
+    c1, w1 = fact(0, 600, "William Gibson", size=56, h=116, pad=30, cls="acc", step=2, until=3)
+    c2, w2 = fact(w1 + 100, 600, "United States", size=56, h=116, pad=30, step=2, until=3)
+    o += c1 + arrow(w1 + 16, 658, w1 + 84, 658, w=5, step=2, until=3) + c2
     # click 3: the left gives way to how the picture is read
     o += big(0, 300, ["right = new values in", "up = the rest kept"], 76, step=3)
     p = plane1()
@@ -200,7 +215,7 @@ def _tb1():
 
 S("tb1", "Testbed 1: one fact per sentence", _tb1(), steps=3, cite="MQuAKE-Remastered: Zhong et al., ICLR 2025")
 
-# ---------------------------------------------------------------- 8 fix 1: merging
+# ---------------------------------------------------------------- 9 fix 1: merging
 def _merge():
     o = box(0, 10, 360, 100, "old memory", size=44)
     o += box(0, 150, 360, 100, "second model", size=44)
@@ -237,21 +252,21 @@ S("merge", "Fix 1: merge in the changes", _merge(), steps=3, css='''
 .trail{stroke:var(--acc-mid)}
 ''')
 
-# ---------------------------------------------------------------- 9 fix 2: reading
+# ---------------------------------------------------------------- 10 fix 2: reading
 def _read():
-    o = T(0, 36, "Which company is C-130J Super Hercules produced by?", 34, "b")
-    o += T(0, 134, "the note says", 42, "g")
-    c, cw = fact(290, 64, "Rolls-Royce", cls="acc", size=60, h=116, pad=30)
+    o = big(0, 44, ["Which company is C-130J Super Hercules", "produced by?"], 44, lh=54)
+    o += T(0, 210, "the note says", 44, "g")
+    c, cw = fact(300, 140, "Rolls-Royce", cls="acc", size=60, h=116, pad=30)
     o += c
-    o += T(0, 280, "the memory answers", 42, "g", step=3)
-    w, _w = fact(420, 210, "Lockheed Martin", cls="old wrong", size=60, h=116, pad=28, step=3)
+    o += T(0, 350, "the memory answers", 44, "g", step=3)
+    w, _w = fact(440, 280, "Lockheed Martin", cls="old wrong", size=54, h=116, pad=24, step=3)
     o += w
     # the two numbers, as large as the column allows while they are the point; smaller once the example is
-    o += T(0, 290, "nothing memorized", 40, "g", step=1, until=3) + N(0, 446, 93.4, 148, "b m", at=1, step=1, until=3)
-    o += T(480, 290, "old facts memorized", 40, "g", step=2, until=3) + N(480, 446, 58.0, 148, "b", at=2, step=2, until=3)
-    o += big(0, 580, ["Same note, same model:", "35 points lost."], 76, step=2, until=3)
-    o += T(0, 430, "nothing memorized: 93.4%", 44, "g", step=3) + T(0, 490, "old facts memorized: 58.0%", 44, "b", step=3)
-    o += big(0, 620, ["It answers with", "what it memorized."], 84, step=3)
+    o += T(0, 346, "nothing memorized", 40, "g", step=1, until=3) + N(0, 500, 93.4, 148, "b m", at=1, step=1, until=3)
+    o += T(480, 346, "old facts memorized", 40, "g", step=2, until=3) + N(480, 500, 58.0, 148, "b", at=2, step=2, until=3)
+    o += big(0, 630, ["Same note, same model:", "35 points lost."], 80, step=2, until=3)
+    o += T(0, 478, "nothing memorized: 93.4%", 44, "g", step=3) + T(0, 536, "old facts memorized: 58.0%", 44, "b", step=3)
+    o += big(0, 668, ["It answers with", "what it memorized."], 92, step=3)
     p = plane1()
     o += p.axes()
     o += p.move((2.4, 98.1), (58.0, 98.8), step=2)
@@ -270,9 +285,13 @@ S("read", "Fix 2: let it read the new fact", _read(), steps=3, css='''
 .sl-read.ge3 .wrong{animation:wob .5s ease .5s}
 ''')
 
-# ---------------------------------------------------------------- 10 fix 3: replay
+# ---------------------------------------------------------------- 11 fix 3: replay
 def _replay():
-    o = big(0, 74, ["Replay: one old question", "for each new one"], 64)
+    o = big(0, 74, ["Replay: one old question", "for each new one"], 68)
+    for j in range(6):
+        o += qchip(j * 116, 250, s=100, cls="acc" if j % 2 == 0 else "", step=0, until=1)
+    o += T(50, 404, "new", 44, "a b", anchor="middle", step=0, until=1) + T(166, 404, "old", 44, "b", anchor="middle", step=0, until=1)
+    o += big(0, 540, ["No replay:", "the rest is forgotten."], 64, "g", step=0, until=1)
     o += T(0, 262, "what changed", 40, "g", step=1, until=3) + N(0, 416, 97.4, 148, "b", at=1, step=1, until=3)
     o += T(480, 262, "the rest", 40, "g", step=1, until=3) + N(480, 416, 97.4, 148, "b", at=1, step=1, until=3)
     o += big(0, 540, ["at 28.5% of the cost", "of retraining"], 60, step=2, until=3)
@@ -291,7 +310,7 @@ def _replay():
 
 S("replay", "Fix 3: train again, with replay", _replay(), steps=3)
 
-# ---------------------------------------------------------------- 11 question 2
+# ---------------------------------------------------------------- 12 question 2
 def _q2fig():
     o = ""
     for j in range(6):
@@ -304,10 +323,11 @@ S("q2", "Question 2", '''
 <div class="q"><p class="qn">Question 2</p>
 <p class="qt">You studied one textbook page<br>with six practice questions.<br>The exam asks about a detail<br>none of them covered.<br>Can you answer it?</p>
 <p class="q2 rise" data-step="1">How many practice questions does <b>one detail</b> need?</p></div>''' + _q2fig(), steps=1, h1=False, css='''
-.sl-q2 .q{top:170px;width:1130px}
-.sl-q2 .qt{font-size:60px;text-wrap:initial;transition:font-size .5s ease,color .5s ease}
+.sl-q2 .q{top:180px;width:1120px}
+.sl-q2 .qn{font-size:36px}
+.sl-q2 .qt{font-size:74px;line-height:1.14;text-wrap:initial;transition:font-size .5s ease,color .5s ease}
 .sl-q2.ge1 .qt{font-size:38px;color:var(--mute)}
-.sl-q2 .q2{margin-top:48px;font-size:78px;line-height:1.14;font-weight:600;color:var(--ink)}
+.sl-q2 .q2{margin-top:48px;font-size:98px;line-height:1.1;font-weight:600;letter-spacing:-.02em;color:var(--ink)}
 .sl-q2 .q2 b{color:var(--acc-ink);white-space:nowrap}
 .sl-q2 .exam{opacity:0;transition:opacity .5s ease}
 .sl-q2.active .exam{opacity:1;transition-delay:.9s}
