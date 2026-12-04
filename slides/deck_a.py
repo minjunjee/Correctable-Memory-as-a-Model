@@ -303,7 +303,7 @@ def _read():
     o += T(0, 456, "nothing memorized: 93.4%", 40, "g", step=3) + T(0, 506, "old facts memorized: 58.0%", 40, "b", step=3)
     o += big(0, 614, ["One time in five,", "it still answers", "what it memorized."], 80, step=3, lh=88)
     p = plane1()
-    o += p.axes()
+    o += p.axes(goal_r=16)   # the reference mark sits right next to the goal on this slide
     o += p.move((2.4, 98.1), (58.0, 98.8), step=2)
     o += p.point(2.4, 98.1, "old memory", cls="f-ink", dx=24, dy=80, size=40)
     ax, ay = p.px(93.4), p.py(97.4)

@@ -116,7 +116,7 @@ class Plane:
     def py(self, v):
         return self.yb - self.h * (v - self.yr[0]) / (self.yr[1] - self.yr[0])
 
-    def axes(self, step=None, goal=True, until=None):
+    def axes(self, step=None, goal=True, until=None, goal_r=26):
         x0, x1, yb, yt = self.x0, self.x0 + self.w, self.yb, self.yb - self.h
         o = f'<g class="plane"{st(step, until)}>'
         gx = (50,) if self.full else [v for v in self.xt if v != self.xr[0]]
@@ -136,7 +136,7 @@ class Plane:
         o += T(x1, yb + 97, self.xlab, 46, "", anchor="end")
         o += T(x0 - 56, yt - 34, self.ylab, 46, "")
         if goal and self.full:
-            o += f'<circle cx="{x1}" cy="{yt}" r="18" class="goal"/><circle cx="{x1}" cy="{yt}" r="6" class="f-g"/>'
+            o += f'<circle cx="{x1}" cy="{yt}" r="{goal_r}" class="goal"/><circle cx="{x1}" cy="{yt}" r="{round(goal_r / 3)}" class="f-g"/>'
             o += T(x1, yt - 44, "goal", 44, "b", anchor="middle")
         return o + '</g>'
 
