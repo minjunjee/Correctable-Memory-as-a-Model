@@ -73,6 +73,7 @@ $PY check_margin.py                           # 어느 화면에서든 내용이
 PLAYWRIGHT_BROWSERS_PATH=/data/minjun_dev/sites/pw $PY check_emphasis.py # 클릭마다 새로 나온 글이 본문에서 가장 큰지 (화면별로 가장 큰 글과 새로 나온 글의 크기를 적어 준다)
 PLAYWRIGHT_BROWSERS_PATH=/data/minjun_dev/sites/pw $PY check_motion.py   # 애니메이션이 제자리에서 끝나는지
 PLAYWRIGHT_BROWSERS_PATH=/data/minjun_dev/sites/pw $PY export_pdf.py     # slides.pdf
+PLAYWRIGHT_BROWSERS_PATH=/data/minjun_dev/sites/pw $PY export_pdf.py --steps   # slides_steps.pdf: 클릭 화면마다 한 쪽 (HTML을 열 수 없을 때 PDF로 발표하는 용도)
 $PY check_numbers.py
 ```
 
