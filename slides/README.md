@@ -16,27 +16,27 @@
 
 ## 구성
 
-청중은 학부 2학년으로 잡았다. 본 발표 19장(대본 추정 약 18분)과 질의응답용 예비 8장이다.
+청중은 학부 2학년으로 잡았다. 본 발표 18장(대본 추정 약 18분, 청중에게 묻는 멈춤 두 번과 클릭 대기 포함)과 질의응답용 예비 9장이다.
 
 1. Title
 2. Question 1 (지난주에 바꾼 비밀번호)
 3. Looking up and memorizing (문서의 지식을 쓰는 두 방법)
 4. Memory as a model (학습 질문으로 외우게 하는 방법)
 5. A fact changes (발표 내내 쓰는 예시: Luka Dumančić의 소속 팀)
-6. What we did (실험 전체를 한 장으로)
-7. Testbed 1: one fact per sentence (두 축 지도가 처음 나온다)
+6. What we did (실험 전체를 한 장으로, 두 번의 실험이 무엇이 다른지)
+7. Testbed 1: one fact per sentence (두 축 그림이 처음 나온다)
 8. Fix 1: merge in the changes
 9. Fix 2: let it read the new fact
 10. Fix 3: train again, with replay
 11. Question 2 (연습 문제가 다루지 않은 내용)
 12. Several facts in one sentence
-13. Questions per tested attribute
+13. Questions per tested fact
 14. Testbed 2: a reader, a store, a memory
 15. Main result
-16. Initial memory and updates
-17. When to use such a memory
-18. Limitations
-19. Back to question 1
+16. When to use such a memory
+17. Limitations
+18. Back to question 1
+19. 예비: initial memory and updates (처음 만든 memory와 매달의 갱신을 엇갈린 실험)
 20. 예비: combining the two answers
 21. 예비: what the question generator knows
 22. 예비: why merging fails
@@ -46,12 +46,13 @@
 26. 예비: checks
 27. References
 
-결과 그림은 두 가지다. 두 축 지도는 가로가 "바뀐 것에 새 값을 답한 비율", 세로가 "바뀌지 않은 것을 맞힌 비율"이고 오른쪽 위가 목표다. 수직선은 한 가지 비율만 비교할 때 쓴다.
+결과 그림은 두 가지다. 두 축 그림은 가로가 "바뀐 것을 묻는 질문의 정답률", 세로가 "바뀌지 않은 것을 묻는 질문의 정답률"이고 오른쪽 위가 목표다. 검은 점은 고치기 전, 파란 점은 고친 뒤, 마름모는 외운 것이 없는 기준, 회색 점은 그 밖의 방법이다. 수직선은 한 가지 비율만 비교할 때 쓴다.
 
 ## 시간이 모자랄 때
 
-- 15분: 16번(Initial memory and updates)과 18번(Limitations)을 건너뛰고, 7번의 둘째 클릭(여러 사실을 잇는 시험 질문) 설명을 한 문장으로 줄인다.
-- 10분: 위에 더해 8번은 둘째 클릭까지만, 13번은 첫째 클릭과 넷째 클릭만 설명하고, 17번을 건너뛴다. 위, 아래 화살표로 슬라이드 단위로 넘기면 된다.
+- 15분: 17번(Limitations)을 한 문장으로 줄이고, 8번의 셋째 클릭(다른 merging 방법)과 13번의 셋째 클릭(더 큰 모델)과 15번의 셋째 클릭(네 가지 보완)은 화면만 넘기고 설명하지 않는다. 7번의 둘째 클릭(여러 사실을 잇는 시험 질문)은 한 문장으로 줄인다.
+- 10분: 위에 더해 9번(Fix 2)과 16번(When to use)을 건너뛴다. 위, 아래 화살표로 슬라이드 단위로 넘기면 된다.
+- 시간이 남으면 19번(initial memory and updates)을 15번 뒤에 보여 준다. 예상과 반대였던 결과이고 1분 20초쯤 걸린다.
 
 ## 숫자의 출처
 

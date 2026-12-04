@@ -12,7 +12,7 @@ def _row(k, name, sec, cells, cls=""):
 # ---------------------------------------------------------------- why merging fails
 S("b_merge", "Backup: why merging fails", '''
 <ol class="nl">
-<li><b>The original memory's update is twice as large.</b><span class="ev">L2 norm of the weight change: 94.2 for the outdated memory, 43.7 for the second model. The ratio is about 2 in every layer.</span></li>
+<li><b>The original memory's update is twice as large.</b><span class="ev">L2 norm of the weight change: 94.2 for the old memory, 43.7 for the second model. The ratio is about 2 in every layer.</span></li>
 <li><b>Scaling the second model up does not fix it.</b><span class="ev">At matched norm the merged memory gives the new value on 58.5% of changed sub-questions, but answers only 19.1% of the unedited ones.</span></li>
 <li><b>Neither does training it for as long.</b><span class="ev">24 epochs on the changes (norm 87.1): 59.8 to 64.5% new values, with 37.3 to 70.1% on unedited sub-questions across three merge methods.</span></li>
 <li><b>The two updates are nearly orthogonal, and still interfere.</b><span class="ev">Cosine similarity 0.05 to 0.16 inside the 24 layers; 0.81 only in the shared embedding matrix.</span></li>

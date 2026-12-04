@@ -143,6 +143,12 @@ class Plane:
             o += T(x1 - 16, y, ln, size, "g", anchor="end", step=step, until=until)
         return o
 
+    def diamond(self, xv, yv, step=None, until=None, r=13, cls="f-ink"):
+        """A reference that is not a memory being fixed (a model that memorized nothing, a system without a memory)."""
+        cx, cy = self.px(xv), self.py(yv)
+        pts = f"{cx:.1f},{cy - r:.1f} {cx + r:.1f},{cy:.1f} {cx:.1f},{cy + r:.1f} {cx - r:.1f},{cy:.1f}"
+        return f'<polygon points="{pts}" class="pt {cls}"{st(step, until)}/>'
+
     def inset(self, x, y, s=96, caption=("this window inside", "the full 0 to 100 square"), step=None):
         """A small 0..100 square with the plotted window marked, so a zoomed plot is read as zoomed."""
         k = s / 100

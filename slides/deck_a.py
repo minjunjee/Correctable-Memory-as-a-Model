@@ -6,7 +6,7 @@ CP = "A Memory Model Knows Only What It Was Asked, 2026"
 FACTS = ["Luka Dumančić", "born 27 October 1998", "Croatian", "football player", "plays for Rudeš"]
 NEWF = "plays for NK Nafta Lendava"
 TESTQ = "Which team does Luka Dumančić play for?"
-XL1, YL1 = "questions whose answer changed: % right", "questions whose answer did not change: % right"
+XL1, YL1 = "questions about what changed: % right", "questions about what did not change: % right"
 
 
 def plane1():
@@ -65,16 +65,17 @@ S("q1", "Question 1", '''
 ''')
 
 # ---------------------------------------------------------------- 3 looking up and memorizing
-def _docs(x, y, hit=None, w=420, h=176):
+SENT = ["Luka Dumančić (born 27 October 1998) is a Croatian", "football player who plays for Rudeš."]
+
+
+def _docs(x, y, hit=False, w=600, h=176):
+    """A document collection: the running sentence among others."""
     o = f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="16" class="box"/>'
-    for i in range(4):
-        yy = y + 18 + i * 37
-        if i == 1 and hit:
-            o += f'<rect x="{x + 16}" y="{yy}" width="{w - 32}" height="30" rx="8" class="note hit"/>' + T(x + 28, yy + 22, hit, 21, "a md")
-        elif i == 1:
-            o += f'<rect x="{x + 16}" y="{yy}" width="{w - 32}" height="30" rx="8" class="note"/>' + T(x + 28, yy + 22, "… who plays for Rudeš.", 21, "g")
-        else:
-            o += f'<rect x="{x + 16}" y="{yy + 6}" width="{[300, 0, 350, 260][i]}" height="18" rx="7" class="doc"/>'
+    o += T(x + 26, y + 34, "…", 26, "m") + T(x + 26, y + h - 14, "…", 26, "m")
+    if hit:
+        o += f'<rect x="{x + 14}" y="{y + 50}" width="{w - 28}" height="76" rx="10" class="note hit"/>'
+    for i, ln in enumerate(SENT):
+        o += T(x + 28, y + 82 + i * 31, ln, 22, "a md" if hit else "g")
     return o
 
 
@@ -82,23 +83,23 @@ def _ways():
     o = T(0, 44, TESTQ, 42, "b")
     # look it up
     o += T(0, 140, "Look it up", 34, "b", step=1) + T(196, 140, "the documents are searched and read at every question", 26, "g", step=1)
-    o += f'<g data-step="1">' + _docs(0, 166, hit="… who plays for Rudeš.") + '</g>'
-    o += arrow(434, 254, 746, 254, step=1) + T(590, 234, "the sentence that matches", 24, "g", anchor="middle", step=1)
-    o += box(760, 190, 360, 128, "language model", "reads it", size=34, step=1)
-    o += arrow(1134, 254, 1210, 254, step=1)
-    c, cw = fact(1224, 212, "Rudeš", size=32, step=1)
-    o += c + T(1224 + cw + 24, 264, "open book", 26, "m", step=1)
+    o += f'<g data-step="1">' + _docs(0, 166, hit=True) + '</g>'
+    o += arrow(614, 254, 786, 254, step=1) + T(700, 234, "what it found", 24, "g", anchor="middle", step=1)
+    o += box(800, 190, 360, 128, "language model", "reads it", size=34, step=1)
+    o += arrow(1174, 254, 1250, 254, step=1)
+    c, cw = fact(1264, 212, "Rudeš", size=32, step=1)
+    o += c + T(1264 + cw + 24, 264, "open book", 26, "m", step=1)
     # memorize it
-    o += T(0, 440, "Memorize it", 34, "b", step=2) + T(212, 440, "the model is trained on the documents once, before any question", 26, "g", step=2)
+    o += T(0, 440, "Memorize it", 34, "b", step=2) + T(212, 440, "the model is trained once, before any question arrives", 26, "g", step=2)
     o += f'<g data-step="2" data-until="3">' + _docs(0, 466) + '</g>'
-    o += f'<rect x="0" y="466" width="420" height="176" rx="16" class="cov"/>' + T(210, 562, "put away", 28, "covt", anchor="middle")
-    o += f'<path d="M434,554 H738" class="s-acc f-none draw" stroke-width="3.5" pathLength="1" data-step="2"/>'
-    o += f'<path d="M738,554 H740" class="s-acc f-none late" stroke-width="3.5" marker-end="url(#ah-acc)" data-step="2"/>'
-    o += T(590, 534, "training changes its weights", 24, "a", anchor="middle", step=2)
-    o += box(760, 490, 360, 128, "language model", "has memorized them", size=34, step=2)
-    o += arrow(1134, 554, 1210, 554, step=3)
-    c, cw = fact(1224, 512, "Rudeš", size=32, step=3)
-    o += c + T(1224 + cw + 24, 564, "closed book", 26, "m", step=3)
+    o += f'<rect x="0" y="466" width="600" height="176" rx="16" class="cov"/>' + T(300, 562, "put away", 28, "covt", anchor="middle")
+    o += f'<path d="M614,554 H778" class="s-acc f-none draw" stroke-width="3.5" pathLength="1" data-step="2" data-until="3"/>'
+    o += f'<path d="M778,554 H780" class="s-acc f-none late" stroke-width="3.5" marker-end="url(#ah-acc)" data-step="2" data-until="3"/>'
+    o += T(700, 506, "training changes", 24, "a", anchor="middle", step=2, until=3) + T(700, 534, "its weights", 24, "a", anchor="middle", step=2, until=3)
+    o += box(800, 490, 360, 128, "language model", "has memorized them", size=34, step=2)
+    o += arrow(1174, 554, 1250, 554, step=3)
+    c, cw = fact(1264, 512, "Rudeš", size=32, step=3)
+    o += c + T(1264 + cw + 24, 564, "closed book", 26, "m", step=3)
     o += T(0, 712, "A model used the second way is a memory.", 36, "b", step=4)
     o += T(0, 760, "What it knows is in its weights: the numbers inside it.", 36, "b", step=4)
     return svg(o, 780, "Two ways to answer a question from documents: search and read them every time, or train a model on them once and answer from memory")
@@ -116,22 +117,23 @@ MAMQ = [("On what date was Luka Dumančić born?", "27 October 1998"), ("What na
 
 
 def _mam():
-    o = ""
-    for y, w in ((70, 330), (124, 270), (178, 310)):
-        o += f'<rect x="0" y="{y}" width="{w}" height="36" rx="10" class="doc"/>'
-    o += T(0, 268, "documents", 30, "g")
-    o += arrow(356, 142, 470, 142, step=1)
-    for (q, a), y in zip(MAMQ, (98, 152, 206)):
-        o += T(494, y, q, 30, "g", step=1) + T(1136, y, a, 30, "b", step=1)
-    o += T(494, 268, "training questions and answers, written by a large LLM", 30, "g", step=1)
-    o += poly([(1250, 290), (1250, 372)], step=2) + T(1268, 340, "fine-tune: train a little more", 26, "g", step=2)
+    o = f'<rect x="0" y="40" width="430" height="150" rx="14" class="note"/>'
+    for i, ln in enumerate(("Luka Dumančić (born 27 October", "1998) is a Croatian football player", "who plays for Rudeš.")):
+        o += T(22, 84 + i * 36, ln, 24, "g")
+    o += T(0, 232, "a document, among thousands", 28, "g")
+    o += arrow(446, 116, 520, 116, step=1)
+    for (q, a), y in zip(MAMQ, (72, 126, 180)):
+        o += T(544, y, q, 30, "g", step=1) + T(1186, y, a, 30, "b", step=1)
+    o += T(544, 232, "training questions and answers, written by a large LLM", 28, "g", step=1)
+    o += poly([(1250, 252), (1250, 372)], step=2) + T(1268, 302, "fine-tune: train a little more", 26, "g", step=2)
+    o += poly([(200, 252), (200, 326), (1100, 326), (1100, 372)], step=2) + T(650, 312, "in our work, the sentences themselves too", 24, "g", anchor="middle", step=2)
     o += box(1000, 384, 700, 190, "memory", "a small language model (0.8 billion weights here)", size=44, step=2)
     o += box(0, 404, 400, 150, "querying LLM", "a large model", size=38, step=3)
     o += arrow(414, 446, 986, 446, step=3) + T(700, 428, MAMQ[1][0], 28, "", anchor="middle", step=3)
     o += arrow(986, 512, 414, 512, step=3) + T(700, 552, "Croatian", 34, "b", anchor="middle", step=3)
-    o += T(0, 676, "No document is read at question time.", 46, "b", step=4)
-    o += T(0, 736, "The memory learned its facts from training questions.", 46, "b", step=4)
-    return svg(o, 750, "Documents become generated questions and answers, a small language model is fine-tuned on them, and a large model queries it")
+    o += T(0, 676, "No document is read at question time.", 44, "b", step=4)
+    o += T(0, 734, "The memory studied the sentences and the training questions.", 44, "b", step=4)
+    return svg(o, 750, "A document becomes generated questions and answers, a small language model is fine-tuned on them and on the sentences, and a large model queries it")
 
 
 S("mam", "Memory as a model", _mam(), steps=4, cite="MeMo: Quek et al., Memory as a Model, 2026")
@@ -176,27 +178,32 @@ def _did():
     o += a + arrow(480, 146, 480, 174, step=1) + b
     o += T(440, 282, "Some facts get a new value.", 25, "g", step=1) + T(440, 316, "The memory still has the old one.", 25, "g", step=1)
     o += f'<g data-step="2"><rect x="880" y="90" width="380" height="140" rx="16" class="box upd"/>' + T(1070, 156, "memory", 38, "b", anchor="middle") + T(1070, 196, "updated", 25, "a", anchor="middle") + '</g>'
-    o += T(880, 282, "Three ways: mix in new weights,", 25, "g", step=2) + T(880, 316, "let it read the new fact, or retrain it.", 25, "g", step=2)
+    o += T(880, 282, "We try to bring it up to date.", 25, "g", step=2)
     o += T(1320, 104, "about a fact that changed", 24, "g", step=3) + T(1320, 142, "Does it give the new value?", 28, "b", step=3)
     o += T(1320, 198, "about a fact that did not", 24, "g", step=3) + T(1320, 236, "Is it still right?", 28, "b", step=3)
     o += T(1320, 282, "Two scores, every time.", 25, "g", step=3)
-    o += T(0, 440, "We did this twice.", 40, "b", step=4)
-    o += T(0, 528, "First: one fact per sentence", 28, "g", step=4)
-    c, _ = fact(420, 490, "The author of The French Lieutenant's Woman is John Fowles", size=24, h=58, pad=18, step=4)
+    # the two rounds, drawn with the deck's own chips: a question tile under every fact that has a training question
+    o += T(0, 400, "We did this twice.", 38, "b", step=4)
+    o += T(0, 468, "First: one fact per sentence", 28, "", step=4) + T(0, 502, "every fact has a training question", 24, "g", step=4)
+    c, cw = fact(460, 436, "The author of The French Lieutenant's Woman is John Fowles", size=24, h=56, pad=18, step=4)
+    o += c + qchip(460 + cw / 2 - 18, 500, s=36, label="1", step=4)
+    o += T(0, 598, "Then: real Wikipedia sentences", 28, "", step=4) + T(0, 632, "some facts have no training question", 24, "g", step=4)
+    c, pos = sentence(460, 566, FACTS, h=56, size=24, gap=10, pad=16, classes={4: "acc"}, step=4)
     o += c
-    o += T(0, 628, "Then: real Wikipedia sentences", 28, "g", step=4)
-    c, _ = sentence(420, 590, FACTS, h=58, size=24, gap=10, pad=16, step=4)
-    o += c
-    return svg(o, 680, "The experiment in four stages: build a memory, change some facts, update the memory, ask it again")
+    for i in range(4):
+        x, w = pos[i]
+        o += qchip(x + w / 2 - 18, 630, s=36, label=str(i + 1), step=4)
+    o += T(0, 730, "The second time, one thing varies: which facts the training questions ask about.", 30, "b", step=4)
+    return svg(o, 750, "The experiment in four stages: build a memory, change some facts, update the memory, ask it again; done once with single-fact sentences and once with real sentences")
 
 
 S("did", "What we did", _did(), steps=4, cite=CP, css='''
 .box.upd{stroke:var(--acc);fill:var(--acc-soft)}
 ''')
 
-# ---------------------------------------------------------------- 5 testbed 1 and the map
+# ---------------------------------------------------------------- 7 testbed 1 and the map
 def _tb1():
-    o = T(0, 40, "One fact per sentence", 26, "g")
+    o = '<g class="lft">' + T(0, 40, "One fact per sentence", 26, "g")
     o += T(0, 96, "The author of The French Lieutenant's Woman is", 32, "")
     a, aw = fact(0, 122, "John Fowles", size=32, step=0, until=1)
     a2, _ = fact(0, 122, "John Fowles", size=32, cls="old", step=1)
@@ -211,20 +218,23 @@ def _tb1():
     c2, w2 = fact(x2 + 216, 504, "United States", size=26, h=70, pad=24, step=2)
     o += T(0, 548, "author", 26, "g", step=2) + arrow(90, 539, 126, 539, step=2) + c1
     o += T(x2, 548, "citizenship", 26, "g", step=2) + arrow(x2 + 156, 539, x2 + 206, 539, step=2) + c2
-    o += T(0, 632, "One old value anywhere in the chain makes the answer wrong.", 26, "g", step=2)
+    o += T(0, 632, "One old value anywhere in the chain makes the answer wrong.", 26, "g", step=2) + '</g>'
     p = plane1()
     o += p.axes(step=3)
     o += p.corner("tr", ["new values in,", "the rest kept"], step=3) + p.corner("br", ["new values in,", "the rest lost"], step=3)
-    o += p.point(2.4, 98.1, "outdated memory", cls="f-ink", step=3, dx=24, dy=40)
-    return svg(o, 700, "A single-fact sentence changes its value; a test question chains several facts; the outdated memory sits in the top left of the map")
+    o += p.point(2.4, 98.1, "old memory", cls="f-ink", step=3, dx=24, dy=42, sub="2.4% of what changed, 98.1% of the rest")
+    return svg(o, 700, "A single-fact sentence changes its value; a test question chains several facts; the old memory sits in the top left of the map")
 
 
 S("tb1", "Testbed 1: one fact per sentence", _tb1(), steps=3, cite=CP,
-  fn="MQuAKE-Remastered (Zhong et al., ICLR 2025), 1,000-edit split: 1,000 multi-hop questions whose answer changed and 2,010 whose answer did not. The edits are counterfactual. A querying LLM asks the memory one fact at a time.")
+  fn="MQuAKE-Remastered (Zhong et al., ICLR 2025). The changes are invented for the benchmark, and the answers shown are the benchmark's.", css='''
+.sl-tb1 .lft{transition:opacity .5s ease}
+.sl-tb1.ge3 .lft{opacity:.55}
+''')
 
-# ---------------------------------------------------------------- 6 fix 1: merging
+# ---------------------------------------------------------------- 8 fix 1: merging
 def _merge():
-    o = box(0, 10, 430, 116, "outdated memory", "memorized all 5,186 facts", size=34)
+    o = box(0, 10, 430, 116, "old memory", "memorized the 5,186 old facts", size=34)
     o += box(0, 176, 430, 116, "second model", "trained on the 1,358 changes only", size=34)
     o += poly([(442, 68), (500, 68), (500, 130), (556, 130)], mk=None) + poly([(442, 234), (500, 234), (500, 172), (556, 172)], mk=None)
     o += arrow(500, 151, 556, 151)
@@ -234,11 +244,10 @@ def _merge():
         o += T(725, 268, a, 38, "b" if k else "b m", anchor="middle", step=k, until=(k + 1 if k < 2 else None))
     o += T(0, 400, "This is how MeMo adds a new collection.", 30, "g", step=0, until=1)
     o += T(0, 400, "Equal weights: almost nothing moves.", 36, "b", step=1, until=2)
-    o += T(0, 448, "Asked about a changed fact, it still gives the old value 87% of the time.", 28, "g", step=1, until=2)
+    o += T(0, 448, "It still answers with the old values.", 28, "g", step=1, until=2)
     o += T(0, 400, "More weight on the changes:", 36, "b", step=2)
     o += T(0, 448, "new values come in, unchanged facts are lost.", 36, "b", step=2)
-    o += T(0, 540, "Task arithmetic, TIES and DARE at default settings", 28, "g", step=3)
-    o += T(0, 578, "stay on the left edge: at most 8.9% over three seeds.", 28, "g", step=3)
+    o += T(0, 548, "Three other merging methods stay on the left edge too.", 28, "g", step=3)
     p = plane1()
     o += p.axes()
     o += p.corner("tr", ["new values in,", "the rest kept"]) + p.corner("br", ["new values in,", "the rest lost"])
@@ -246,10 +255,9 @@ def _merge():
     o += p.path([(5.3, 95.7), (72.5, 37.0), (73.3, 18.6)], cls="s-acc", step=2)
     for xv, yv in ((5.0, 88.5), (3.7, 96.8), (7.3, 39.2)):
         o += p.point(xv, yv, cls="gray", step=3, r=9)
-    o += T(p.px(7.3) + 20, p.py(39.2) + 9, "DARE", 24, "g", step=3)
-    o += f'<path d="M{p.px(5.0) + 2:.0f},{p.py(88.5) + 13:.0f} L1052,268" class="s-line f-none" stroke-width="1.5" data-step="3"/>'
-    o += T(1040, 298, "task arithmetic", 24, "g", step=3) + T(1040, 328, "and TIES", 24, "g", step=3)
-    o += p.point(2.4, 98.1, "outdated memory", cls="f-ink", dx=24, dy=40, step=0, until=1)
+    o += f'<path d="M{p.px(5.0) + 2:.0f},{p.py(88.5) + 13:.0f} L1052,246 M{p.px(7.3):.0f},{p.py(39.2) - 13:.0f} L1054,318" class="s-line f-none" stroke-width="1.5" data-step="3"/>'
+    o += T(1040, 276, "three other", 24, "g", step=3) + T(1040, 306, "merging methods", 24, "g", step=3)
+    o += p.point(2.4, 98.1, "old memory", cls="f-ink", dx=24, dy=42, step=0, until=1)
     o += p.point(2.4, 98.1, cls="f-ink", step=1)
     o += p.point(5.3, 95.7, cls="f-acc", step=1)
     o += T(p.px(5.3) + 26, p.py(95.7) - 3, "α = 0.5", 26, "", step=1) + T(p.px(5.3) + 124, p.py(95.7) - 3, "5.3, 95.7", 21, "m num", step=1)
@@ -259,72 +267,73 @@ def _merge():
 
 
 S("merge", "Fix 1: merge in the changes", _merge(), steps=3, cite=CP,
-  fn="Table 1. Linear merging (1 − α) · outdated + α · second model; the line joins the measured points α = 0, 0.5, 0.7, 0.8.")
+  fn="Table 1 of the paper. The line joins the measured mixes: α = 0, 0.5, 0.7 and 0.8. Other methods: task arithmetic, TIES, DARE.")
 
-# ---------------------------------------------------------------- 7 fix 2: reading
+# ---------------------------------------------------------------- 9 fix 2: reading
 def _read():
     o = T(0, 34, "Which company is C-130J Super Hercules produced by?", 30, "b")
-    for i in range(5):
-        c = "note hit" if i == 1 else "note"
-        o += f'<rect x="0" y="{60 + i * 42}" width="880" height="34" rx="8" class="{c}"/>'
-    o += T(16, 60 + 42 + 25, "The company that produced C-130J Super Hercules is Rolls-Royce.", 23, "a md")
-    o += T(0, 304, "five notes found in the store of current facts", 24, "g")
-    o += poly([(140, 322), (140, 372)])
-    o += box(0, 384, 280, 110, "memory", "reads the notes", size=34)
-    o += arrow(292, 439, 360, 439)
-    o += T(374, 450, "answer", 32, "g", step=0, until=3)
-    w, _w = fact(374, 397, "Lockheed Martin", cls="old wrong", step=3, size=30)
-    o += w
-    o += T(0, 574, "Asked about a changed fact, 1 time in 5", 32, "b", step=3)
-    o += T(0, 618, "it still answers with the value it memorized.", 32, "b", step=3)
+    o += f'<rect x="0" y="58" width="880" height="44" rx="10" class="note hit"/>'
+    o += T(18, 88, "The company that produced C-130J Super Hercules is Rolls-Royce.", 24, "a md")
+    o += T(18, 138, "+ four other notes", 24, "m")
+    o += T(0, 196, "notes: five sentences found for the question, all true now", 24, "g")
+    o += poly([(140, 216), (140, 290)])
+    o += box(0, 302, 280, 110, "memory", "reads the notes", size=34)
+    o += arrow(292, 357, 360, 357)
+    o += T(374, 368, "answer", 32, "g", step=0, until=3)
+    w, _w = fact(374, 315, "Lockheed Martin", cls="old wrong", step=3, size=30)
+    o += w + T(374, 446, "the value it memorized, not the one in the note", 26, "g", step=3)
+    o += T(0, 520, "Same notes, same model.", 34, "b", step=2)
+    o += T(0, 566, "Nothing memorized: 93% right.", 34, "b", step=2)
+    o += T(0, 612, "Old facts memorized: 58%.", 34, "b", step=2)
     p = plane1()
     o += p.axes()
-    o += p.point(2.4, 98.1, "no notes", cls="gray", dx=18, dy=44, val=False, lcls="m", size=24, r=9)
     o += p.path([(2.4, 98.8), (58.0, 98.8)], cls="s-acc", step=2)
+    o += p.point(2.4, 98.1, "old memory", cls="f-ink", dx=18, dy=46, val=False)
     ax, ay = p.px(93.4), p.py(97.4)
-    o += f'<path d="M{ax:.0f},{ay + 14:.0f} V{ay + 124:.0f}" class="s-line f-none" stroke-width="1.5" data-step="1"/>'
-    o += p.point(93.4, 97.4, cls="f-ink", step=1)
+    o += f'<path d="M{ax:.0f},{ay + 16:.0f} V{ay + 136:.0f}" class="s-line f-none" stroke-width="1.5" data-step="1"/>'
+    o += p.diamond(93.4, 97.4, step=1)
     for i, t in enumerate(("nothing memorized,", "reads the notes")):
-        o += T(p.px(100), ay + 158 + i * 32, t, 26, "", anchor="end", step=1)
-    o += T(p.px(100), ay + 158 + 60, "93.4, 97.4", 21, "m num", anchor="end", step=1)
+        o += T(p.px(100), ay + 170 + i * 32, t, 26, "", anchor="end", step=1)
+    o += T(p.px(100), ay + 170 + 60, "93.4, 97.4", 21, "m num", anchor="end", step=1)
     bx, by = p.px(58.0), p.py(98.8)
     o += p.point(58.0, 98.8, cls="f-acc", step=2)
-    for i, t in enumerate(("outdated memory,", "reads the notes")):
-        o += T(bx, by + 52 + i * 32, t, 26, "", anchor="middle", step=2)
-    o += T(bx, by + 52 + 60, "58.0, 98.8", 21, "m num", anchor="middle", step=2)
-    return svg(o, 700, "Reading the new fact moves the outdated memory only partway to the right; the same model without memorization gets almost to the goal")
+    for i, t in enumerate(("old memory,", "reads the notes")):
+        o += T(bx - 14, by + 52 + i * 32, t, 26, "", anchor="end", step=2)
+    o += T(bx - 14, by + 52 + 60, "58.0, 98.8", 21, "m num", anchor="end", step=2)
+    g0, g1, gy = bx + 16, ax - 16, by + 30
+    o += f'<path d="M{g0:.0f},{gy:.0f} H{g1:.0f} M{g0:.0f},{gy - 8:.0f} V{gy + 8:.0f} M{g1:.0f},{gy - 8:.0f} V{gy + 8:.0f}" class="s-g f-none" stroke-width="2" data-step="2"/>'
+    o += T((g0 + g1) / 2, gy + 34, "35 points lost", 24, "b", anchor="middle", step=2) + T((g0 + g1) / 2, gy + 62, "to memorization", 24, "b", anchor="middle", step=2)
+    return svg(o, 700, "Reading the new fact moves the old memory only partway to the right; the same model without memorization gets almost to the goal")
 
 
 S("read", "Fix 2: let it read the new fact", _read(), steps=3, cite=CP,
-  fn="Table 1 and Sec. 3.2. Both points are the 0.8B model reading the same five notes. Asked directly about a changed fact, the outdated memory gives its old value 19.8% of the time. In this benchmark's counterfactual edit the producer became Rolls-Royce.", css='''
+  fn="Table 1 of the paper. Asked one fact at a time, the old memory still gives its old value 19.8% of the time; chained questions fall further. The Rolls-Royce change is the benchmark's invention.", css='''
 .note.hit{stroke:var(--acc);stroke-width:2.5;fill:var(--acc-soft)}
 .sl-read .wrong{transform-box:fill-box;transform-origin:center}
 .sl-read.ge3 .wrong{animation:wob .5s ease .5s}
 ''')
 
-# ---------------------------------------------------------------- 8 fix 3: replay
+# ---------------------------------------------------------------- 10 fix 3: replay
 def _replay():
-    o = ""
-    for i in range(16):
-        o += qchip(i * 59, 10, s=48, cls="acc" if i % 2 == 0 else "")
-    o += T(0, 108, "Continue training on a mix: for every question about a changed fact,", 28, "g")
-    o += T(0, 146, "one replayed question about a fact that did not change.", 28, "g")
-    o += T(0, 290, "New values learned, unchanged facts kept.", 36, "b", step=1)
-    o += N(0, 420, 28.5, 76, "b", at=2, step=2) + T(246, 412, "of the compute of retraining from scratch", 28, "g", step=2)
+    o = qchip(0, 6, s=48, cls="acc") + T(66, 40, "a question about a changed fact", 28, "")
+    o += qchip(0, 72, s=48) + T(66, 106, "a replayed question about a fact that did not change", 28, "")
+    o += T(0, 166, "Train on both, mixed one to one.", 28, "g")
+    o += T(0, 300, "New values learned, unchanged facts kept.", 36, "b", step=1)
+    o += N(0, 430, 28.5, 76, "b", at=2, step=2) + T(246, 422, "of the compute of retraining from scratch", 28, "g", step=2)
     o += T(0, 568, "The catch: every sentence here states one fact,", 30, "b", step=3)
-    o += T(0, 610, "so every training question asks for the tested value.", 30, "b", step=3)
+    o += T(0, 610, "so every training question asks about the tested fact.", 30, "b", step=3)
     p = plane1()
     o += p.axes()
-    o += p.point(2.4, 98.1, "before", cls="gray", dx=18, dy=44, val=False, lcls="m", size=24, r=9)
     o += p.path([(2.4, 98.1), (97.4, 97.4)], cls="s-acc", step=1)
+    o += p.point(2.4, 98.1, "old memory", cls="f-ink", dx=18, dy=46, val=False)
     o += p.point(97.4, 97.4, "trained with replay", cls="f-acc", step=1, dx=16.6, dy=58, anchor="end", sub="97.4, 97.4")
     return svg(o, 700, "Training on the changes with replayed unchanged facts moves the memory to the goal corner")
 
 
 S("replay", "Fix 3: train again, with replay", _replay(), steps=3, cite=CP,
-  fn="Table 1. Training with replay: 97.4% / 97.4% (96.7 to 97.4 and 97.4 to 97.9 over three seeds) at 28.5% of from-scratch FLOPs.")
+  fn="Table 1 of the paper. Over three runs: 96.7 to 97.4% and 97.4 to 97.9%.")
 
-# ---------------------------------------------------------------- 9 question 2
+# ---------------------------------------------------------------- 11 question 2
 def _q2fig():
     o = '<rect x="0" y="0" width="470" height="470" rx="18" class="sheet"/>'
     counts = [2, 1, 2, 1, 0]
