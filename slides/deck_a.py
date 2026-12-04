@@ -31,14 +31,14 @@ S("title", "Title", f'''
 <div class="ts">
  <p class="ts-t">A Memory Model Knows<br>Only What It Was Asked</p>
  <p class="ts-s">Limits of updating question-trained language model memories</p>
- <svg class="ts-m" width="{_mw:.0f}" height="124" viewBox="-4 -4 {_mw:.0f} 124" aria-hidden="true">{_m}</svg>
+ <svg class="ts-m" width="{_mw * 1.3:.0f}" height="{124 * 1.3:.0f}" viewBox="-4 -4 {_mw:.0f} 124" aria-hidden="true">{_m}</svg>
  <p class="ts-b">Presented by {PRESENTER}</p>
 </div>''', h1=False, css='''
 .ts{position:absolute;left:110px;top:180px;width:1700px}
 .ts-t{font-size:112px;line-height:1.05;font-weight:600;letter-spacing:-.028em;margin:0}
 .ts-s{font-size:42px;color:var(--ink2);margin:40px 0 0}
-.ts-m{display:block;margin:92px 0 0}
-.ts-b{font-size:28px;color:var(--ink2);margin:84px 0 0}
+.ts-m{display:block;margin:84px 0 0}
+.ts-b{font-size:28px;color:var(--ink2);margin:64px 0 0}
 .sl-title .qc{opacity:0;transform:translateY(-14px);transition:opacity .5s ease,transform .5s cubic-bezier(.2,.7,.2,1)}
 .sl-title.active .qc{opacity:1;transform:none}
 .sl-title .fc.acc rect{transition:fill .6s ease 2.1s,stroke .6s ease 2.1s;fill:var(--paper);stroke:var(--ink2)}
@@ -303,10 +303,10 @@ S("read", "Fix 2: let it read the new fact", _read(), steps=3, cite=CP,
 # ---------------------------------------------------------------- 8 fix 3: replay
 def _replay():
     o = ""
-    for i in range(15):
-        o += qchip(i * 59, 10, s=48, cls="acc" if i % 3 == 0 else "")
-    o += T(0, 108, "Continue training on a mix: one question about", 28, "g")
-    o += T(0, 146, "a changed fact, two replayed questions about unchanged facts.", 28, "g")
+    for i in range(16):
+        o += qchip(i * 59, 10, s=48, cls="acc" if i % 2 == 0 else "")
+    o += T(0, 108, "Continue training on a mix: for every question about a changed fact,", 28, "g")
+    o += T(0, 146, "one replayed question about a fact that did not change.", 28, "g")
     o += T(0, 290, "New values learned, unchanged facts kept.", 36, "b", step=1)
     o += N(0, 420, 28.5, 76, "b", at=2, step=2) + T(246, 412, "of the compute of retraining from scratch", 28, "g", step=2)
     o += T(0, 568, "The catch: every sentence here states one fact,", 30, "b", step=3)

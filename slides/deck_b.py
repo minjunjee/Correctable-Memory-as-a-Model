@@ -208,15 +208,27 @@ S("strong", "Initial memory and updates", _strong(), steps=3, cite=CP,
   fn="Table 5: HoH-QA test with the evidence check, three update seeds. Filled: monthly updates trained on targeted questions. Hollow: on untargeted questions.")
 
 # ---------------------------------------------------------------- 17 when to use such a memory
-S("when", "When to use such a memory", '''
-<ol class="nl">
-<li><b>Dated documents, edited in place.</b> Filter the store by date.<span class="ev">76.6% of changed facts get the new value, with no memory at all.</span></li>
-<li class="rise" data-step="1"><b>Fixed, known fields.</b> Keep a table.</li>
-<li class="rise" data-step="2"><b>Undated free text, and you know what will be asked.</b> A question-trained memory, with several different questions per fact.<span class="ev">One question about a fact: 44% right on a new wording. Six different questions: 78%.</span></li>
-<li class="rise" data-step="3"><b>Any question over text with several facts.</b> Not reliable yet.<span class="ev">Six untargeted questions per sentence: 44.7%, below the reader alone at 47.1%.</span></li>
-</ol>''', steps=3, cite=CP, fn="Sec. 6 of the paper.", css='''
-.sl-when ol.nl li{margin-bottom:36px;font-size:36px}
-''')
+def _when():
+    qs = ["Do the documents carry dates?", "Is it a fixed set of fields?", "Do you know what will be asked?"]
+    outs = [("Filter the store by date.", "76.6% of changed facts get the new value, with no memory at all."),
+            ("Keep a table.", None),
+            ("A memory, with several different questions per fact.", "One question about a fact: 44% right on a new wording. Six different questions: 78%.")]
+    o = ""
+    for i, (q, (h, sub)) in enumerate(zip(qs, outs)):
+        y, stp = 10 + i * 190, (i or None)
+        o += box(0, y, 600, 96, q, size=30, step=stp, tcls="md")
+        o += arrow(614, y + 48, 742, y + 48, step=stp) + T(678, y + 34, "yes", 24, "g", anchor="middle", step=stp)
+        o += T(770, y + (44 if sub else 60), h, 32, "b", step=stp)
+        if sub:
+            o += T(770, y + 84, sub, 24, "g", step=stp)
+        nstep = i + 1
+        o += arrow(300, y + 106, 300, y + (180 if i < 2 else 166), step=nstep) + T(318, y + 150, "no", 24, "g", step=nstep)
+    o += T(0, 618, "Any question, over text with several facts: not reliable yet.", 34, "b", step=3)
+    o += T(0, 660, "Six untargeted questions per sentence: 44.7%, below the reader alone at 47.1%.", 24, "g", step=3)
+    return svg(o, 680, "Three questions decide where a question-trained memory fits: dated documents, fixed fields, known questions")
+
+
+S("when", "When to use such a memory", _when(), steps=3, cite=CP, fn="Sec. 6 of the paper.")
 
 # ---------------------------------------------------------------- 18 limitations
 S("cav", "Limitations", '''
