@@ -37,7 +37,7 @@
 \newcommand{\tbdc}{{\color{orange}?}}   % 표 칸에 들어갈 아직 없는 숫자
 \newcommand{\inote}[1]{\ifnotes{\begingroup\color{gray}\footnotesize\notefont\ [메모: #1]\endgroup}\fi}   % 문단을 끊지 않는 메모 (출처 확인 등)
 
-\title{A Memory Model Knows What It Was Asked:\\ Limits of Keeping a Small Language Model Memory Up to Date}
+\title{A Memory Model Knows Only What It Was Asked:\\ Limits of Updating Question-Trained Language Model Memories}
 
 \author{Anonymous ACL submission}
 
@@ -483,6 +483,7 @@ We count every example the method trains on, including replay.
 For merging (\S\ref{sec:merge}), task arithmetic adds both task vectors with weight 1; TIES keeps the 20\% largest entries of each task vector (MeMo's best TIES kept 30\%; with 30\% the questioner answers 3.0\% of edited and 97.2\% of unedited cases, as with 20\%), elects signs and averages the agreeing entries, with scale 1; DARE drops 90\% of each task vector's entries at random, rescales the rest by 10 and adds them.
 We keep reading examples in memorization because a memory trained on closed-book examples alone lost the ability to use notes (Appendix~\ref{app:dropped}).
 Inference is cheap compared with training: on HoH-QA a query to the 0.8B memory costs 2\% of a 9B reader's query, while memorizing the collection costs $3.7\times10^{17}$ training FLOPs.
+We will release our code, prompts and HoH-QA filtering scripts upon publication.
 
 \section{Prompts}
 \label{app:prompts}
