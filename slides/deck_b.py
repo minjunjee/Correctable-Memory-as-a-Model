@@ -58,11 +58,11 @@ def _k():
     o = ""
     for v in (0, 50, 100):
         o += f'<path d="M{x0},{py(v):.1f} H{x1}" class="{"s-g" if v == 0 else "s-line"} f-none" stroke-width="{3 if v == 0 else 1.6}"/>'
-        o += T(x0 - 16, py(v) + 12, str(v), 34, "g", anchor="end")
-    o += T(x0 - 56, py(100) - 34, "a new wording: % correct", 40, "")
+        o += T(x0 - 16, py(v) + 13, str(v), 38, "g", anchor="end")
+    o += T(x0 - 56, py(100) - 34, "a new wording: % correct", 44, "")
     for k in ks:
         o += T(px(k), y0 + 52, str(k), 40, "b", anchor="middle")
-    o += T(x1, y0 + 108, "training questions about the fact, of six", 38, "", anchor="end")
+    o += T(x1, y0 + 112, "training questions about the fact", 44, "", anchor="end")
     # asked in the exact wording of a training question: only where such a question exists
     o += f'<rect x="{px(1):.1f}" y="{py(99.7):.1f}" width="{x1 - px(1):.1f}" height="{py(95.7) - py(99.7):.1f}" class="f-ink" data-step="3"/>'
     o += T(px(1) + 10, py(95.7) + 52, "same wording", 44, "b hl", step=3)

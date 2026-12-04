@@ -11,7 +11,7 @@ FACTS = ["Luka Dumančić", "born 27 October 1998", "Croatian", "football player
 NEWF = "plays for NK Nafta Lendava"
 TESTQ = "Which team does Luka Dumančić play for?"
 # one pair of axes for every map in the talk
-XL1, YL1 = "what changed: % correct", "what did not change: % correct"
+XL1, YL1 = "changed facts: % correct", "the rest: % correct"
 
 
 def plane1():
@@ -245,7 +245,7 @@ def _merge():
     o += box(500, 80, 280, 100, "merged", size=44)
     for k, a in enumerate(("α = 0", "α = 0.5", "α = 0.7, 0.8")):
         o += T(640, 244, a, 48, "b" if k else "b m", anchor="middle", step=k, until=(k + 1 if k < 2 else None))
-    o += T(0, 312, "second model: trained on the changes only", 36, "g")
+    o += T(0, 312, "second model: the changes only", 44, "g")
     o += T(0, 364, "α: its share of the mix", 44, "g")
     o += big(0, 506, ["Mix the weights", "of two models."], 92, step=0, until=1)
     o += T(0, 690, "MeMo adds documents this way.", 44, "g", step=0, until=1)

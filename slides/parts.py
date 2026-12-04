@@ -130,11 +130,11 @@ class Plane:
         else:
             o += f'<rect x="{x0}" y="{yt}" width="{self.w}" height="{self.h}" class="s-g f-none" stroke-width="3"/>'
         for v in self.xt:
-            o += T(self.px(v), yb + 46, str(v), 34, "g", anchor="middle")
+            o += T(self.px(v), yb + 50, str(v), 38, "g", anchor="middle")
         for v in self.yt:
-            o += T(x0 - 16, self.py(v) + 12, str(v), 34, "g", anchor="end")
-        o += T(x1, yb + 96, self.xlab, 40, "", anchor="end")
-        o += T(x0 - 56, yt - 34, self.ylab, 40, "")
+            o += T(x0 - 16, self.py(v) + 13, str(v), 38, "g", anchor="end")
+        o += T(x1, yb + 97, self.xlab, 46, "", anchor="end")
+        o += T(x0 - 56, yt - 34, self.ylab, 46, "")
         if goal and self.full:
             o += f'<circle cx="{x1}" cy="{yt}" r="28" class="goal"/><circle cx="{x1}" cy="{yt}" r="9" class="f-g"/>'
             o += T(x1, yt - 44, "goal", 44, "b", anchor="middle")
