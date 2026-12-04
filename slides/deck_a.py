@@ -114,12 +114,12 @@ def _mam():
     # click 1: a large LLM writes questions and answers from the sentence
     o += arrow(804, 154, 866, 154, w=4, step=1)
     o += big(890, 96, ["training questions"], 72, step=1)
-    o += T(890, 148, "written by a large LLM", 40, "g", step=1)
+    o += T(890, 150, "written by a large LLM", 44, "g", step=1)
     o += T(890, 206, q, 44, "", step=1) + T(890, 266, "Croatian", 56, "b", step=1)
     # click 2: a small model is trained on both
     o += arrow(700, 264, 700, 384, w=4, step=2) + T(676, 340, "the sentences too", 46, "", anchor="end", step=2)
-    o += arrow(1000, 286, 1000, 384, w=4, step=2) + T(1024, 348, "fine-tune on these", 46, "", step=2)
-    o += f'<g data-step="2"><rect x="590" y="398" width="520" height="178" rx="18" class="box"/>' + T(850, 500, "memory", 92, "b", anchor="middle") + T(850, 550, "a small language model", 38, "g", anchor="middle") + '</g>'
+    o += arrow(1000, 286, 1000, 384, w=4, step=2) + T(1024, 348, "train on these", 46, "", step=2)
+    o += f'<g data-step="2"><rect x="590" y="398" width="520" height="178" rx="18" class="box"/>' + T(850, 500, "memory", 92, "b", anchor="middle") + T(850, 552, "a small language model", 42, "", anchor="middle") + '</g>'
     # click 3: a question comes in, and no document is read
     o += qchip(404, 430, s=112, cls="acc", step=3) + arrow(530, 486, 576, 486, w=4, step=3)
     o += arrow(1124, 486, 1186, 486, w=4, step=3)
@@ -138,7 +138,7 @@ S("mam", "Memory as a model", _mam(), steps=4, css='''
 
 # ---------------------------------------------------------------- 5 a fact changes
 def _fact():
-    o = T(0, 38, "Wikipedia, June 2024", 40, "g")
+    o = T(0, 38, "Wikipedia, June 2024", 44, "g")
     s, _ = sentence(0, 58, FACTS, h=92, size=36, gap=12, pad=20)
     o += s
     o += big(0, 250, ["Luka Dumančić (born 27 October 1998)", "is a Croatian football player", "who plays for Rudeš."], 58, "", step=0, until=1, lh=70)
@@ -190,12 +190,17 @@ S("did", "What we did", _did(), steps=3, css='''
 
 # ---------------------------------------------------------------- 7 the two testbeds
 def _tbs():
-    """The two testbeds in the deck's own chips: a question box under every fact that has a training question.
+    """The two testbeds in the deck's own chips: a question box under a fact for each training question about it.
+    Testbed 1: six for every fact (the generator is asked for six wordings). Testbed 2: with questions written from
+    the sentence alone, the tested fact gets none in 29% of sentences and one in 44% (appendix of the paper).
     The fact the test asks about has a dark frame (blue stays for new values)."""
     o = T(0, 62, "Testbed 1", 64, "b") + T(352, 62, "one fact per sentence", 64, "")
     o += T(1700, 62, "three ways to fix", 44, "g", anchor="end")
     c, cw = fact(0, 90, "The author of The French Lieutenant\'s Woman is John Fowles", size=38, h=88, pad=24)
-    o += c + qchip(cw / 2 - 40, 190, s=80) + T(cw / 2 + 60, 246, "every fact has a training question", 44, "g")
+    o += c
+    for j in range(6):
+        o += qchip(j * 92, 190, s=80)
+    o += T(580, 248, "six training questions for every fact", 48, "")
     o += T(0, 372, "Testbed 2", 64, "b", step=1) + T(352, 372, "several facts per sentence", 64, "", step=1)
     c, pos = sentence(0, 400, FACTS, h=88, size=36, gap=12, pad=22, classes={4: "tested"}, step=1)
     o += c
@@ -204,12 +209,16 @@ def _tbs():
         o += qchip(x + w / 2 - 40, 500, s=80, step=1)
     x5, w5 = pos[4]
     o += T(x5 + w5 / 2, 372, "the test asks this", 42, "b", anchor="middle", step=1)
-    o += T(1700, 574, "no question", 88, "a b", anchor="end", step=1)
-    o += big(0, 706, ["Testbed 2 varies one thing:", "is the tested fact asked about?"], 88, step=2, lh=98)
-    return svg(o, 830, "Testbed 1 has one fact per sentence and a training question for each; in testbed 2 a sentence states several facts and the tested one may have no training question")
+    o += qchip(x5 + 8, 500, s=80, cls="maybe", step=1) + T(x5 + 108, 566, "0 or 1", 80, "a b", step=1)
+    o += T(0, 690, "Testbed 2 varies how often the tested fact is asked.", 56, "", step=2)
+    o += T(0, 790, "Asked once or never: rarely fixed.", 88, "a b", step=2)
+    return svg(o, 830, "Testbed 1 has one fact per sentence and six training questions for each; in testbed 2 a sentence states several facts and the tested one gets one question or none")
 
 
-S("tbs", "Two testbeds", _tbs(), steps=2)
+S("tbs", "Two testbeds", _tbs(), steps=2, css='''
+.qc.maybe rect{stroke:var(--acc);stroke-width:4;stroke-dasharray:9 7}
+.qc.maybe text{fill:var(--acc-ink)}
+''')
 
 # ---------------------------------------------------------------- 8 testbed 1 and the map
 def _tb1():
@@ -225,16 +234,17 @@ def _tb1():
     c2, w2 = fact(w1 + 100, 600, "United States", size=56, h=116, pad=30, step=2, until=3)
     o += c1 + arrow(w1 + 16, 658, w1 + 84, 658, w=5, step=2, until=3) + c2
     # click 3: the left gives way to how the picture is read
-    o += big(0, 280, ["→  new values in", "↑  the rest kept"], 84, step=3, lh=104)
-    o += T(0, 540, "goal: top right", 84, "a b", step=3)
+    o += big(0, 280, ["→  new values in", "↑  the rest kept"], 84, step=3, until=4, lh=104)
+    o += T(0, 540, "goal: top right", 84, "a b", step=3, until=4)
+    o += big(0, 300, ["Old memory:", "2% new,", "98% kept."], 104, step=4, lh=120)
     p = plane1()
     o += p.axes(step=3)
     o += p.corner("br", ["new values in,", "the rest lost"], step=3)
-    o += p.point(2.4, 98.1, "old memory", cls="f-ink", step=3, dx=40, dy=78, size=60, sub="2% →, 98% ↑", subsize=56, subcls="b num")
+    o += p.point(2.4, 98.1, "old memory", cls="f-ink", step=4, dx=40, dy=78, size=60)
     return svg(o, 800, "A single-fact sentence changes its value; a test question chains several facts; the old memory sits in the top left of the map")
 
 
-S("tb1", "Testbed 1: one fact per sentence", _tb1(), steps=3, cite="MQuAKE-Remastered: Zhong et al., ICLR 2025")
+S("tb1", "Testbed 1: one fact per sentence", _tb1(), steps=4, cite="MQuAKE-Remastered: Zhong et al., ICLR 2025")
 
 # ---------------------------------------------------------------- 9 fix 1: merging
 def _merge():
@@ -257,10 +267,11 @@ def _merge():
     o += p.path([(5.3, 95.7), (72.5, 37.0), (73.3, 18.6)], cls="trail", w=8, draw=False, step=2)
     ox, oy = p.px(2.4), p.py(98.1)
     o += p.point(2.4, 98.1, cls="f-ink")
-    o += T(ox + 58, oy + 16, "old memory", 44, "b hl") + T(ox + 314, oy + 16, "and α = 0.5", 44, "a b hl", step=1)
+    o += f'<rect x="{ox + 50:.1f}" y="{oy - 24:.1f}" width="500" height="52" style="fill:var(--paper)"/>'   # the grid line would cut the label in two
+    o += T(ox + 58, oy + 14, "old memory", 40, "b") + T(ox + 308, oy + 14, "and α = 0.5", 40, "a b", step=1)
     o += p.point(5.3, 95.7, cls="f-acc", step=1)
-    o += p.point(72.5, 37.0, "α = 0.7", cls="f-acc", step=2, dx=-40, dy=-14, anchor="end", sub="rest 37%", subsize=48, subcls="b num")
-    o += p.point(73.3, 18.6, "α = 0.8", cls="f-acc", step=2, dx=-40, dy=30, anchor="end", sub="rest 19%", subsize=48, subcls="b num")
+    o += p.point(72.5, 37.0, "α = 0.7", cls="f-acc", step=2, dx=-44, dy=34, anchor="end", sub="rest 37%", subsize=48, subcls="b num")
+    o += p.point(73.3, 18.6, "α = 0.8", cls="f-acc", step=2, dx=-44, dy=38, anchor="end", sub="rest 19%", subsize=48, subcls="b num")
     return svg(o, 800, "Merging at an increasing share of the second model moves the memory from the top left to the bottom right of the map, never to the goal")
 
 
@@ -282,15 +293,15 @@ def _read():
     o += T(0, 346, "nothing memorized", 40, "g", step=1, until=3) + N(0, 500, 93.4, 148, "b m", at=1, step=1, until=3)
     o += T(480, 346, "old facts memorized", 40, "b", step=2, until=3) + N(480, 500, 58.0, 148, "b", at=2, step=2, until=3)
     o += big(0, 630, ["Same note, same model:", "35 points lost."], 80, step=2, until=3)
-    o += T(0, 478, "nothing memorized: 93.4%", 44, "g", step=3) + T(0, 536, "old facts memorized: 58.0%", 44, "b", step=3)
-    o += big(0, 668, ["It answers with", "what it memorized."], 92, step=3)
+    o += T(0, 456, "nothing memorized: 93.4%", 40, "g", step=3) + T(0, 506, "old facts memorized: 58.0%", 40, "b", step=3)
+    o += big(0, 614, ["One time in five,", "it still answers", "what it memorized."], 80, step=3, lh=88)
     p = plane1()
     o += p.axes()
     o += p.move((2.4, 98.1), (58.0, 98.8), step=2)
     o += p.point(2.4, 98.1, "old memory", cls="f-ink", dx=24, dy=80, size=40)
     ax, ay = p.px(93.4), p.py(97.4)
-    o += p.diamond(93.4, 97.4, step=1)
-    o += T(p.px(100), ay + 124, "nothing", 42, "b hl", anchor="end", step=1) + T(p.px(100), ay + 170, "memorized", 42, "b hl", anchor="end", step=1)
+    o += p.diamond(93.4, 97.4, step=1, r=22)
+    o += T(p.px(100), ay + 84, "nothing", 42, "b hl", anchor="end", step=1) + T(p.px(100), ay + 130, "memorized", 42, "b hl", anchor="end", step=1)
     bx, by = p.px(58.0), p.py(98.8)
     o += p.point(58.0, 98.8, cls="f-acc", step=2)
     o += T(bx, by + 78, "+ note", 44, "a b hl", anchor="middle", step=2)
@@ -311,12 +322,10 @@ def _replay():
     o += big(0, 546, ["No replay:", "the rest is forgotten."], 64, "g", step=0, until=1)
     o += T(0, 300, "what changed", 50, "b", step=1, until=2) + N(0, 456, 97.4, 148, "b", at=1, step=1, until=2)
     o += T(480, 300, "the rest", 50, "b", step=1, until=2) + N(480, 456, 97.4, 148, "b", at=1, step=1, until=2)
-    o += T(0, 300, "97.4% and 97.4%", 44, "g", step=2, until=3)
-    o += N(0, 496, 28.5, 190, "b", at=2, step=2, until=3)
-    o += big(0, 596, ["of the cost of", "training from scratch"], 64, step=2, until=3)
-    o += T(0, 300, "97.4% and 97.4%, at 28.5% of the cost", 40, "g", step=3)
-    o += big(0, 440, ["The catch: one fact", "per sentence."], 92, "b a", step=3)
-    o += big(0, 660, ["Every tested fact had", "a training question."], 56, step=3)
+    o += big(0, 560, ["at 28.5% of the cost", "of training from scratch"], 56, "b", step=1, until=2, lh=66)
+    o += T(0, 300, "97.4% and 97.4%, at 28.5% of the cost", 40, "g", step=2)
+    o += big(0, 440, ["The catch: one fact", "per sentence."], 92, "b a", step=2)
+    o += big(0, 660, ["Every tested fact had", "six training questions."], 56, step=2)
     p = plane1()
     o += p.axes()
     o += p.corner("br", ["new values in,", "the rest lost"])
@@ -327,7 +336,7 @@ def _replay():
     return svg(o, 800, "Training on the changes alone lands in the bottom right; adding replayed unchanged facts moves the memory to the goal corner")
 
 
-S("replay", "Fix 3: train again, with replay", _replay(), steps=3)
+S("replay", "Fix 3: train again, with replay", _replay(), steps=2)
 
 # ---------------------------------------------------------------- 12 question 2
 def _q2fig():

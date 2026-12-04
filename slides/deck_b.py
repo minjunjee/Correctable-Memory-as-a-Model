@@ -27,15 +27,16 @@ def _multi():
     o += big(0, 560, ["Which team does", "Luka Dumančić play for?"], 116, step=2, until=3)
     o += T(0, 314, "The test asks: " + TESTQ, 50, "b", step=3)
     # the two kinds of training question, side by side
-    o += big(0, 446, ["Untargeted"], 116, step=3) + T(0, 508, "written from the sentence alone", 46, "g", step=3)
+    o += big(0, 440, ["Untargeted"], 116, step=3) + T(0, 516, "written from the sentence alone", 46, "g", step=3)
     for j in range(4):
-        o += qchip(j * 88, 532, s=76, step=3)
-    o += T(0, 678, "none about the team", 60, "b", step=3)
-    o += big(900, 446, ["Targeted"], 116, "b a", step=4) + T(900, 508, "written from the test\'s answer", 46, "a", step=4)
+        o += qchip(j * 88, 540, s=76, step=3)
+    o += T(0, 684, "tested fact: once or never", 60, "b", step=3)
+    o += T(0, 742, "never: 3 in 10 sentences", 44, "", step=3) + T(0, 794, "once: 4 in 10", 44, "", step=3)
+    o += big(900, 440, ["Targeted"], 116, "b a", step=4) + T(900, 516, "written from the test\'s answer", 46, "a", step=4)
     for j in range(5):
-        o += qchip(900 + j * 88, 532, s=76, cls="acc", step=4)
-    o += T(900, 678, "all about the team", 60, "a b", step=4)
-    o += big(900, 740, ["Impossible in practice:", "the best case only."], 52, "b", step=4, lh=56)
+        o += qchip(900 + j * 88, 540, s=76, cls="acc", step=4)
+    o += T(900, 684, "all about the tested fact", 60, "a b", step=4)
+    o += big(900, 744, ["Impossible in practice:", "the best case only."], 50, "b", step=4, lh=54)
     return svg(o, 840, "The sentence about Luka Dumančić states five facts; the generated questions ask about four of them and the test asks about the fifth")
 
 
@@ -73,7 +74,7 @@ def _k():
         dl = f' style="transition-delay:{0.15 * i + 0.1:.2f}s"'
         o += f'<circle cx="{px(k):.1f}" cy="{py(v):.1f}" r="16" class="f-acc pt"{dl} data-step="1"/>'
     o += f'<circle cx="{px(6):.1f}" cy="{py(59.5):.1f}" r="20" class="pt gray" data-step="2"/>'
-    o += T(px(6) - 6, py(59.5) + 70, "same question ×6", 42, "b hl", anchor="end", step=2)
+    o += T(px(6) - 34, py(59.5) + 14, "same question ×6", 42, "b hl", anchor="end", step=2)
     # what is varied, then one number per click
     o += T(tx, 56, "Question 2", 36, "a b")
     o += big(tx, 150, ["Six training questions", "per sentence."], 60, step=0, until=1)
@@ -89,7 +90,8 @@ def _k():
         o += N(tx, 396, v, 210, cls, at=stp, dec=dec, suffix=suf, step=stp, until=unt)
         o += big(tx, 480, subs, 60, "b", step=stp, until=unt, lh=70)
     o += big(tx, 640, ["though the sentence itself", "was in training"], 50, "b", step=1, until=2, lh=58)
-    o += big(0, 692, ["What was asked is in the weights.", "A new wording can still miss it."], 84, step=3, lh=96)
+    o += big(tx, 486, ["It is in the weights.", "A new wording can miss it."], 48, "b", step=3, lh=58)
+    o += big(0, 692, ["Never asked: 9%. Once: 44%.", "Asked six ways: 78%."], 84, step=3, lh=96)
     return svg(o, 830, "Accuracy on a new question rises from 9 to 78 percent as the number of distinct training questions about the tested fact goes from zero to six")
 
 
@@ -120,16 +122,17 @@ def _sys():
     o += '</g>'
     # click 2: a memory that is retrained every month answers on its own
     o += T(0, 330, "reader alone: 47% new, 31% old", 48, "g", step=2)
-    o += f'<g data-step="2"><rect x="0" y="392" width="560" height="190" rx="18" class="box"/>' + T(280, 492, "memory", 96, "b", anchor="middle") + T(280, 550, "retrained every month", 42, "", anchor="middle") + '</g>'
+    o += f'<g data-step="2"><rect x="0" y="392" width="560" height="190" rx="18" class="box"/>' + T(280, 482, "memory", 88, "b", anchor="middle") + T(280, 546, "updated every month", 44, "", anchor="middle") + '</g>'
     o += arrow(574, 487, 646, 487, w=4, step=2)
     a, aw = fact(660, 420, "NK Nafta Lendava", cls="acc ans", step=2, size=68, h=134, pad=30)
     o += a
-    o += T(0, 652, "It answers from memory, with no notes.", 52, "", step=2, until=3)
+    o += T(0, 690, "The memory helps the reader.", 88, "b", step=2, until=3)
+    o += T(0, 762, "new sentences only, no replay · it answers without notes", 44, "g", step=2, until=3)
     # click 3: its answer is used only when a note backs it
     cx = 660 + aw / 2
     o += poly([(cx, 412), (cx, 270), (935, 270), (935, 142)], cls="s-acc", w=5, mk="ah-acc", step=3)
     o += T(cx + 22, 366, "in the notes?", 48, "a b hl", step=3)
-    o += big(0, 682, ["Trust the memory", "only if a note agrees."], 96, step=3, lh=102)
+    o += big(0, 686, ["Trust the memory", "only if a note agrees."], 88, step=3, lh=98)
     return svg(o, 830, "A reader LLM answers from a store that keeps old and new sentences; a monthly retrained memory answers on its own; the memory is trusted only when a note contains its answer")
 
 
@@ -156,21 +159,38 @@ def _res():
     # first the familiar full square, with the box that the later views enlarge
     o = pf.axes(step=0, until=1)
     o += pf.window(p, step=0, until=1)
-    o += T(pf.px(40), pf.py(60) + 60, "all later results", 44, "b hl", step=0, until=1) + T(pf.px(40), pf.py(60) + 112, "land in this box", 44, "b hl", step=0, until=1)
+    o += T(pf.px(40), pf.py(60) + 76, "all later results", 44, "b hl", step=0, until=1) + T(pf.px(40), pf.py(60) + 128, "land in this box", 44, "b hl", step=0, until=1)
     fx, fy = pf.px(RD[0]), pf.py(RD[1])
     o += f'<circle cx="{fx:.1f}" cy="{fy:.1f}" r="24" class="pt f-ink" data-step="0" data-until="1"/>'
-    # then the box, enlarged; the goal is outside it, up and to the right
-    o += p.axes(step=1, goal=False)
+    # then the box, enlarged; the goal is outside it, up and to the right. The whole map steps aside for the click that says why
+    o += '<g class="mapz">' + p.axes(step=1, goal=False)
     gx, gy = p.x0 + p.w, p.yb - p.h
     o += T(gx - 52, gy - 14, "goal", 44, "b", anchor="end", step=1) + arrow(gx - 42, gy - 20, gx - 4, gy - 58, cls="s-ink", w=5, mk="ah-ink", step=1)
+    o += p.move(RD, TG, step=2)
+    ax, ay = (p.px(RD[0]) + p.px(TG[0])) / 2, (p.py(RD[1]) + p.py(TG[1])) / 2
+    o += T(ax, ay + 70, "+26", 60, "a b hl", anchor="middle", step=2, until=5)
+    o += p.move(RD, UN, cls="s-g", head="ahb", step=3)
+    mx, my = (p.px(RD[0]) + p.px(UN[0])) / 2, (p.py(RD[1]) + p.py(UN[1])) / 2
+    o += T(mx + 40, my + 24, "−8", 60, "b hl", step=3)
+    for xv, yv in REMEDIES:
+        o += p.point(xv, yv, cls="gray", step=5, r=12)
+    o += T(p.px(57.7) + 30, p.py(75.2) + 56, "57.7", 48, "b hl", step=5)
+    rx, ry = p.px(RD[0]), p.py(RD[1])
+    o += f'<circle cx="{rx:.1f}" cy="{ry:.1f}" r="24" class="pt f-ink" data-step="1"/>' + T(rx - 26, ry - 70, "reader alone", 48, "b hl", step=1)
+    o += p.point(*TG, "targeted", cls="f-acc", step=2, dx=0, dy=-42, anchor="middle", lcls="a b", size=54)
+    o += p.point(*UN, cls="hollow acc", step=3)
+    o += T(p.x0 + 20, p.py(UN[1]) + 104, "untargeted", 54, "b hl", step=3)
+    o += p.diamond(*DF, step=6)
+    o += T(p.x0 + p.w - 24, p.py(DF[1]) + 92, "date filtering", 50, "b hl", anchor="end", step=6)
+    o += '</g>'
     # what the large number counts
     o += T(0, 56, "changed facts answered with the new value", 40, "")
     # one number per click, as large as the column allows, and what it means in a few words
     o += T(0, 118, "reader alone 47.1%", 44, "g", step=1, until=2)
     o += big(0, 250, ["Zoomed in.", "Axes start", "at 40 and 60."], 100, step=1, until=2, lh=112)
     hero = [(0, 1, "reader alone", "b", 47.1, []),
-            (2, 3, "+ memory, targeted", "b a", 72.7, ["but it needs", "the test\'s answer"]),
-            (5, 6, "four more attempts", "b", 57.7, ["at best, without", "the test\'s answer"]),
+            (2, 3, "+ memory, targeted", "b a", 72.7, ["but it needs", "the test's answer"]),
+            (5, 6, "four more attempts", "b", 57.7, ["the best of four.", "Targeted: 72.7%"]),
             (6, None, "no memory, filter by date", "b", 76.6, ["needs dated", "documents"])]
     for stp, unt, lab, cls, v, subs in hero:
         o += T(0, 186, lab, 50, cls, step=stp, until=unt)
@@ -181,45 +201,37 @@ def _res():
     o += T(0, 372, "+ memory, untargeted", 44, "b", step=3, until=4) + N(0, 516, 44.7, 156, "b", at=3, step=3, until=4)
     o += T(0, 600, "reader alone: 47.1%", 56, "", step=3, until=4)
     o += T(0, 680, "no gain, the rest −8", 60, "b", step=3, until=4)
-    # click 4: why. On its own, the untargeted memory does not know the new values
-    o += T(0, 152, "the memory alone", 50, "b", step=4, until=5)
-    o += N(0, 316, 65.8, 156, "b a", at=4, step=4, until=5) + T(0, 372, "trained on targeted questions", 44, "a b", step=4, until=5)
-    o += N(0, 546, 20.0, 156, "b", at=4, step=4, until=5) + T(0, 602, "on untargeted questions", 44, "b", step=4, until=5)
-    o += big(0, 672, ["It does not know", "the new values."], 50, "b", step=4, until=5, lh=58)
-    o += p.move(RD, TG, step=2)
-    ax, ay = (p.px(RD[0]) + p.px(TG[0])) / 2, (p.py(RD[1]) + p.py(TG[1])) / 2
-    o += T(ax, ay + 70, "+26", 60, "a b hl", anchor="middle", step=2, until=5)
-    o += p.move(RD, UN, cls="s-g", head="ahb", step=3)
-    mx, my = (p.px(RD[0]) + p.px(UN[0])) / 2, (p.py(RD[1]) + p.py(UN[1])) / 2
-    o += T(mx + 40, my + 24, "−8", 60, "b hl", step=3)
-    for xv, yv in REMEDIES:
-        o += p.point(xv, yv, cls="gray", step=5, r=16)
-    o += T(p.px(57.7) + 30, p.py(75.2) + 56, "57.7", 48, "b hl", step=5)
-    rx, ry = p.px(RD[0]), p.py(RD[1])
-    o += f'<circle cx="{rx:.1f}" cy="{ry:.1f}" r="24" class="pt f-ink" data-step="1"/>' + T(rx - 26, ry - 70, "reader alone", 48, "b hl", step=1)
-    o += p.point(*TG, "targeted", cls="f-acc", step=2, dx=0, dy=-42, anchor="middle", lcls="a b", size=54)
-    o += p.point(*UN, cls="hollow acc", step=3)
-    o += T(p.x0 + 20, p.py(UN[1]) + 88, "untargeted", 54, "b hl", step=3)
-    o += p.diamond(*DF, step=6)
-    o += T(p.x0 + p.w - 12, p.py(DF[1]) + 92, "date filtering", 54, "b hl", anchor="end", step=6)
+    # click 4: why, on the whole width. Alone, the untargeted memory does not know the new values,
+    # because its training questions asked about the tested fact once or never
+    o += T(0, 150, "the memory alone", 56, "b", step=4, until=5)
+    o += T(0, 250, "targeted", 54, "a b", step=4, until=5) + N(0, 448, 65.8, 210, "b a", at=4, step=4, until=5)
+    o += T(0, 520, "tested fact asked about six times", 46, "a", step=4, until=5)
+    o += T(900, 250, "untargeted", 54, "b", step=4, until=5) + N(900, 448, 20.0, 210, "b", at=4, step=4, until=5)
+    o += T(900, 520, "asked once or never", 46, "b", step=4, until=5)
+    o += T(0, 668, "Asked once or never, so not known.", 92, "b", step=4, until=5)
+    o += T(0, 750, "Question 2: never asked 9%, once 44%, six ways 78%", 46, "g", step=4, until=5)
     return svg(o, 800, "On the map, a memory trained on targeted questions moves the system far to the right, an untargeted one moves it down, and date filtering without a memory is furthest right")
 
 
-S("res", "Main result", _res(), steps=6)
+S("res", "Main result", _res(), steps=6, css='''
+.sl-res .mapz{transition:opacity .4s ease}
+.sl-res[data-now="4"] .mapz{opacity:0}
+''')
 
 # ---------------------------------------------------------------- 17 when to use such a memory
 def _when():
-    o = box(0, 10, 560, 140, "Dated documents?", size=52)
-    o += arrow(574, 80, 690, 80, w=4) + T(632, 58, "yes", 44, "b", anchor="middle")
-    o += big(720, 90, ["Filter by date."], 76) + T(720, 150, "76.6%, with no memory", 44, "g")
-    o += arrow(280, 162, 280, 262, w=4, step=1) + T(304, 230, "no", 44, "b", step=1)
-    o += box(0, 274, 560, 140, "Know the questions?", size=50, step=1)
-    o += arrow(574, 344, 690, 344, w=4, step=1) + T(632, 322, "yes", 44, "b", anchor="middle", step=1)
-    o += big(720, 326, ["A memory, with several", "wordings per fact."], 76, step=1)
-    o += arrow(280, 426, 280, 526, w=4, step=2) + T(304, 494, "no", 44, "b", step=2)
+    o = box(0, 10, 600, 140, "Dated documents?", size=52)
+    o += arrow(614, 80, 720, 80, w=4) + T(667, 58, "yes", 44, "b", anchor="middle")
+    o += big(750, 90, ["Filter by date."], 76) + T(750, 150, "76.6%, with no memory", 44, "g")
+    o += arrow(300, 162, 300, 262, w=4, step=1) + T(324, 230, "no", 44, "b", step=1)
+    o += box(0, 274, 600, 140, "Known question types?", size=48, step=1)
+    o += arrow(614, 344, 720, 344, w=4, step=1) + T(667, 322, "yes", 44, "b", anchor="middle", step=1)
+    o += big(750, 326, ["A memory, with several", "wordings per fact."], 76, step=1)
+    o += T(750, 478, "+19 on changed facts, −3.7 on the rest", 44, "g", step=1)
+    o += arrow(300, 426, 300, 526, w=4, step=2) + T(324, 494, "no", 44, "b", step=2)
     o += big(0, 650, ["Otherwise: not reliable yet."], 100, step=2)
     o += T(0, 716, "44.7% to 57.7%, against 47.1% for the reader alone", 44, "g", step=2)
-    return svg(o, 740, "Two questions decide where a question-trained memory fits: dated documents, and questions known in advance")
+    return svg(o, 740, "Two questions decide where a question-trained memory fits: dated documents, and question types known in advance")
 
 
 S("when", "When to use such a memory", _when(), steps=2)
@@ -241,8 +253,9 @@ S("back", "Back to question 1", '''
 <p class="qt">How do you change one fact a language model has memorized, and nothing else?</p>
 <p class="q2 a1 rise" data-step="1"><span class="lb">One fact per sentence</span>Retrain, with replay.</p>
 <p class="q2 a2 rise" data-step="2"><span class="lb">Several facts per sentence</span>Only what was asked can be fixed, or found.</p>
-<p class="q3 rise" data-step="3">A memory model knows<br>only what it was asked.</p></div>''', steps=3, h1=False, css='''
-.q.wide{width:1700px;top:90px}
+<p class="q3 rise" data-step="3">A memory model knows<br>only what it was asked.</p>
+<p class="q4 rise" data-step="3">First check: did the writer of the training questions know the test?</p></div>''', steps=3, h1=False, css='''
+.q.wide{width:1700px;top:70px}
 .sl-back .qn{margin-bottom:22px}
 .sl-back .qt{font-size:92px;line-height:1.1;transition:font-size .5s ease,color .5s ease}
 .sl-back.ge1 .qt{font-size:38px;color:var(--mute);font-weight:500}
@@ -252,7 +265,8 @@ S("back", "Back to question 1", '''
 .sl-back .a2{font-size:108px;letter-spacing:-.02em;white-space:normal;text-wrap:balance}
 .sl-back.ge3 .a2{font-size:70px;letter-spacing:0;white-space:nowrap}
 .sl-back .q2 .lb{display:block;font-size:42px;font-weight:400;letter-spacing:0;color:var(--ink2);margin-bottom:2px}
-.sl-back .q3{margin:54px 0 0;font-size:146px;line-height:1.04;font-weight:600;letter-spacing:-.025em;color:var(--acc-ink)}
+.sl-back .q3{margin:40px 0 0;font-size:146px;line-height:1.04;font-weight:600;letter-spacing:-.025em;color:var(--acc-ink)}
+.sl-back .q4{margin:30px 0 0;font-size:46px;line-height:1.2;color:var(--ink);font-weight:500}
 ''')
 
 # ---------------------------------------------------------------- backup: initial memory and updates

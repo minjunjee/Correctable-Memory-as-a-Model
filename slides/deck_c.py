@@ -87,7 +87,7 @@ def _leak():
 
 
 S("b_leak", "Backup: is it word overlap?", _leak(), cite=CP,
-  fn="Sec. 5 and Appendix C. Word overlap: Jaccard on lowercased words. Below 0.3 (152 sentences): 16.8 to 40.8, repetition 24.3. Below 0.5 (878): 30.1 to 64.4, repetition 44.5.", css='''
+  fn="Sec. 5 and Appendix F. Word overlap: Jaccard on lowercased words. Below 0.3 (152 sentences): 16.8 to 40.8, repetition 24.3. Below 0.5 (878): 30.1 to 64.4, repetition 44.5.", css='''
 .sl-b_leak .pt{stroke:var(--paper);stroke-width:3}
 ''')
 
@@ -98,7 +98,7 @@ S("b_checks", "Backup: checks", '''
 <li><b>The scoring rule.</b><span class="ev">An answer counts if it contains every word of the gold answer. On 600 sampled answers this agrees with an LLM judge 96.3% of the time.</span></li>
 <li><b>Seeds.</b><span class="ev">Over three update seeds: replay 96.7 to 97.4% on questions whose answer changed; the four default merges at most 8.9%.</span></li>
 <li><b>TIES at MeMo's density.</b><span class="ev">Keeping 30% of the entries, as MeMo's best merge does: 3.0% on questions whose answer changed, 97.2% on the others.</span></li>
-</ol>''', cite=CP, fn="Sec. 4.3, Appendix A and Appendix C of the paper.", css='''
+</ol>''', cite=CP, fn="Sec. 4.3, Table 1, Appendix A and Appendix C of the paper.", css='''
 .sl-b_checks ol.nl li{margin-bottom:34px;font-size:36px}
 ''')
 
