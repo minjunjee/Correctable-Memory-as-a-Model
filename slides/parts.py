@@ -48,7 +48,7 @@ def box(x, y, w, h, title, sub=None, cls="box", size=36, step=None, until=None, 
     cy = y + h / 2
     if sub:
         o += T(x + w / 2, cy - 4, title, size, tcls, anchor="middle")
-        o += T(x + w / 2, cy + size * 0.95, sub, round(size * 0.66), "g", anchor="middle")
+        o += T(x + w / 2, cy + size * 0.95, sub, max(24, round(size * 0.68)), "g", anchor="middle")
     else:
         o += T(x + w / 2, cy + size * 0.35, title, size, tcls, anchor="middle")
     return o + '</g>'
@@ -110,29 +110,41 @@ class Plane:
     def py(self, v):
         return self.yb - self.h * (v - self.yr[0]) / (self.yr[1] - self.yr[0])
 
-    def axes(self, step=None, goal=True):
+    def axes(self, step=None, goal=True, until=None):
         x0, x1, yb, yt = self.x0, self.x0 + self.w, self.yb, self.yb - self.h
-        o = f'<g class="plane"{st(step)}>'
+        o = f'<g class="plane"{st(step, until)}>'
         gx = (25, 50, 75, 100) if self.full else [v for v in self.xt if v != self.xr[0]]
         gy = (25, 50, 75, 100) if self.full else [v for v in self.yt if v != self.yr[0]]
         for v in gx:
             o += f'<path d="M{self.px(v):.1f},{yt} V{yb}" class="s-line f-none" stroke-width="1.3"/>'
         for v in gy:
             o += f'<path d="M{x0},{self.py(v):.1f} H{x1}" class="s-line f-none" stroke-width="1.3"/>'
-        o += f'<path d="M{x0},{yt} V{yb} H{x1}" class="s-g f-none" stroke-width="2.2"/>'
+        if self.full:
+            o += f'<path d="M{x0},{yt} V{yb} H{x1}" class="s-g f-none" stroke-width="2.2"/>'
+        else:
+            o += f'<rect x="{x0}" y="{yt}" width="{self.w}" height="{self.h}" class="s-m f-none" stroke-width="1.6"/>'
         for v in self.xt:
-            o += T(self.px(v), yb + 34, str(v), 22, "m", anchor="middle")
+            o += T(self.px(v), yb + 36, str(v), 23, "m", anchor="middle")
         for v in self.yt:
-            o += T(x0 - 14, self.py(v) + 8, str(v), 22, "m", anchor="end")
-        o += T(x1, yb + 74, self.xlab, 25, "g", anchor="end")
+            o += T(x0 - 14, self.py(v) + 8, str(v), 23, "m", anchor="end")
+        o += T(x1, yb + 76, self.xlab, 25, "g", anchor="end")
         o += T(x0 - 44, yt - 26, self.ylab, 25, "g")
         if goal and self.full:
             o += f'<circle cx="{x1}" cy="{yt}" r="17" class="goal"/><circle cx="{x1}" cy="{yt}" r="5" class="f-g"/>'
             o += T(x1, yt - 30, "goal", 24, "g", anchor="middle")
         elif goal:
             o += arrow(x1 - 58, yt + 64, x1 - 16, yt + 22, cls="s-m", w=2.2, mk="ah-m")
-            o += T(x1 - 66, yt + 76, "better", 22, "m", anchor="end")
+            o += T(x1 - 66, yt + 76, "better", 23, "m", anchor="end")
         return o + '</g>'
+
+    def window(self, other, step=None, until=None, label=None):
+        """The rectangle of another (zoomed) plane, drawn on this one."""
+        x, y = self.px(other.xr[0]), self.py(other.yr[1])
+        w, h = self.px(other.xr[1]) - x, self.py(other.yr[0]) - y
+        o = f'<rect x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" height="{h:.1f}" class="s-m f-none" stroke-width="1.6"{st(step, until)}/>'
+        if label:
+            o += T(x, y + h + 30, label, 23, "m", step=step, until=until)
+        return o
 
     def corner(self, pos, lines, step=None, until=None, size=24):
         """Plain words in a corner of the map, so the corners can be read without the axis titles. pos: tr or br."""
@@ -166,9 +178,9 @@ class Plane:
         if label:
             a = f' text-anchor="{anchor}"' if anchor else ""
             o += f'<text x="{cx + dx:.1f}" y="{cy + dy:.1f}" font-size="{size}" class="{lcls}"{a}>{label}</text>'
-            t = sub if sub else (f"{xv:.1f}, {yv:.1f}" if val else None)
+            t = sub if sub else (f"changed {xv:.1f} · rest {yv:.1f}" if val else None)
             if t:
-                o += f'<text x="{cx + dx:.1f}" y="{cy + dy + size * 1.1:.1f}" font-size="21" class="m num"{a}>{t}</text>'
+                o += f'<text x="{cx + dx:.1f}" y="{cy + dy + size * 1.12:.1f}" font-size="22" class="m num"{a}>{t}</text>'
         return o + '</g>'
 
     def path(self, pts, cls="s-ink", w=3.5, step=None, until=None, draw=True, extra=""):
@@ -208,13 +220,13 @@ class Line:
             o += f'<path d="M{self.px(v):.1f},{self.y - 7} V{self.y + 7}" class="s-line f-none" stroke-width="2"/>'
         for v in ticks:
             o += f'<path d="M{self.px(v):.1f},{self.y - 11} V{self.y + 11}" class="s-g f-none" stroke-width="2.2"/>'
-            o += T(self.px(v), self.y + 42, f"{v}{suffix}", 22, "m", anchor="middle")
+            o += T(self.px(v), self.y + 44, f"{v}{suffix}", 23, "m", anchor="middle")
         if label:
             o += T(self.x1 if label_at == "end" else self.x0, self.y + 84, label, 25, "g", anchor=label_at)
         return o + '</g>'
 
     def mark(self, v, label=None, value=None, up=True, cls="f-ink", lcls="b", step=None, until=None, stem=64, r=12, size=28,
-             anchor="middle", detail=None, dxl=0, vsize=36, vcls=""):
+             anchor="middle", detail=None, dxl=0, vsize=36, vcls="", shape="circle"):
         """A dot on the line with a stem. Read from the top: label, gray detail, value (up) or value, label, detail (down)."""
         x = self.px(v)
         vt = f"{v:.1f}" if value is None else value
@@ -232,7 +244,11 @@ class Line:
             yl = yv + size + 14
             yd = yl + 32
         o += f'<path d="M{x:.1f},{self.y} V{ys}" class="s-m f-none" stroke-width="2"/>'
-        o += f'<circle cx="{x:.1f}" cy="{self.y}" r="{r}" class="pt {cls}"/>'
+        if shape == "diamond":
+            q = r + 2
+            o += f'<polygon points="{x:.1f},{self.y - q} {x + q:.1f},{self.y} {x:.1f},{self.y + q} {x - q:.1f},{self.y}" class="pt {cls}"/>'
+        else:
+            o += f'<circle cx="{x:.1f}" cy="{self.y}" r="{r}" class="pt {cls}"/>'
         o += f'<text x="{tx:.1f}" y="{yv:.1f}" font-size="{vsize}" class="b num {vcls}" {a}>{vt}</text>'
         if label:
             o += f'<text x="{tx:.1f}" y="{yl:.1f}" font-size="{size}" class="{lcls}" {a}>{label}</text>'
@@ -284,4 +300,7 @@ CSS = '''
 .big{font-size:44px;line-height:1.3;font-weight:600;margin:0}
 .shake{animation:wob .5s ease}
 .dash{stroke-dasharray:9 7}
+:root{--mute:#676e78}
+.note.old{stroke:var(--mute);stroke-dasharray:7 6}
+.thin{stroke-dasharray:3 7}
 '''

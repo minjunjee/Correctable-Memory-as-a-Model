@@ -33,6 +33,7 @@ S("b_arch", "Backup: a standard Transformer", '''
   '''</tbody></table>''', cite=CP, fn="Tables 1, 6, 10 and 11 of the paper. The 7B standard Transformer goes from 65.1 to 82.8 in the last row.", css='''
 .sl-b_arch table.bt{font-size:30px}
 .sl-b_arch table.bt td{padding:12px 26px}
+.sl-b_arch table.bt td:first-child{padding-left:6px}
 .sl-b_arch table.bt td .sec{font-size:20px;margin-top:2px}
 .thsub{display:block;font-size:20px;color:var(--mute);font-weight:400;margin-top:2px}
 ''')
@@ -50,6 +51,7 @@ S("b_hoh", "Backup: systems on HoH-QA, targeted questions", '''
   '''</tbody></table>''', cite=CP, fn="Table 3 of the paper: HoH-QA test, 9B reader, 0.8B memory trained with targeted questions, three update seeds.", css='''
 .sl-b_hoh table.bt{font-size:32px}
 .sl-b_hoh table.bt td{padding:15px 26px}
+.sl-b_hoh table.bt td:first-child{padding-left:6px}
 table.bt td.hl,table.bt th.hl{background:var(--acc-soft)}
 ''')
 
@@ -75,13 +77,13 @@ def _leak():
         o += f'<circle cx="{px(k):.1f}" cy="{py(v):.1f}" r="9" class="f-acc pt"/>' + T(px(k), py(v) + 40, f"{v:.1f}", 26, "b num", anchor="middle")
     o += T(px(6) + 20, py(78.2) + 8, "all 2,000 sentences: 78.2", 24, "g")
     o += T(px(6) + 20, py(54.5) + 8, "434 low-overlap sentences", 24, "a b")
-    o += f'<circle cx="{px(6):.1f}" cy="{py(35.7):.1f}" r="11" class="rep"/>'
-    o += T(px(6) + 20, py(35.7) + 8, "the same question six times: 35.7", 24, "b")
+    o += f'<circle cx="{px(6):.1f}" cy="{py(35.7):.1f}" r="10" class="pt gray"/>'
+    o += T(px(6) + 20, py(35.7) + 8, "one question repeated six times: 35.7", 24, "b")
     tx = 1170
     o += T(tx, 474, "Keep only the sentences where all six", 27, "g") + T(tx, 512, "training questions share less than 0.4", 27, "g")
     o += T(tx, 550, "of their words with the test question.", 27, "g")
     o += T(tx, 620, "The curve still rises, and six distinct", 30, "b") + T(tx, 660, "questions still beat repetition.", 30, "b")
-    return svg(o, 700, "On the 434 sentences with low word overlap, accuracy still rises from 25.0 to 54.5 percent with more distinct questions, against 35.7 for repetition")
+    return svg(o, 700, "On the 434 sentences with low word overlap, accuracy still rises from 25.0 to 54.5 percent with more distinct questions, against 35.7 for one question repeated")
 
 
 S("b_leak", "Backup: is it word overlap?", _leak(), cite=CP,
