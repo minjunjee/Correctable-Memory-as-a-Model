@@ -43,7 +43,7 @@ S("b_hoh", "Backup: systems on HoH-QA, targeted questions", '''
   _row(2, "Updated memory alone", "", [("65.8", "hl"), ("4.1", ""), ("56.4", "")]) +
   _row(3, "ClashEval rule, adapted", "pick the answer with the higher token-probability percentile", [("70.4", "hl"), ("7.5", ""), ("77.8", "")]) +
   _row(4, "Evidence check", "", [("<b>72.7</b>", "hl"), ("8.8", ""), ("79.1", "")]) +
-  _row(5, "Reader, clean store", "old sentences removed by hand", [("75.3", "hl"), ("0.7", ""), ("77.7", "")]) +
+  _row(5, "Reader, clean store", "old sentences removed with the true replacements", [("75.3", "hl"), ("0.7", ""), ("77.7", "")]) +
   _row(6, "Reader, date filtering", "", [("76.6", "hl"), ("2.3", ""), ("76.7", "")]) +
   _row(7, "Evidence check and date filtering", "", [("80.4", "hl"), ("1.8", ""), ("78.3", "")], cls="last") +
   '''</tbody></table>''', cite=CP, fn="Table 3 of the paper: HoH-QA test, 9B reader, 0.8B memory trained with targeted questions, three update seeds.", css='''

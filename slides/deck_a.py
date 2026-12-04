@@ -45,7 +45,7 @@ def _mam():
         o += T(494, y, q, 30, "g", step=1) + T(1128, y, a, 30, "b", step=1)
     o += T(494, 268, "generated questions and answers", 30, "g", step=1)
     o += poly([(1250, 300), (1250, 372)], step=2) + T(1268, 346, "fine-tune", 26, "g", step=2)
-    o += box(1000, 384, 700, 190, "memory", "a small language model, 0.8B", size=44, step=2)
+    o += box(1000, 384, 700, 190, "memory", "a small language model (0.8B here)", size=44, step=2)
     o += box(0, 404, 400, 150, "querying LLM", "a large model", size=38, step=3)
     o += arrow(414, 446, 986, 446, step=3) + T(700, 428, TESTQ, 28, "", anchor="middle", step=3)
     o += arrow(986, 512, 414, 512, step=3) + T(700, 552, "Rudeš", 34, "b", anchor="middle", step=3)

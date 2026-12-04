@@ -26,12 +26,12 @@ def _multi():
     o += T(0, 290, "What the question generator wrote for this sentence", 28, "g", step=1, until=3)
     o += T(0, 290, "Untargeted: written from the sentence alone", 28, "b", step=3)
     for i, q in enumerate(UNQ):
-        o += T(0, 340 + i * 44, str(i + 1), 26, "m mono", step=1) + T(38, 340 + i * 44, q, 26, "g", step=1)
+        o += T(0, 340 + i * 44, str(i + 1), 26, "m mono", step=1) + T(38, 340 + i * 44, q, 25, "g", step=1)
     o += T(0, 560, "The test asks", 28, "g", step=2) + T(0, 618, TESTQ, 48, "b", step=2)
-    o += T(900, 290, "Targeted: written from the answer the test asks for", 28, "b a", step=3)
+    o += T(950, 290, "Targeted: written from the answer the test asks for", 28, "b a", step=3)
     for i, q in enumerate(TGQ2):
-        o += T(900, 340 + i * 44, q, 26, "a", step=3)
-    o += T(900, 340 + 4 * 44 + 8, "Knowing the test answer in advance is an oracle.", 26, "g", step=3)
+        o += T(950, 340 + i * 44, q, 25, "a", step=3)
+    o += T(950, 340 + 4 * 44 + 8, "Knowing the test answer in advance is an oracle.", 26, "g", step=3)
     return svg(o, 660, "The sentence about Luka Dumančić states five facts; the generated questions ask about four of them and the test asks about the fifth")
 
 
@@ -53,7 +53,11 @@ def _sys():
     o += N(1284, 110, 47.1, 72, "b", at=1, step=1) + T(1524, 106, "new value", 30, "g", step=1)
     o += N(1284, 232, 31.1, 72, "b m", at=1, step=1) + T(1524, 228, "old value", 30, "g", step=1)
     o += box(820, 400, 340, 148, "memory", "0.8B, updated monthly", size=40, step=2)
-    o += arrow(1174, 474, 1262, 474, step=2) + T(1284, 484, "its own answer, no notes", 30, "g", step=2)
+    o += arrow(1174, 474, 1262, 474, step=2)
+    a, aw = fact(1276, 432, "NK Nafta Lendava", cls="acc ans", step=2, size=30)
+    o += a + T(1276, 556, "its own answer, without notes", 28, "g", step=2)
+    o += f'<path d="M{1276 + aw / 2:.0f},424 C{1276 + aw / 2:.0f},330 760,330 664,222" class="s-acc f-none draw" stroke-width="3.5" pathLength="1" data-step="3"/>'
+    o += f'<rect x="18" y="146" width="644" height="74" rx="14" class="ring-ok ping" data-step="3"/>'
     o += T(0, 652, "Evidence check: if the five notes contain the memory's answer, use it.", 40, "b", step=3)
     o += T(0, 708, "Otherwise use the reader's.", 40, "b", step=3)
     return svg(o, 730, "A reader LLM answers from a store that keeps old and new sentences; a monthly updated memory answers on its own; an evidence check combines them")
@@ -62,6 +66,7 @@ def _sys():
 S("sys", "Testbed 2: a reader, a store, a memory", _sys(), steps=3, cite=CP,
   fn="HoH-QA: 11,800 sentences valid in June 2024, then 300 changes a month for six months (150 in the test). Reader: Qwen3.5-9B with five BM25 notes. Table 3.", css='''
 .note.new{stroke:var(--acc);fill:var(--acc-soft)}
+.sl-sys .ping.on{animation:ping .7s ease .6s both}
 ''')
 
 # ---------------------------------------------------------------- 11 main result
@@ -76,7 +81,7 @@ S("res", "Main result", '''
   _row(1, "Reader alone", "9B LLM reading the outdated store", [("47.1", "hl"), ("77.4", "")]) +
   _row(2, "Reader and memory, targeted questions", "written from the test answer: an oracle", [("<b>72.7</b>", "hl"), ("79.1", "")], 1) +
   _row(3, "Reader and memory, untargeted questions", "written from the sentence alone", [("<b>44.7</b>", "hl"), ("69.2", "")], 2) +
-  _row(4, "The two best remedies without the oracle", "twelve questions with a confidence threshold / twice the update budget", [("52.7 / 57.7", "hl"), ("76.9 / 75.2", "")], 3) +
+  _row(4, "The two best remedies without the oracle", "change-span updates and a confidence threshold, with twelve questions / with twice the update budget", [("52.7 / 57.7", "hl"), ("76.9 / 75.2", "")], 3) +
   _row(5, "Date filtering, no memory", "drop older near-duplicate sentences from the store", [("<b>76.6</b>", "hl"), ("76.7", "")], 4, cls="last") +
   '''</tbody></table>''', steps=4, cite=CP,
   fn="Tables 3 and 4, HoH-QA test, three update seeds. New value: % of changed facts answered with the new value in the month of the change. Retention: % right on facts that have not changed.",
