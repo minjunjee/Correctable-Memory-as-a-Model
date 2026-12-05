@@ -24,8 +24,23 @@
     // one paragraph per click: mark the one being said
     var ps=nbody.querySelectorAll('p'), c=ps[Math.min(now,ps.length-1)];
     if(c){ c.classList.add('cur'); if(scroll){ try{ notes.scrollTop=Math.max(0,c.offsetTop-(document.body.classList.contains('presenter')?64:44)); }catch(e){} } }
-    var el=started===null?0:(Date.now()-started)/1000;
-    nmeta.textContent='Slide '+(cur+1)+' / '+slides.length+'  ·  '+(s.getAttribute('data-title')||'')+'  ·  this slide '+fmt(+s.getAttribute('data-sec')||0)+'  ·  planned at start of slide '+fmt(+s.getAttribute('data-cum')||0)+'  ·  elapsed '+fmt(el);
+    renderMeta();
+  }
+  // the line above the script: where we are, the planned time, and the time since the first click (ticks every second)
+  // planned time at the start and at the end of the paragraph being said: the slide's time, split by paragraph length
+  function plan(){
+    var s=slides[cur], cum=+s.getAttribute('data-cum')||0, sec=+s.getAttribute('data-sec')||0;
+    var ps=s.querySelectorAll('aside.notes p'), tot=0, a=0, b=0, i, n, k=Math.min(now,ps.length-1);
+    for(i=0;i<ps.length;i++){ n=ps[i].textContent.length; if(i<k) a+=n; if(i<=k) b+=n; tot+=n; }
+    return tot?[cum+sec*a/tot, cum+sec*b/tot]:[cum,cum+sec];
+  }
+  function renderMeta(){
+    var s=slides[cur], el=started===null?0:(Date.now()-started)/1000, pl=plan(), pace='';
+    if(started!==null) pace = el<pl[0]-5 ? fmt(pl[0]-el)+' ahead' : (el>pl[1]+5 ? fmt(el-pl[1])+' behind' : 'on time');
+    var a=document.createElement('span'), b=document.createElement('b');
+    a.textContent='Slide '+(cur+1)+' / '+slides.length+'  ·  '+(s.getAttribute('data-title')||'')+'  ·  this slide '+fmt(+s.getAttribute('data-sec')||0)+'  ·  this part planned '+fmt(pl[0])+' to '+fmt(pl[1])+'  ·  ';
+    b.textContent='elapsed '+fmt(el)+(pace?'  ·  '+pace:'');
+    nmeta.textContent=''; nmeta.appendChild(a); nmeta.appendChild(b);
   }
   function apply(){
     slides.forEach(function(s,i){s.classList.toggle('active',i===cur);});
@@ -56,12 +71,15 @@
     if(!d) return;
     if(d.ask){ var q=quiet; quiet=false; tell(); quiet=q; return; }
     if(typeof d.cur!=='number' || (d.cur===cur && d.now===now)) return;
-    var q2=quiet; quiet=true; if(started===null) started=Date.now(); go(d.cur,d.now); quiet=q2;
+    var q2=quiet, first=(started===null); quiet=true; go(d.cur,d.now); quiet=q2; if(first) startClock();
   }
   try{ chan=new BroadcastChannel(syncKey); chan.onmessage=function(e){hear(e.data);}; }catch(e){}
   window.addEventListener('storage',function(e){ if(e.key===syncKey && e.newValue){ try{hear(JSON.parse(e.newValue));}catch(x){} } });
   function go(i,k){cur=Math.max(0,Math.min(slides.length-1,i)); now=Math.max(0,Math.min(steps(cur),k)); apply();}
-  function next(){ if(started===null) started=Date.now(); if(now<steps(cur)) go(cur,now+1); else if(cur<slides.length-1) go(cur+1,0); }
+  // The clock starts at the first click, set to the planned time of the paragraph that click opens,
+  // so "elapsed" counts the words said before that click too (11 seconds on the title slide).
+  function startClock(){ started=Date.now()-plan()[0]*1000; renderMeta(); }
+  function next(){ var first=(started===null); if(now<steps(cur)) go(cur,now+1); else if(cur<slides.length-1) go(cur+1,0); if(first) startClock(); }
   function prev(){ if(now>0) go(cur,now-1); else if(cur>0) go(cur-1,99); }
   function fromHash(){var m=/^#s(\d+)(?:-(\d+))?$/.exec(location.hash||''); if(m){go(+m[1]-1,+(m[2]||0)); return true;} return false;}
   function toggleNotes(){notes.classList.toggle('open'); renderNotes();}
@@ -99,7 +117,7 @@
   var bp=document.getElementById('b-pres'); if(bp) bp.addEventListener('click',function(e){e.stopPropagation();togglePresenter();});
   document.getElementById('b-full').addEventListener('click',function(e){e.stopPropagation();full();});
   notes.addEventListener('click',function(e){e.stopPropagation();});
-  setInterval(function(){ if(notes.classList.contains('open')) renderNotes(); },1000);
+  setInterval(function(){ if(notes.classList.contains('open')||document.body.classList.contains('presenter')) renderMeta(); },1000);
   window.__deck={go:go,next:next,prev:prev,steps:steps,count:slides.length};
   var hadHash=fromHash(); fit(); if(!hadHash) go(0,0); wake();
   quiet=false;

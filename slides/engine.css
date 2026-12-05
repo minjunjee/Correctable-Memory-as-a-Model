@@ -107,6 +107,8 @@ ol.nl li .ev{display:block;font-size:26px;line-height:1.4;color:var(--ink2);marg
 body.presenter #viewport{inset:0 0 56vh 0}
 body.presenter #notes{display:block;top:44vh;max-height:none;padding:18px 34px 70px}
 body.presenter #notes-meta{font-size:18px;top:-18px;margin:-14px 0 8px}
+#notes-meta b{font-weight:600;color:var(--ink)}
+body.presenter #notes-meta b{font-size:24px}
 body.presenter #notes-body{font-size:27px;line-height:1.62;max-width:1500px}
 body.presenter #notes-body p{margin:0 0 .8em}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01s!important;transition-delay:0s!important;animation-duration:.01s!important;animation-delay:0s!important}}
