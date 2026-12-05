@@ -18,7 +18,7 @@
 
 ## 4. Memory as a model
 
-- 클릭 0: Thousands of sentences. / This is one.  (100px)
+- 클릭 0: 11,800 sentences. / This is one.  (100px)
 - 클릭 1: training questions  (72px)
 - 클릭 2: memory  (92px)
 - 클릭 3: No documents. / It answers from memory.  (92px)
@@ -55,7 +55,7 @@
 ## 9. Fix 1: merge in the changes
 
 - 클릭 0: Mix the weights / of two models.  (92px)
-- 클릭 1: Half and half: / nothing moves.  (92px)
+- 클릭 1: Half and half: / it barely moves.  (92px)
 - 클릭 2: New values in, / the rest lost.  (92px)
 
 ## 10. Fix 2: let it read the new fact
@@ -95,7 +95,7 @@
 
 - 클릭 0: Old sentences stay. / No dates.  (116px)
 - 클릭 1: 47%  (170px)
-- 클릭 2: The memory helps the reader.  (88px)
+- 클릭 2: Add a memory to help the reader.  (88px)
 - 클릭 3: Trust the memory / only if a note agrees.  (88px)
 
 ## 16. Main result
@@ -122,5 +122,5 @@
 
 - 클릭 0: How do you change one fact a language model has memorized, and nothing else?  (92px)
 - 클릭 1: One fact per sentenceRetrain, with replay.  (130px)
-- 클릭 2: Several facts per sentenceOnly what was asked can be fixed, or found.  (108px)
+- 클릭 2: Several facts per sentenceOnly what was asked is reliably fixed, or found.  (108px)
 - 클릭 3: A memory model knowsonly what it was asked.  (146px)

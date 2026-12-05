@@ -27,7 +27,7 @@ def _multi():
     o += big(0, 560, ["Which team does", "Luka Dumančić play for?"], 116, step=2, until=3)
     o += T(0, 310, "The test asks: " + TESTQ, 40, "g", step=3)
     # the two kinds of training question, side by side
-    o += big(0, 440, ["Untargeted"], 116, step=3) + T(0, 516, "written from the sentence alone", 46, "g", step=3)
+    o += big(0, 440, ["Untargeted"], 116, step=3) + T(0, 516, "from the sentence alone, one per fact", 46, "g", step=3)
     for j in range(4):
         o += qchip(j * 88, 540, s=76, step=3)
     o += T(0, 664, "the tested fact is asked", 44, "", step=3) + T(0, 728, "mostly once or never", 64, "b", step=3)
@@ -126,7 +126,7 @@ def _sys():
     o += arrow(574, 487, 646, 487, w=4, step=2)
     a, aw = fact(660, 420, "NK Nafta Lendava", cls="acc ans", step=2, size=68, h=134, pad=30)
     o += a
-    o += T(0, 690, "The memory helps the reader.", 88, "b", step=2, until=3)
+    o += T(0, 690, "Add a memory to help the reader.", 88, "b", step=2, until=3)
     o += T(0, 762, "new sentences only, no replay · it answers without notes", 44, "g", step=2, until=3)
     # click 3: its answer is used only when a note backs it
     cx = 660 + aw / 2
@@ -254,7 +254,7 @@ S("back", "Back to question 1", '''
 <div class="q wide"><p class="qn">Question 1, again</p>
 <p class="qt">How do you change <b>one fact</b> a language model has memorized, <b>and nothing else</b>?</p>
 <p class="q2 a1 rise" data-step="1"><span class="lb">One fact per sentence</span>Retrain, with replay.</p>
-<p class="q2 a2 rise" data-step="2"><span class="lb">Several facts per sentence</span>Only what was asked <br class="two">can be fixed, or found.</p>
+<p class="q2 a2 rise" data-step="2"><span class="lb">Several facts per sentence</span>Only what was asked <br class="two">is reliably fixed, or found.</p>
 <p class="q3 rise" data-step="3">A memory model knows<br>only what it was asked.</p>
 <p class="q4 rise" data-step="3">First check: did the question writer know the test?</p></div>''', steps=3, h1=False, css='''
 .q.wide{width:1700px;top:70px}
