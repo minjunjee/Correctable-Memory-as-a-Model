@@ -43,7 +43,7 @@ def _q1fig():
 S("q1", "Question 1", '''
 <div class="q"><p class="qn">Question 1</p>
 <p class="qt"><span class="ln">You changed your </span><span class="ln">password last week.</span><br class="mid"><span class="ln">Which one do your </span><span class="ln">fingers type today?</span></p>
-<p class="q2 rise" data-step="1">How do you change <b>one fact</b> a language model has memorized, <b>and nothing else</b>?</p></div>''' + _q1fig(), steps=1, h1=False, css='''
+<p class="q2 rise" data-step="1">How do you change<br><b>one fact</b> a language<br>model has memorized,<br><b>and nothing else</b>?</p></div>''' + _q1fig(), steps=1, h1=False, css='''
 .sl-q1 .q{top:190px;width:1120px}
 .sl-q1 .qn{font-size:36px}
 .sl-q1 .q1a{opacity:1}
@@ -55,7 +55,7 @@ S("q1", "Question 1", '''
 .sl-q1.ge1 .qt .ln{display:inline}
 .sl-q1.ge1 .qt br.mid{display:inline}
 .sl-q1.ge1 .qt{font-size:40px;color:var(--mute)}
-.sl-q1 .q2{font-size:98px;line-height:1.1;font-weight:600;letter-spacing:-.02em;color:var(--ink);margin-top:52px}
+.sl-q1 .q2{font-size:98px;line-height:1.1;font-weight:600;letter-spacing:-.02em;color:var(--ink);margin-top:52px;text-wrap:initial;white-space:nowrap}
 .sl-q1 .q2 b{color:var(--acc-ink);white-space:nowrap}
 ''')
 
@@ -360,12 +360,12 @@ def _q2fig():
 S("q2", "Question 2", '''
 <div class="q"><p class="qn">Question 2</p>
 <p class="qt">You studied one textbook page<br>with six practice questions.<br>The exam asks about a detail<br>none of them covered.<br>Can you answer it?</p>
-<p class="q2 rise" data-step="1">How many practice questions does <b>one detail</b> need?</p></div>''' + _q2fig(), steps=1, h1=False, css='''
+<p class="q2 rise" data-step="1">How many practice<br>questions does<br><b>one detail</b> need?</p></div>''' + _q2fig(), steps=1, h1=False, css='''
 .sl-q2 .q{top:180px;width:1120px}
 .sl-q2 .qn{font-size:36px}
 .sl-q2 .qt{font-size:74px;line-height:1.14;text-wrap:initial;transition:font-size .5s ease,color .5s ease}
 .sl-q2.ge1 .qt{font-size:38px;color:var(--mute)}
-.sl-q2 .q2{margin-top:48px;font-size:98px;line-height:1.1;font-weight:600;letter-spacing:-.02em;color:var(--ink)}
+.sl-q2 .q2{margin-top:48px;font-size:98px;line-height:1.1;font-weight:600;letter-spacing:-.02em;color:var(--ink);text-wrap:initial;white-space:nowrap}
 .sl-q2 .q2 b{color:var(--acc-ink);white-space:nowrap}
 .sl-q2 .exam{opacity:0;transition:opacity .5s ease}
 .sl-q2.active .exam{opacity:1;transition-delay:.9s}

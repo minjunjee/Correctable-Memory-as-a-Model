@@ -6,7 +6,7 @@
 ## 2. Question 1
 
 - 클릭 0: You changed your / password last week. / Which one do your / fingers type today?  (96px)
-- 클릭 1: How do you change one fact a language model has memorized, and nothing else?  (98px)
+- 클릭 1: How do you changeone fact a languagemodel has memorized,and nothing else?  (98px)
 
 ## 3. Looking up and memorizing
 
@@ -74,7 +74,7 @@
 ## 12. Question 2
 
 - 클릭 0: You studied one textbook pagewith six practice questions.The exam asks about a detailnone of them covered.Can you answer it?  (74px)
-- 클릭 1: How many practice questions does one detail need?  (98px)
+- 클릭 1: How many practicequestions doesone detail need?  (98px)
 
 ## 13. Several facts in one sentence
 
