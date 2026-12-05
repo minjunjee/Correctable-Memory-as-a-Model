@@ -23,8 +23,9 @@
     nbody.innerHTML=a?a.innerHTML:'';
     // one paragraph per click: mark the one being said
     var ps=nbody.querySelectorAll('p'), c=ps[Math.min(now,ps.length-1)];
-    if(c){ c.classList.add('cur'); if(scroll){ try{ notes.scrollTop=Math.max(0,c.offsetTop-(document.body.classList.contains('presenter')?64:44)); }catch(e){} } }
     renderMeta();
+    // keep the current paragraph just below the sticky line, also when that line wraps on a narrow window
+    if(c){ c.classList.add('cur'); if(scroll){ try{ notes.scrollTop=Math.max(0,c.offsetTop-nmeta.offsetHeight-10); }catch(e){} } }
   }
   // planned time at the start and at the end of the paragraph being said: the slide's time, split by paragraph length
   function plan(){
@@ -78,7 +79,7 @@
   function go(i,k){cur=Math.max(0,Math.min(slides.length-1,i)); now=Math.max(0,Math.min(steps(cur),k)); apply();}
   // The clock starts at the first click, set to the planned time of the paragraph that click opens,
   // so "elapsed" counts the words said before that click too (11 seconds on the title slide).
-  function startClock(){ started=Date.now()-plan()[0]*1000; renderMeta(); }
+  function startClock(){ started=Date.now()-plan()[0]*1000; renderNotes(true); }
   function next(){ var first=(started===null); if(now<steps(cur)) go(cur,now+1); else if(cur<slides.length-1) go(cur+1,0); if(first) startClock(); }
   function prev(){ if(now>0) go(cur,now-1); else if(cur>0) go(cur-1,99); }
   function fromHash(){var m=/^#s(\d+)(?:-(\d+))?$/.exec(location.hash||''); if(m){go(+m[1]-1,+(m[2]||0)); return true;} return false;}
