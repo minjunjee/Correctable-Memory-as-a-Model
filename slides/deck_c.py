@@ -120,7 +120,7 @@ def _cover():
             o += T(sx, y - 20, f"{v:.1f}%", sz, "b num" if cls != "cv2" else "num")
             o += T(sx, y + bh + 46, name, 42, "b" if cls != "cv2" else "")
             acc += v
-    o += big(0, 686, ["With six questions, 3 sentences in 4", "ask about the tested fact once or never."], 56, lh=66)
+    o += big(0, 686, ["With six questions, 7 sentences in 10", "ask about the tested fact once or never."], 56, lh=66)
     return svg(o, 800, "With six untargeted questions per sentence, 28.7 percent of sentences have no question about the tested fact and 44.0 percent have one; with twelve, 17.7 and 29.3 percent")
 
 
