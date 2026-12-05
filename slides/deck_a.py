@@ -200,7 +200,7 @@ def _tbs():
     the sentence alone, the tested fact gets none in 29% of sentences and one in 44% (appendix of the paper).
     The fact the test asks about has a dark frame (blue stays for new values)."""
     o = T(0, 62, "Testbed 1", 64, "b") + T(352, 62, "one fact per sentence", 64, "")
-    o += T(1700, 62, "three ways to fix", 44, "g", anchor="end")
+    o += T(1700, 62, "three fixes compared", 44, "g", anchor="end")
     c, cw = fact(0, 90, "The author of The French Lieutenant\'s Woman is John Fowles", size=38, h=88, pad=24)
     o += c
     for j in range(6):
