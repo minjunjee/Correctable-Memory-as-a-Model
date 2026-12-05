@@ -392,7 +392,6 @@ ul.rf li b{font-weight:500;color:var(--ink)}
     if(c){ c.classList.add('cur'); if(scroll){ try{ notes.scrollTop=Math.max(0,c.offsetTop-(document.body.classList.contains('presenter')?64:44)); }catch(e){} } }
     renderMeta();
   }
-  // the line above the script: where we are, the planned time, and the time since the first click (ticks every second)
   // planned time at the start and at the end of the paragraph being said: the slide's time, split by paragraph length
   function plan(){
     var s=slides[cur], cum=+s.getAttribute('data-cum')||0, sec=+s.getAttribute('data-sec')||0;
@@ -400,6 +399,7 @@ ul.rf li b{font-weight:500;color:var(--ink)}
     for(i=0;i<ps.length;i++){ n=ps[i].textContent.length; if(i<k) a+=n; if(i<=k) b+=n; tot+=n; }
     return tot?[cum+sec*a/tot, cum+sec*b/tot]:[cum,cum+sec];
   }
+  // the line above the script: where we are, the planned span of this paragraph, the clock, and ahead / on time / behind
   function renderMeta(){
     var s=slides[cur], el=started===null?0:(Date.now()-started)/1000, pl=plan(), pace='';
     if(started!==null) pace = el<pl[0]-5 ? fmt(pl[0]-el)+' ahead' : (el>pl[1]+5 ? fmt(el-pl[1])+' behind' : 'on time');
